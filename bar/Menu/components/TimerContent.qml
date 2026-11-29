@@ -22,16 +22,11 @@ Item {
     readonly property real progress: Math.max(0, Math.min(1,
         1 - (ProductivityService.remaining / total)))
     readonly property bool done: ProductivityService.remaining <= 0
-    property int sessionsCompleted: 0
-    property string activeMode: "focus" // "focus" | "short" | "long"
-
-    onDoneChanged: {
-        if (done && activeMode === "focus") sessionsCompleted++;
-    }
+    readonly property int sessionsCompleted: ProductivityService.sessionsCompleted
+    readonly property string activeMode: ProductivityService.activeMode
 
     function selectMode(mode, secs) {
-        activeMode = mode;
-        ProductivityService.setDuration(secs);
+        ProductivityService.setMode(mode, secs);
     }
 
     function endTimeString() {
@@ -138,6 +133,102 @@ Item {
                     spacing: Theme.scaled(5)
                     Text { text: "󰄬"; font.family: Theme.iconFont; font.pixelSize: Theme.scaled(11); color: Theme.accentColor; anchors.verticalCenter: parent.verticalCenter }
                     Text { text: root.sessionsCompleted + " sessions"; color: Theme.subtext0; font.pixelSize: Theme.scaled(10); font.weight: Font.Bold; anchors.verticalCenter: parent.verticalCenter }
+                }
+            }
+        }
+
+        // Multi-Timer Switcher Row
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Theme.scaled(6)
+
+            Flow {
+                Layout.fillWidth: true
+                spacing: Theme.scaled(6)
+
+                Repeater {
+                    model: ProductivityService.timers
+                    delegate: Rectangle {
+                        required property var modelData
+                        required property int index
+                        readonly property bool isCurrent: index === ProductivityService.activeTimerIndex
+                        implicitWidth: tRow.implicitWidth + Theme.scaled(16)
+                        height: Theme.scaled(26)
+                        radius: 999
+                        color: isCurrent
+                               ? Qt.rgba(Theme.accentColor.r, Theme.accentColor.g, Theme.accentColor.b, 0.18)
+                               : (tMouse.containsMouse ? Theme.cardBackgroundHover : Theme.cardBackground)
+                        border.color: isCurrent ? Theme.accentColor : Theme.glassBorder
+                        border.width: 1
+
+                        MouseArea {
+                            id: tMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: ProductivityService.selectTimer(index)
+                        }
+
+                        Row {
+                            id: tRow
+                            anchors.centerIn: parent
+                            spacing: Theme.scaled(6)
+
+                            Text {
+                                text: modelData.name + (modelData.running ? (" (" + root.clock(modelData.remaining) + ")") : "")
+                                font.pixelSize: Theme.scaled(10)
+                                font.weight: isCurrent ? Font.Bold : Font.DemiBold
+                                color: isCurrent ? Theme.accentColor : Theme.subtext0
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+
+                            Text {
+                                visible: ProductivityService.timers.length > 1
+                                text: "󰅖"
+                                font.family: Theme.iconFont
+                                font.pixelSize: Theme.scaled(10)
+                                color: rmTimerMouse.containsMouse ? Theme.powerRed : Theme.subtext1
+                                anchors.verticalCenter: parent.verticalCenter
+
+                                MouseArea {
+                                    id: rmTimerMouse
+                                    anchors.fill: parent
+                                    anchors.margins: -Theme.scaled(4)
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: (mouse) => {
+                                        mouse.accepted = true;
+                                        ProductivityService.removeTimer(index);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Rectangle {
+                    implicitWidth: addTimerRow.implicitWidth + Theme.scaled(14)
+                    height: Theme.scaled(26)
+                    radius: 999
+                    color: addTimerMouse.containsMouse ? Theme.cardBackgroundHover : Theme.cardBackground
+                    border.color: Theme.glassBorder
+                    border.width: 1
+
+                    Row {
+                        id: addTimerRow
+                        anchors.centerIn: parent
+                        spacing: Theme.scaled(4)
+                        Text { text: "󰐕"; font.family: Theme.iconFont; font.pixelSize: Theme.scaled(11); color: Theme.accentColor; anchors.verticalCenter: parent.verticalCenter }
+                        Text { text: "Add"; font.pixelSize: Theme.scaled(10); font.weight: Font.Bold; color: Theme.subtext0; anchors.verticalCenter: parent.verticalCenter }
+                    }
+
+                    MouseArea {
+                        id: addTimerMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: ProductivityService.addTimer()
+                    }
                 }
             }
         }
