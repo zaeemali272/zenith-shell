@@ -1168,8 +1168,7 @@ Item {
                                 onClicked: {
                                     sessionContainer.sessionStatus = modelData.status;
                                     sessionContainer.sessionExpanded = false;
-                                    sessionActionProc.command = ["sh", "-c", modelData.cmd];
-                                    sessionActionProc.running = true;
+                                    Quickshell.execDetached(["sh", "-c", modelData.cmd]);
                                 }
                             }
                         }

@@ -19,8 +19,7 @@ ColumnLayout {
         if (modelData.label === "LOCK") {
             LockService.lock();
         } else {
-            powerProc.command = ["sh", "-c", modelData.cmd];
-            powerProc.running = true;
+            Quickshell.execDetached(["sh", "-c", modelData.cmd]);
         }
     }
     
@@ -96,12 +95,12 @@ ColumnLayout {
                 // array makes the array itself a palette binding, so a recolour
                 // destroys and rebuilds every delegate. Resolved per delegate below.
                 model: [
-                    { icon: "󰌾", label: "LOCK",     cmd: "quickshell ipc --any-display call zenith:lock lock" },
-                    { icon: "󰒲", label: "BIOS",     cmd: "systemctl reboot --firmware-setup" },
-                    { icon: "󰗼", label: "LOGOUT",   cmd: "hyprctl dispatch exit" },
-                    { icon: "󰤄", label: "SUSPEND",  cmd: "systemctl suspend" },
-                    { icon: "󰑐", label: "REBOOT",   cmd: "reboot" },
-                    { icon: "󰐥", label: "SHUTDOWN", cmd: "shutdown now" }
+                    { icon: "󰌾", label: "LOCK",     desc: "Lock screen",     cmd: "" },
+                    { icon: "󰒲", label: "BIOS",     desc: "UEFI setup",      cmd: "systemctl reboot --firmware-setup" },
+                    { icon: "󰗼", label: "LOGOUT",   desc: "End session",     cmd: "hyprctl dispatch exit || loginctl terminate-session \"$XDG_SESSION_ID\"" },
+                    { icon: "󰤄", label: "SUSPEND",  desc: "Sleep to RAM",    cmd: "systemctl suspend" },
+                    { icon: "󰑐", label: "REBOOT",   desc: "Restart system",  cmd: "systemctl reboot" },
+                    { icon: "󰐥", label: "SHUTDOWN", desc: "Power off",       cmd: "systemctl poweroff" }
                 ]
 
                 delegate: Rectangle {
@@ -114,42 +113,86 @@ ColumnLayout {
                                                   : Theme.lavender
 
                     Layout.fillWidth: true
-                    height: Theme.scaled(100)
-                    anchors.margins: 2 
-                    
+                    height: Theme.scaled(86)
+
                     property bool isSelected: index === root.selectedIndex
-                    
-                    color: isSelected ? Qt.rgba(powerBtn.accent.r, powerBtn.accent.g, powerBtn.accent.b, 0.20) : (m.containsMouse ? Theme.cardBackgroundHover : Theme.cardBackground)
+
+                    color: isSelected
+                           ? Qt.rgba(powerBtn.accent.r, powerBtn.accent.g, powerBtn.accent.b, 0.20)
+                           : (m.containsMouse ? Theme.cardBackgroundHover : Theme.cardBackground)
                     radius: Theme.bubbleRadiusMedium
-                    border.color: isSelected ? powerBtn.accent : (m.containsMouse ? powerBtn.accent : Theme.glassBorder)
+                    border.color: (isSelected || m.containsMouse) ? powerBtn.accent : Theme.glassBorder
                     border.width: 1
-                    
-                    scale: m.pressed ? 0.94 : 1.0
+
+                    scale: m.pressed ? 0.95 : 1.0
                     Behavior on scale { NumberAnimation { duration: Theme.animInstant; easing.type: Easing.OutCubic } }
                     Behavior on color { ColorAnimation { duration: Theme.animInstant } }
                     Behavior on border.color { ColorAnimation { duration: Theme.animInstant } }
 
                     MouseArea {
                         id: m
-                        anchors.fill: parent; hoverEnabled: true
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
                         onEntered: root.selectedIndex = index
                         onClicked: root.executeAction(modelData)
                     }
 
                     RowLayout {
-                        anchors.centerIn: parent; spacing: 15
+                        anchors.fill: parent
+                        anchors.leftMargin: Theme.scaled(16)
+                        anchors.rightMargin: Theme.scaled(14)
+                        spacing: Theme.scaled(12)
+
                         Rectangle {
-                            width: 44; height: 44; radius: 12; color: "transparent"; border.width: 0
-                            Text { anchors.centerIn: parent; text: modelData.icon; font.family: Theme.iconFont; font.pixelSize: 28; color: powerBtn.accent }
+                            width: Theme.scaled(42)
+                            height: Theme.scaled(42)
+                            radius: Theme.scaled(12)
+                            color: Qt.rgba(powerBtn.accent.r, powerBtn.accent.g, powerBtn.accent.b, (isSelected || m.containsMouse) ? 0.22 : 0.12)
+                            border.width: 0
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: modelData.icon
+                                font.family: Theme.iconFont
+                                font.pixelSize: Theme.scaled(22)
+                                color: powerBtn.accent
+                            }
                         }
-                        Text { text: modelData.label; font.pixelSize: 11; font.weight: Font.Black; color: m.containsMouse ? Theme.text : Theme.subtext0 }
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: Theme.scaled(2)
+
+                            Text {
+                                text: modelData.label
+                                font.pixelSize: Theme.scaled(11.5)
+                                font.weight: Font.Black
+                                color: (isSelected || m.containsMouse) ? Theme.text : Theme.subtext0
+                            }
+
+                            Text {
+                                text: modelData.desc
+                                font.pixelSize: Theme.scaled(10)
+                                color: Theme.subtext1
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                            }
+                        }
                     }
                 }
             }
         }
+
+        Text {
+            Layout.alignment: Qt.AlignHCenter
+            Layout.topMargin: Theme.scaled(4)
+            text: "Arrow keys to navigate  •  Enter to run"
+            font.pixelSize: Theme.scaled(10)
+            color: Theme.subtext1
+            opacity: 0.75
+        }
     }
 
     Item { Layout.fillHeight: true }
-
-    Process { id: powerProc }
 }

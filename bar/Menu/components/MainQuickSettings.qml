@@ -1288,14 +1288,11 @@ ColumnLayout {
                         if (modelData.id === "lock") {
                             LockService.lock();
                         } else {
-                            sessionProc.command = ["sh", "-c", modelData.cmd];
-                            sessionProc.running = true;
+                            Quickshell.execDetached(["sh", "-c", modelData.cmd]);
                         }
                     }
                 }
             }
         }
     }
-
-    Process { id: sessionProc }
 }
