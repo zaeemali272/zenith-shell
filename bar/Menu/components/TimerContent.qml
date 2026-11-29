@@ -46,10 +46,10 @@ Item {
         } else if (event.key === Qt.Key_R) {
             ProductivityService.resetTimer();
             event.accepted = true;
-        } else if ((event.key === Qt.Key_Plus || event.key === Qt.Key_Equal) && !ProductivityService.running) {
+        } else if ((event.key === Qt.Key_Plus || event.key === Qt.Key_Equal || event.key === Qt.Key_KP_Add) && !ProductivityService.running) {
             ProductivityService.adjustDuration(60);
             event.accepted = true;
-        } else if (event.key === Qt.Key_Minus && !ProductivityService.running) {
+        } else if ((event.key === Qt.Key_Minus || event.key === Qt.Key_Underscore || event.key === Qt.Key_KP_Subtract) && !ProductivityService.running) {
             ProductivityService.adjustDuration(-60);
             event.accepted = true;
         }
@@ -277,14 +277,23 @@ Item {
         }
 
         // ---------------- transport ----------------
-        RowLayout {
-            Layout.alignment: Qt.AlignHCenter
-            spacing: Theme.scaled(16)
+        Item {
+            Layout.fillWidth: true
+            implicitHeight: Theme.scaled(72)
 
-            NudgeBtn { label: "-5"; onTriggered: ProductivityService.adjustDuration(-300) }
-            NudgeBtn { label: "-1"; onTriggered: ProductivityService.adjustDuration(-60) }
+            Row {
+                anchors.right: playBtn.left
+                anchors.rightMargin: Theme.scaled(16)
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: Theme.scaled(16)
+
+                NudgeBtn { label: "-5"; onTriggered: ProductivityService.adjustDuration(-300) }
+                NudgeBtn { label: "-1"; onTriggered: ProductivityService.adjustDuration(-60) }
+            }
 
             Rectangle {
+                id: playBtn
+                anchors.centerIn: parent
                 width: Theme.scaled(72); height: Theme.scaled(72); radius: width / 2
                 color: ProductivityService.running ? Theme.powerRed : Theme.accentColor
                 scale: playMouse.pressed ? 0.92 : 1.0
@@ -311,26 +320,34 @@ Item {
                 }
             }
 
-            NudgeBtn { label: "+1"; onTriggered: ProductivityService.adjustDuration(60) }
-            NudgeBtn { label: "+5"; onTriggered: ProductivityService.adjustDuration(300) }
+            Row {
+                anchors.left: playBtn.right
+                anchors.leftMargin: Theme.scaled(16)
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: Theme.scaled(16)
 
-            Rectangle {
-                width: Theme.scaled(46); height: Theme.scaled(46); radius: width / 2
-                color: resetMouse.containsMouse ? Theme.menuDarkHover : "transparent"
-                border.width: 0
-                Text {
-                    anchors.centerIn: parent
-                    text: "󰜉"
-                    font.family: Theme.iconFont
-                    font.pixelSize: Theme.scaled(24)
-                    color: resetMouse.containsMouse ? Theme.text : Theme.subtext0
-                }
-                MouseArea {
-                    id: resetMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: ProductivityService.resetTimer()
+                NudgeBtn { label: "+1"; onTriggered: ProductivityService.adjustDuration(60) }
+                NudgeBtn { label: "+5"; onTriggered: ProductivityService.adjustDuration(300) }
+
+                Rectangle {
+                    width: Theme.scaled(46); height: Theme.scaled(46); radius: width / 2
+                    anchors.verticalCenter: parent.verticalCenter
+                    color: resetMouse.containsMouse ? Theme.menuDarkHover : "transparent"
+                    border.width: 0
+                    Text {
+                        anchors.centerIn: parent
+                        text: "󰜉"
+                        font.family: Theme.iconFont
+                        font.pixelSize: Theme.scaled(24)
+                        color: resetMouse.containsMouse ? Theme.text : Theme.subtext0
+                    }
+                    MouseArea {
+                        id: resetMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: ProductivityService.resetTimer()
+                    }
                 }
             }
         }

@@ -29,7 +29,8 @@ RowLayout {
     // --- PRODUCTIVITY / POMODORO COUNTDOWN WIDGET ---
     Rectangle {
         visible: (ProductivityService.running || ProductivityService.isBeeping) && !DynamicIslandService.active
-        width: timerText.implicitWidth + Theme.scaled(22)
+        implicitWidth: timerRow.implicitWidth + Theme.scaled(22)
+        width: implicitWidth
         height: Theme.pillHeight
         radius: height / 2
         color: ProductivityService.isBeeping ? Theme.powerRed : (ProductivityService.running ? Theme.accentColor : Theme.surfaceContainerHigh)
@@ -49,6 +50,7 @@ RowLayout {
         }
 
         RowLayout {
+            id: timerRow
             anchors.centerIn: parent
             spacing: Theme.scaled(6)
 
@@ -80,6 +82,7 @@ RowLayout {
             id: timerMouse
             anchors.fill: parent
             hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
             onClicked: {
                 if (ProductivityService.isBeeping) {
                     ProductivityService.dismissAlarm();

@@ -86,7 +86,7 @@ Item {
                 sourceComponent: Component { RoadmapContent {} }
             }
 
-            TimerContent { Layout.fillWidth: true; Layout.fillHeight: true }
+            TimerContent { id: timerContent; Layout.fillWidth: true; Layout.fillHeight: true }
 
             Loader {
                 id: mailLoader
@@ -112,6 +112,8 @@ Item {
     function handleKeys(event) {
         if (root.activeTool === "Todo" && typeof todoContent.handleKeys === 'function') {
             todoContent.handleKeys(event);
+        } else if (root.activeTool === "Timer" && typeof timerContent.handleKeys === 'function') {
+            timerContent.handleKeys(event);
         }
     }
 
