@@ -1288,7 +1288,7 @@ ColumnLayout {
                         if (modelData.id === "lock") {
                             LockService.lock();
                         } else {
-                            Quickshell.execDetached(["sh", "-c", modelData.cmd]);
+                            PowerToolsService.runSessionCommand(modelData.cmd);
                         }
                     }
                 }

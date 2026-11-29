@@ -1168,7 +1168,7 @@ Item {
                                 onClicked: {
                                     sessionContainer.sessionStatus = modelData.status;
                                     sessionContainer.sessionExpanded = false;
-                                    Quickshell.execDetached(["sh", "-c", modelData.cmd]);
+                                    PowerToolsService.runSessionCommand(modelData.cmd);
                                 }
                             }
                         }

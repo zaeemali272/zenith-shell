@@ -135,7 +135,15 @@ QtObject {
         }
     }
 
+    function runSessionCommand(cmd) {
+        if (!cmd || cmd === "") return;
+        sessionProc.running = false;
+        sessionProc.command = ["sh", "-c", cmd];
+        sessionProc.running = true;
+    }
+
     // Process runners
+    property Process sessionProc: Process { id: sessionProc }
     property Process toolProc: Process { id: toolProc }
     property Process notifyProc: Process { id: notifyProc }
     property Process nlProc: Process { id: nlProc }

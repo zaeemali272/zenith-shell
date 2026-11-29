@@ -15,11 +15,12 @@ ColumnLayout {
 
     function executeAction(modelData) {
         if (!modelData) return;
+        QuickSettingsService.close();
         MenuService.closeAll();
         if (modelData.label === "LOCK") {
             LockService.lock();
         } else {
-            Quickshell.execDetached(["sh", "-c", modelData.cmd]);
+            PowerToolsService.runSessionCommand(modelData.cmd);
         }
     }
     
