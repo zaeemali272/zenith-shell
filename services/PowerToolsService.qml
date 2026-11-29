@@ -137,13 +137,30 @@ QtObject {
 
     function runSessionCommand(cmd) {
         if (!cmd || cmd === "") return;
+        let fullCmd = "export PATH=\"/run/current-system/sw/bin:/usr/local/bin:/usr/bin:/bin:$PATH\"; " + cmd;
+        console.log("[PowerToolsService] runSessionCommand:", cmd);
         sessionProc.running = false;
-        sessionProc.command = ["sh", "-c", cmd];
+        sessionProc.command = ["/bin/sh", "-c", fullCmd];
         sessionProc.running = true;
     }
 
     // Process runners
-    property Process sessionProc: Process { id: sessionProc }
+    property Process sessionProc: Process {
+        id: sessionProc
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (text && text.trim() !== "") console.log("[PowerToolsService] session stdout:", text.trim());
+            }
+        }
+        stderr: StdioCollector {
+            onStreamFinished: {
+                if (text && text.trim() !== "") console.warn("[PowerToolsService] session stderr:", text.trim());
+            }
+        }
+        onExited: (code, status) => {
+            if (code !== 0) console.warn("[PowerToolsService] session command exited with code:", code, "status:", status);
+        }
+    }
     property Process toolProc: Process { id: toolProc }
     property Process notifyProc: Process { id: notifyProc }
     property Process nlProc: Process { id: nlProc }
