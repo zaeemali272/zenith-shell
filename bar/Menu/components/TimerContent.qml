@@ -15,7 +15,7 @@ import "../.."
 import "../../../"
 import "../../../services"
 
-Item {
+Item { focus: true
     id: root
 
     readonly property int total: Math.max(1, ProductivityService.duration)
@@ -118,7 +118,7 @@ Item {
                 }
             }
 
-            Item { Layout.fillWidth: true }
+            Item { focus: true; Layout.fillWidth: true }
 
             Rectangle {
                 implicitWidth: sessRow.implicitWidth + Theme.scaled(14)
@@ -233,10 +233,10 @@ Item {
             }
         }
 
-        Item { Layout.fillHeight: true }
+        Item { focus: true; Layout.fillHeight: true }
 
         // ---------------- ring ----------------
-        Item {
+        Item { focus: true
             id: ring
             Layout.alignment: Qt.AlignHCenter
             readonly property real dim: Math.max(Theme.scaled(140),
@@ -368,7 +368,7 @@ Item {
         }
 
         // ---------------- transport ----------------
-        Item {
+        Item { focus: true
             Layout.fillWidth: true
             implicitHeight: Theme.scaled(72)
 
@@ -452,7 +452,7 @@ Item {
             Layout.alignment: Qt.AlignHCenter
         }
 
-        Item { Layout.fillHeight: true }
+        Item { focus: true; Layout.fillHeight: true }
     }
 
     component NudgeBtn: Rectangle {

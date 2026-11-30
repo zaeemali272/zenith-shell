@@ -66,7 +66,7 @@ ColumnLayout {
     readonly property int defaultIndex: {
         var buttons = powerButtons.model;
         for (var i = 0; i < buttons.length; i++)
-            if (buttons[i].label === "SHUTDOWN") return i;
+            if (buttons[i].label === "REBOOT") return i;
         return 0;
     }
     property int selectedIndex: defaultIndex
