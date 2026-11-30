@@ -15,13 +15,18 @@ ColumnLayout {
 
     function executeAction(modelData) {
         if (!modelData) return;
-        QuickSettingsService.close();
-        MenuService.closeAll();
+        // Run the command FIRST, before closing menus.
+        // Closing the menu destroys this Loader-managed component,
+        // which could prevent the command from ever being dispatched.
         if (modelData.label === "LOCK") {
             LockService.lock();
         } else {
             PowerToolsService.runSessionCommand(modelData.cmd);
         }
+        // Now safe to close — the command is already queued on the
+        // singleton PowerToolsService.sessionProc.
+        QuickSettingsService.close();
+        MenuService.closeAll();
     }
     
     function handleKeys(event) {
@@ -54,15 +59,14 @@ ColumnLayout {
     // Explicit sizing for ScrollView integration
     implicitHeight: mainLayout.implicitHeight
 
-    // SHUTDOWN is the default selection, by request.
+    // REBOOT is the default selection.
     //
-    // Worth knowing: the panel calls forceActiveFocus() when it opens and Enter
+    // The panel calls forceActiveFocus() when it opens and Enter
     // activates whatever is selected, so opening this menu and pressing Enter
-    // powers the machine off. That is the intended behaviour here -- it is only
-    // a hazard if a keystroke arrives before you have looked at the panel.
+    // reboots the machine. That is the intended behaviour here.
     //
     // Found by label rather than written as a number, so reordering the buttons
-    // below cannot silently point this at REBOOT.
+    // below cannot silently point this at a different action.
     readonly property int defaultIndex: {
         var buttons = powerButtons.model;
         for (var i = 0; i < buttons.length; i++)
