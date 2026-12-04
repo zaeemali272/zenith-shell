@@ -25,6 +25,57 @@ Item {
     readonly property color batFillCol: batPercent <= 15 ? "#ef4444" : Qt.rgba(1, 1, 1, 0.22)
     readonly property color batBorderCol: batPercent <= 15 ? "#ef4444" : "#ffffff"
 
+    property bool batteryPopupOpen: false
+    property bool batteryPopupHovered: false
+    property var lockedBatRect: Qt.rect(0, 0, 0, 0)
+
+    Timer {
+        id: batShowTimer
+        interval: 180
+        repeat: false
+        onTriggered: {
+            if (batMouse.containsMouse && !QuickSettingsService.qsVisible && !DynamicIslandService.active
+                && HardwareService.hasBattery && WidgetSettings.enableBattery) {
+                batHideTimer.stop();
+                let rect = batSubBtn.mapToItem(null, 0, 0, batSubBtn.width, batSubBtn.height);
+                root.lockedBatRect = Qt.rect(rect.x, rect.y, rect.width, rect.height);
+                root.batteryPopupOpen = true;
+            }
+        }
+    }
+
+    Timer {
+        id: batHideTimer
+        interval: 350
+        repeat: false
+        onTriggered: {
+            if (!batMouse.containsMouse && !root.batteryPopupHovered) {
+                root.batteryPopupOpen = false;
+                root.lockedBatRect = Qt.rect(0, 0, 0, 0);
+            }
+        }
+    }
+
+    Connections {
+        target: QuickSettingsService
+        function onQsVisibleChanged() {
+            if (QuickSettingsService.qsVisible) {
+                batShowTimer.stop();
+                root.batteryPopupOpen = false;
+            }
+        }
+    }
+
+    Connections {
+        target: DynamicIslandService
+        function onActiveChanged() {
+            if (DynamicIslandService.active) {
+                batShowTimer.stop();
+                root.batteryPopupOpen = false;
+            }
+        }
+    }
+
     function batteryIcon(p, state, ac) {
         if (state === "charging" || ac) return "󰚥";
         if (p >= 90) return "";
@@ -122,6 +173,84 @@ Item {
             }
 
 
+            // ================= BATTERY SUB-WIDGET =================
+            Item {
+                id: batSubBtn
+                height: Theme.scaled(28)
+                implicitHeight: Theme.scaled(28)
+                implicitWidth: batLayout.implicitWidth + Theme.scaled(8)
+                Layout.preferredWidth: implicitWidth
+                Layout.preferredHeight: implicitHeight
+                Layout.alignment: Qt.AlignVCenter
+                visible: HardwareService.hasBattery && WidgetSettings.enableBattery
+                         && !HyprlandService.isFullscreen
+
+                scale: batMouse.pressed ? 0.94 : 1.0
+                Behavior on scale { NumberAnimation { duration: Theme.animInstant; easing.type: Easing.OutCubic } }
+
+                RowLayout {
+                    id: batLayout
+                    anchors.centerIn: parent
+                    spacing: Theme.scaled(4)
+                    opacity: batMouse.containsMouse ? 0.70 : 1.0
+                    Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
+
+                    // Horizontal Battery Icon
+                    Text {
+                        text: root.batteryIcon(root.batPercent, root.batState, root.acOnline)
+                        font.family: Theme.iconFont
+                        font.pixelSize: Theme.scaled(18)
+                        color: root.batteryColor(root.batPercent, root.batState, root.acOnline)
+                        Layout.alignment: Qt.AlignVCenter
+
+                        SequentialAnimation on opacity {
+                            running: root.batState === "charging"
+                            loops: Animation.Infinite
+                            NumberAnimation { from: 1.0; to: 0.4; duration: 500; easing.type: Easing.InOutQuad }
+                            NumberAnimation { from: 0.4; to: 1.0; duration: 500; easing.type: Easing.InOutQuad }
+                        }
+                    }
+
+                    // Percentage Text (Only shown when battery goes below 20%)
+                    Text {
+                        visible: root.batPercent < 20
+                        text: (root.batPercent >= 0 ? root.batPercent : 0) + "%"
+                        font.pixelSize: Theme.fontSize
+                        font.family: Theme.fontFamily
+                        font.weight: Font.Bold
+                        color: root.batteryColor(root.batPercent, root.batState, root.acOnline)
+                        Layout.alignment: Qt.AlignVCenter
+                    }
+                }
+
+                MouseArea {
+                    id: batMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+                    onContainsMouseChanged: {
+                        if (containsMouse) {
+                            if (!QuickSettingsService.qsVisible && !DynamicIslandService.active) {
+                                batHideTimer.stop();
+                                batShowTimer.restart();
+                            }
+                        } else {
+                            batShowTimer.stop();
+                            batHideTimer.restart();
+                        }
+                    }
+                    onClicked: (mouse) => {
+                        root.batteryPopupOpen = false;
+                        if (mouse.button === Qt.MiddleButton) {
+                            QuickSettingsService.toggle("main");
+                        } else {
+                            QuickSettingsService.toggle("battery");
+                        }
+                    }
+                }
+            }
+
             // ================= CAT WIDGET =================
             Item {
                 id: catSubBtn
@@ -184,72 +313,6 @@ Item {
                     }
                 }
             }
-
-            // ================= BATTERY SUB-WIDGET =================
-            Item {
-                id: batSubBtn
-                height: Theme.scaled(28)
-                implicitHeight: Theme.scaled(28)
-                implicitWidth: batLayout.implicitWidth + Theme.scaled(8)
-                Layout.preferredWidth: implicitWidth
-                Layout.preferredHeight: implicitHeight
-                Layout.alignment: Qt.AlignVCenter
-                visible: HardwareService.hasBattery && WidgetSettings.enableBattery
-                         && !HyprlandService.isFullscreen
-
-                scale: batMouse.pressed ? 0.94 : 1.0
-                Behavior on scale { NumberAnimation { duration: Theme.animInstant; easing.type: Easing.OutCubic } }
-
-                RowLayout {
-                    id: batLayout
-                    anchors.centerIn: parent
-                    spacing: Theme.scaled(4)
-                    opacity: batMouse.containsMouse ? 0.70 : 1.0
-                    Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
-
-                    // Horizontal Battery Icon
-                    Text {
-                        text: root.batteryIcon(root.batPercent, root.batState, root.acOnline)
-                        font.family: Theme.iconFont
-                        font.pixelSize: Theme.scaled(18)
-                        color: root.batteryColor(root.batPercent, root.batState, root.acOnline)
-                        Layout.alignment: Qt.AlignVCenter
-
-                        SequentialAnimation on opacity {
-                            running: root.batState === "charging"
-                            loops: Animation.Infinite
-                            NumberAnimation { from: 1.0; to: 0.4; duration: 500; easing.type: Easing.InOutQuad }
-                            NumberAnimation { from: 0.4; to: 1.0; duration: 500; easing.type: Easing.InOutQuad }
-                        }
-                    }
-
-                    // Percentage Text (Shown when battery <= 20%, on mouse hover, or while charging)
-                    Text {
-                        visible: root.batPercent <= 20 || batMouse.containsMouse || root.batState === "charging"
-                        text: (root.batPercent >= 0 ? root.batPercent : 0) + "%"
-                        font.pixelSize: Theme.fontSize
-                        font.family: Theme.fontFamily
-                        font.weight: Font.Bold
-                        color: root.batteryColor(root.batPercent, root.batState, root.acOnline)
-                        Layout.alignment: Qt.AlignVCenter
-                    }
-                }
-
-                MouseArea {
-                    id: batMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    acceptedButtons: Qt.LeftButton | Qt.MiddleButton
-                    onClicked: (mouse) => {
-                        if (mouse.button === Qt.MiddleButton) {
-                            QuickSettingsService.toggle("main");
-                        } else {
-                            QuickSettingsService.toggle("battery");
-                        }
-                    }
-                }
-            }
         }
     }
 
@@ -257,5 +320,109 @@ Item {
     Process {
         id: micMuteExec
         command: ["wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"]
+    }
+
+    // --- BATTERY SUMMARY TOOLTIP POPUP ---
+    Loader {
+        id: batteryTooltipLoader
+        active: root.batteryPopupOpen && !QuickSettingsService.qsVisible && !DynamicIslandService.active
+                && HardwareService.hasBattery && WidgetSettings.enableBattery
+
+        sourceComponent: PopupWindow {
+            id: batTooltipPopup
+
+            visible: true
+            color: "transparent"
+
+            function updateHoverState() {
+                let isHov = batHoverArea && batHoverArea.containsMouse;
+                root.batteryPopupHovered = isHov;
+                if (isHov) {
+                    batHideTimer.stop();
+                } else {
+                    batHideTimer.restart();
+                }
+            }
+
+            Component.onCompleted: {
+                batTooltipPopup.updateHoverState();
+                batOpenAnim.restart();
+            }
+            Component.onDestruction: {
+                root.batteryPopupHovered = false;
+            }
+
+            anchor.window: batSubBtn.QsWindow.window
+            anchor.rect: root.lockedBatRect.width > 0
+                ? root.lockedBatRect
+                : batSubBtn.mapToItem(null, 0, 0, batSubBtn.width, batSubBtn.height)
+            anchor.edges: Edges.Bottom
+            anchor.gravity: Edges.Bottom
+
+            implicitWidth: batContent.implicitWidth
+            implicitHeight: batContent.implicitHeight + Theme.scaled(12)
+
+            Shortcut {
+                sequences: ["Escape"]
+                onActivated: root.batteryPopupOpen = false
+            }
+
+            ParallelAnimation {
+                id: batOpenAnim
+                NumberAnimation {
+                    target: batPopupSurface
+                    property: "opacity"
+                    from: 0
+                    to: 1
+                    duration: Theme.animNormal
+                    easing.type: Easing.OutCubic
+                }
+                NumberAnimation {
+                    target: batPopTranslate
+                    property: "y"
+                    from: -8
+                    to: 0
+                    duration: Theme.animNormal
+                    easing.type: Easing.OutCubic
+                }
+            }
+
+            Item {
+                anchors.fill: parent
+
+                Rectangle {
+                    id: batPopupSurface
+                    y: Theme.scaled(6)
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: batContent.implicitWidth
+                    height: batContent.implicitHeight
+                    color: Theme.tooltipBackground
+                    border.color: root.batteryPopupHovered
+                        ? Qt.rgba(Theme.accentColor.r, Theme.accentColor.g, Theme.accentColor.b, 0.50)
+                        : Theme.glassBorder
+                    border.width: 1
+                    radius: Theme.cardRadius
+
+                    Behavior on border.color { ColorAnimation { duration: Theme.animFast } }
+
+                    transform: Translate { id: batPopTranslate; y: -8 }
+
+                    BatteryTooltip {
+                        id: batContent
+                        anchors.fill: parent
+                    }
+                }
+
+                // Full-window transparent hover detection overlay
+                MouseArea {
+                    id: batHoverArea
+                    anchors.fill: parent
+                    z: 99
+                    hoverEnabled: true
+                    acceptedButtons: Qt.NoButton
+                    onContainsMouseChanged: batTooltipPopup.updateHoverState()
+                }
+            }
+        }
     }
 }

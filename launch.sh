@@ -71,26 +71,9 @@ start_shell() {
         export MALLOC_ARENA_MAX=2
         export MALLOC_TRIM_THRESHOLD_=131072
 
-        # Opportunistic high-performance allocator preload (jemalloc / mimalloc)
-        # Prevents heap fragmentation and minimizes thread contention in multi-threaded QSG
-        if [ -z "${LD_PRELOAD:-}" ]; then
-            for _lib in \
-                "${ZENITH_MALLOC_LIB:-}" \
-                /usr/lib/libjemalloc.so \
-                /usr/lib64/libjemalloc.so \
-                /usr/lib/libmimalloc.so \
-                /usr/lib64/libmimalloc.so \
-                /run/current-system/sw/lib/libjemalloc.so \
-                /run/current-system/sw/lib/libmimalloc.so \
-                /nix/store/*-jemalloc-*/lib/libjemalloc.so \
-                /nix/store/*-mimalloc-*/lib/libmimalloc.so
-            do
-                if [ -n "$_lib" ] && [ -f "$_lib" ]; then
-                    export LD_PRELOAD="$_lib"
-                    break
-                fi
-            done
-        fi
+        # Do not export LD_PRELOAD here: child apps launched via DesktopEntry.execute()
+        # inherit quickshell's environment, and 64-bit jemalloc/mimalloc breaks 32-bit
+        # and containerized apps (e.g. Steam / steamwebhelper).
 
         quickshell -d -p "$SHELL_DIR" >/dev/null 2>&1
     )

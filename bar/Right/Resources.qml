@@ -25,34 +25,74 @@ Item {
     readonly property bool wiredUp: wiredOnly && WifiService.ipv4Address !== ""
     readonly property bool online: wifiConnected || wiredUp
 
-    // Hover state: only show netspeed normally, show others on hover
+    // Hover state: do not expand bar pill on hover; show btop/glances tooltip instead
     readonly property bool anyHovered: pillMouse.containsMouse || netMouse.containsMouse
                                        || (cpuItem.visible && cpuMouse.containsMouse)
                                        || (memItem.visible && memMouse.containsMouse)
                                        || (tempItem.visible && tempMouse.containsMouse)
-    property bool isHovered: false
+    property bool tooltipOpen: false
+    property bool tooltipHovered: false
+    property var lockedTooltipRect: Qt.rect(0, 0, 0, 0)
 
     onAnyHoveredChanged: {
         if (anyHovered) {
-            collapseTimer.stop();
-            isHovered = true;
+            if (!QuickSettingsService.qsVisible && !DynamicIslandService.active) {
+                tooltipHideTimer.stop();
+                tooltipShowTimer.restart();
+            }
         } else {
-            collapseTimer.restart();
+            tooltipShowTimer.stop();
+            tooltipHideTimer.restart();
         }
     }
 
     Timer {
-        id: collapseTimer
+        id: tooltipShowTimer
         interval: 180
         repeat: false
         onTriggered: {
-            if (!root.anyHovered)
-                root.isHovered = false;
+            if (root.anyHovered && !QuickSettingsService.qsVisible && !DynamicIslandService.active) {
+                tooltipHideTimer.stop();
+                let rect = outerContainer.mapToItem(null, 0, 0, outerContainer.width, outerContainer.height);
+                root.lockedTooltipRect = Qt.rect(rect.x, rect.y, rect.width, rect.height);
+                root.tooltipOpen = true;
+            }
+        }
+    }
+
+    Timer {
+        id: tooltipHideTimer
+        interval: 350
+        repeat: false
+        onTriggered: {
+            if (!root.anyHovered && !root.tooltipHovered) {
+                root.tooltipOpen = false;
+                root.lockedTooltipRect = Qt.rect(0, 0, 0, 0);
+            }
+        }
+    }
+
+    Connections {
+        target: QuickSettingsService
+        function onQsVisibleChanged() {
+            if (QuickSettingsService.qsVisible) {
+                tooltipShowTimer.stop();
+                root.tooltipOpen = false;
+            }
+        }
+    }
+
+    Connections {
+        target: DynamicIslandService
+        function onActiveChanged() {
+            if (DynamicIslandService.active) {
+                tooltipShowTimer.stop();
+                root.tooltipOpen = false;
+            }
         }
     }
 
     readonly property bool showNetwork: WidgetSettings.enableNetwork && HardwareService.hasNetworking
-    readonly property bool showResources: WidgetSettings.enableResources && isHovered
 
     // Alert thresholds: auto-show individual resource alongside netspeed when above limit
     readonly property int cpuAlertThreshold: 80
@@ -63,9 +103,9 @@ Item {
     readonly property bool memAlert: mem >= memAlertThreshold
     readonly property bool tempAlert: temp >= tempAlertThreshold
 
-    readonly property bool showCpu: WidgetSettings.enableResources && (isHovered || cpuAlert)
-    readonly property bool showMem: WidgetSettings.enableResources && (isHovered || memAlert)
-    readonly property bool showTemp: WidgetSettings.enableResources && (isHovered || tempAlert)
+    readonly property bool showCpu: WidgetSettings.enableResources && cpuAlert
+    readonly property bool showMem: WidgetSettings.enableResources && memAlert
+    readonly property bool showTemp: WidgetSettings.enableResources && tempAlert
 
     // System Resources
     readonly property int cpu: ResourceService.cpu
@@ -451,6 +491,7 @@ Item {
                     cursorShape: Qt.PointingHandCursor
                     acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
                     onClicked: (mouse) => {
+                        root.tooltipOpen = false;
                         if (mouse.button === Qt.MiddleButton) {
                             root.launchBtop();
                         } else if (mouse.button === Qt.RightButton) {
@@ -459,6 +500,109 @@ Item {
                             QuickSettingsService.toggle("powerprofile");
                         }
                     }
+                }
+            }
+        }
+    }
+
+    // --- BTOP / GLANCES TOOLTIP POPUP ---
+    Loader {
+        id: resourcesTooltipLoader
+        active: root.tooltipOpen && !QuickSettingsService.qsVisible && !DynamicIslandService.active
+
+        sourceComponent: PopupWindow {
+            id: resTooltipPopup
+
+            visible: true
+            color: "transparent"
+
+            function updateHoverState() {
+                let isHov = resHoverArea && resHoverArea.containsMouse;
+                root.tooltipHovered = isHov;
+                if (isHov) {
+                    tooltipHideTimer.stop();
+                } else {
+                    tooltipHideTimer.restart();
+                }
+            }
+
+            Component.onCompleted: {
+                resTooltipPopup.updateHoverState();
+                resOpenAnim.restart();
+            }
+            Component.onDestruction: {
+                root.tooltipHovered = false;
+            }
+
+            anchor.window: outerContainer.QsWindow.window
+            anchor.rect: root.lockedTooltipRect.width > 0
+                ? root.lockedTooltipRect
+                : outerContainer.mapToItem(null, 0, 0, outerContainer.width, outerContainer.height)
+            anchor.edges: Edges.Bottom
+            anchor.gravity: Edges.Bottom
+
+            implicitWidth: resContent.implicitWidth
+            implicitHeight: resContent.implicitHeight + Theme.scaled(12)
+
+            Shortcut {
+                sequences: ["Escape"]
+                onActivated: root.tooltipOpen = false
+            }
+
+            ParallelAnimation {
+                id: resOpenAnim
+                NumberAnimation {
+                    target: resPopupSurface
+                    property: "opacity"
+                    from: 0
+                    to: 1
+                    duration: Theme.animNormal
+                    easing.type: Easing.OutCubic
+                }
+                NumberAnimation {
+                    target: resPopTranslate
+                    property: "y"
+                    from: -8
+                    to: 0
+                    duration: Theme.animNormal
+                    easing.type: Easing.OutCubic
+                }
+            }
+
+            Item {
+                anchors.fill: parent
+
+                Rectangle {
+                    id: resPopupSurface
+                    y: Theme.scaled(6)
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: resContent.implicitWidth
+                    height: resContent.implicitHeight
+                    color: Theme.tooltipBackground
+                    border.color: root.tooltipHovered
+                        ? Qt.rgba(Theme.accentColor.r, Theme.accentColor.g, Theme.accentColor.b, 0.50)
+                        : Theme.glassBorder
+                    border.width: 1
+                    radius: Theme.cardRadius
+
+                    Behavior on border.color { ColorAnimation { duration: Theme.animFast } }
+
+                    transform: Translate { id: resPopTranslate; y: -8 }
+
+                    ResourcesTooltip {
+                        id: resContent
+                        anchors.fill: parent
+                    }
+                }
+
+                // Full-window transparent hover detection overlay
+                MouseArea {
+                    id: resHoverArea
+                    anchors.fill: parent
+                    z: 99
+                    hoverEnabled: true
+                    acceptedButtons: Qt.NoButton
+                    onContainsMouseChanged: resTooltipPopup.updateHoverState()
                 }
             }
         }

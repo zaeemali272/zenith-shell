@@ -1,5 +1,7 @@
 Network Network.qml
 Resources Resources.qml
+ResourcesTooltip ResourcesTooltip.qml
 Tray Tray.qml
 TrayItem TrayItem.qml
 QuickSettingsCluster QuickSettingsCluster.qml
+BatteryTooltip BatteryTooltip.qml

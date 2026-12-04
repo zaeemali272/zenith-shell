@@ -25,6 +25,7 @@ Item {
     property string netIface: ""
     property int netDown: 0
     property int netUp: 0
+    property var cpuHistory: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
 
     readonly property string scriptPath: PathSettings.scriptsDir + "/resources.sh"
 
@@ -54,6 +55,10 @@ Item {
                     service.netIface = data.net_iface ?? "";
                     service.netDown = data.net_down ?? 0;
                     service.netUp = data.net_up ?? 0;
+
+                    let hist = service.cpuHistory.slice(1);
+                    hist.push(service.cpu);
+                    service.cpuHistory = hist;
                 } catch (e) {}
             }
         }

@@ -347,8 +347,8 @@ ColumnLayout {
                         readonly property bool matchesFilter: root.matchesSearch(fileName)
                         readonly property bool isCurrentWall: root.currentWallpaperPath !== "" && fileUrl.toString().replace("file://", "") === root.currentWallpaperPath
                         visible: matchesFilter
-                        width: matchesFilter ? (wallFlow.width - Theme.scaled(45)) / 4 : 0
-                        height: matchesFilter ? ((wallFlow.width - Theme.scaled(45)) / 4) * 0.6 : 0
+                        width: matchesFilter ? Math.floor((wallFlow.width - wallFlow.spacing * 3) / 4) : 0
+                        height: matchesFilter ? Math.round(width * 0.6) : 0
                         radius: Theme.scaled(14)
                         color: Theme.cardBackground
                         antialiasing: true
@@ -587,8 +587,8 @@ ColumnLayout {
                     }
                     delegate: Rectangle {
                         id: animCard
-                        width: (animFlow.width - Theme.scaled(45)) / 4
-                        height: width * 0.6
+                        width: Math.floor((animFlow.width - animFlow.spacing * 3) / 4)
+                        height: Math.round(width * 0.6)
                         radius: Theme.scaled(14)
                         color: Theme.cardBackground
                         antialiasing: true
