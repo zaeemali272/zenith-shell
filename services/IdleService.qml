@@ -44,10 +44,23 @@ Item {
     }
 
     IdleMonitor {
-        enabled: !service.inhibited && IdleSettings.screenOffTimeout > 0
-        timeout: IdleSettings.screenOffTimeout
+        enabled: !service.inhibited && (LockService.locked
+            ? (IdleSettings.lockedScreenOffTimeout > 0 || IdleSettings.screenOffTimeout > 0)
+            : IdleSettings.screenOffTimeout > 0)
+        timeout: LockService.locked && IdleSettings.lockedScreenOffTimeout > 0
+            ? (IdleSettings.screenOffTimeout > 0
+                ? Math.min(IdleSettings.lockedScreenOffTimeout, IdleSettings.screenOffTimeout)
+                : IdleSettings.lockedScreenOffTimeout)
+            : IdleSettings.screenOffTimeout
         respectInhibitors: true
         onIsIdleChanged: service.dpms(!isIdle)
+    }
+
+    Connections {
+        target: LockService
+        function onLockedChanged() {
+            if (!LockService.locked) service.dpms(true);
+        }
     }
 
     IdleMonitor {

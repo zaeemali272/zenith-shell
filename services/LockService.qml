@@ -25,6 +25,17 @@ Singleton {
     // Desired state. WlSessionLock binds to it; the surfaces clear it once
     // their exit animation has finished.
     property bool locked: false
+    property double lockedAt: 0
+    property double lastUnlockedAt: 0
+
+    onLockedChanged: {
+        if (locked) {
+            lockedAt = Date.now();
+        } else {
+            lastUnlockedAt = Date.now();
+            reset();
+        }
+    }
 
     // Raised by PAM on success (or the TTY escape hatch); surfaces animate
     // out and then drop `locked`.
@@ -58,7 +69,7 @@ Singleton {
     }
 
     function handleKey(event) {
-        if (passwd.active || state === LockService.State.MaxTries) return;
+        if (state === LockService.State.MaxTries) return;
 
         // Clear previous error message as soon as user types or fixes password
         if (state !== LockService.State.None && state !== LockService.State.MaxTries) {
@@ -67,13 +78,17 @@ Singleton {
         }
 
         if (event.key === Qt.Key_Enter || event.key === Qt.Key_Return) {
-            submit();
+            if (!passwd.active) submit();
         } else if (event.key === Qt.Key_Backspace) {
             buffer = (event.modifiers & Qt.ControlModifier) ? "" : buffer.slice(0, -1);
         } else if (event.key === Qt.Key_Escape) {
             buffer = "";
             escapePressed();
-        } else if (event.text && /^[^\x00-\x1F\x7F-\x9F]+$/.test(event.text)) {
+        } else if (
+            !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))
+            && event.text
+            && /^[^\x00-\x1F\x7F-\x9F]+$/.test(event.text)
+        ) {
             buffer += event.text;
         }
     }
@@ -148,6 +163,7 @@ Singleton {
             _responded = false;
             root._pendingPassword = "";
             if (res === PamResult.Success) {
+                root.buffer = "";
                 root.state = LockService.State.None;
                 root.unlockRequested();
                 return;

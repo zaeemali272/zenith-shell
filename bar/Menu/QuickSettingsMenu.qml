@@ -325,8 +325,23 @@ MenuWindow {
                         }
                     }
 
-                    MainQuickSettings { id: mainQuickSettings }
-                    WifiContent { id: wifiContent }
+                    Loader {
+                        id: mainQuickLoader
+                        Layout.fillWidth: true
+                        property bool hasBeenActive: false
+                        active: root.shown || hasBeenActive
+                        onActiveChanged: if (active) hasBeenActive = true
+                        sourceComponent: Component { MainQuickSettings { } }
+                    }
+
+                    Loader {
+                        id: wifiLoader
+                        Layout.fillWidth: true
+                        property bool hasBeenActive: false
+                        active: QuickSettingsService.activeTab === "network" || hasBeenActive
+                        onActiveChanged: if (active) hasBeenActive = true
+                        sourceComponent: Component { WifiContent { } }
+                    }
 
                     Loader {
                         id: btLoader

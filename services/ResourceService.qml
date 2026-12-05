@@ -29,11 +29,11 @@ Item {
 
     readonly property string scriptPath: PathSettings.scriptsDir + "/resources.sh"
 
-    // Continuous streaming daemon process (Zero polling timers)
+    // Continuous streaming daemon process (pauses automatically while locked)
     Process {
         id: proc
         command: ["bash", scriptPath]
-        running: true
+        running: !LockService.locked
         stdout: SplitParser {
             onRead: (line) => {
                 if (!line || line.trim() === "") return;

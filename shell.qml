@@ -359,9 +359,14 @@ Scope {
         }
     }
 
-    CheatsheetWindow {
-        id: cheatsheetWindow
-        shown: cheatsheetVisible
-        onDismissed: cheatsheetVisible = false
+    Loader {
+        id: cheatsheetLoader
+        active: cheatsheetVisible
+        sourceComponent: Component {
+            CheatsheetWindow {
+                shown: true
+                onDismissed: cheatsheetVisible = false
+            }
+        }
     }
 }

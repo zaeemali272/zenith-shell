@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
 import "../../../Settings"
+import "../../../services" as Services
 import "../components"
 import "../../../" as Shell
 
@@ -80,6 +81,18 @@ ColumnLayout {
             onAccepted: (val) => {
                 let cleaned = val.trim().toUpperCase().slice(0, 2);
                 if (cleaned.length > 0) GeneralSettings.customCountryCode = cleaned;
+            }
+        }
+    }
+
+    SettingRow {
+        label: "Weather Location"
+        description: "Saved city used for weather (clear and press Enter to re-detect automatically)"
+        TextInputBox {
+            text: GeneralSettings.weatherLocation
+            onAccepted: (val) => {
+                GeneralSettings.weatherLocation = val.trim();
+                Services.WeatherService.refresh();
             }
         }
     }

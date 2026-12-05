@@ -6,6 +6,7 @@ import QtQuick
 QtObject {
     property int lockTimeout: 300
     property int screenOffTimeout: 420
+    property int lockedScreenOffTimeout: 30
     property int suspendTimeout: 0
 
     // Do not go idle while something is playing / while on mains power.

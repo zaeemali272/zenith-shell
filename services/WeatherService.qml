@@ -12,6 +12,7 @@ Item {
     property var weatherData: null
     property bool loading: true
     property string lastUpdated: ""
+    property double lastFetchedMs: 0
 
     readonly property var current: weatherData?.current_condition?.[0] || null
     readonly property var todayForecast: weatherData?.weather?.[0] || null
@@ -55,13 +56,19 @@ Item {
     }
 
     // weather.sh keeps its own on-disk cache and answers from it instantly
-    // when it is under 30 minutes old, so the first call paints the bar at
-    // once; only a stale cache costs a network round-trip.
-    Component.onCompleted: refresh()
+    // when it is under 30 minutes old; defer slightly so the bar paints first.
+    Timer {
+        interval: 400
+        running: true
+        repeat: false
+        onTriggered: service.refresh()
+    }
 
     Process {
         id: weatherProc
-        command: ["bash", scriptPath]
+        command: GeneralSettings.weatherLocation.trim() !== ""
+            ? ["bash", scriptPath, GeneralSettings.weatherLocation.trim()]
+            : ["bash", scriptPath]
         stdout: StdioCollector {
             onStreamFinished: {
                 service.loading = false;
@@ -71,6 +78,11 @@ Item {
                     if (parsed && parsed.current_condition) {
                         service.weatherData = parsed;
                         service.lastUpdated = Qt.formatTime(new Date(), "hh:mm AP");
+                        service.lastFetchedMs = Date.now();
+                        const detected = parsed?.nearest_area?.[0]?.areaName?.[0]?.value || "";
+                        if (GeneralSettings.weatherLocation.trim() === "" && detected !== "" && detected !== "Unknown") {
+                            GeneralSettings.weatherLocation = detected;
+                        }
                     }
                 } catch (e) {}
             }
@@ -79,8 +91,17 @@ Item {
 
     Timer {
         interval: 1800000 // 30 minutes
-        running: true
+        running: !LockService.locked
         repeat: true
         onTriggered: service.refresh()
+    }
+
+    Connections {
+        target: LockService
+        function onLockedChanged() {
+            if (!LockService.locked && service.lastFetchedMs > 0 && (Date.now() - service.lastFetchedMs) >= 1800000) {
+                service.refresh();
+            }
+        }
     }
 }

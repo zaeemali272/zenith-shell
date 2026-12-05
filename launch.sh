@@ -51,9 +51,9 @@ stop_shell() {
     [ -n "$pids" ] || return 0
     # shellcheck disable=SC2086
     kill $pids 2>/dev/null
-    for _ in 1 2 3 4 5 6 7 8 9 10; do
+    for _ in $(seq 1 20); do
         is_running || return 0
-        sleep 0.1
+        sleep 0.05
     done
     # shellcheck disable=SC2086
     kill -9 $(shell_pids) 2>/dev/null || true

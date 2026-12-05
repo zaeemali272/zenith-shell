@@ -35,6 +35,11 @@ WlSessionLockSurface {
         anchors.fill: parent
         focus: true
         Component.onCompleted: forceActiveFocus()
+        onActiveFocusChanged: {
+            if (!activeFocus && LockService.locked && !root.unlocking) {
+                Qt.callLater(() => keys.forceActiveFocus());
+            }
+        }
         Keys.onPressed: (event) => {
             if (root.unlocking) return;
             LockService.handleKey(event);

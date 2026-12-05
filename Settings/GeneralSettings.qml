@@ -13,6 +13,7 @@ QtObject {
     // Location & Calendar
     property bool autoDetectCountry: true
     property string customCountryCode: "PK"
+    property string weatherLocation: ""
     property int firstDayOfWeek: 0        // 0 = Sunday, 1 = Monday, 6 = Saturday
     property bool showWeekNumbers: false
     property bool showHolidays: true

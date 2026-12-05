@@ -489,8 +489,15 @@ MenuWindow {
                 transform: Translate { id: contentTranslate }
                 onCurrentIndexChanged: fadeAnim.restart()
 
-                // Default Tab
-                GridLayout {
+                // Default Tab (lazy-loaded on first open, then kept resident)
+                Loader {
+                    id: defaultTabLoader
+                    Layout.fillWidth: true; Layout.fillHeight: true
+                    property bool hasBeenActive: false
+                    active: root.shown || hasBeenActive
+                    onActiveChanged: if (active) hasBeenActive = true
+                    sourceComponent: Component {
+                        GridLayout {
                     columns: (Theme.isSmallScreen && Theme.isPortrait) ? 1 : 2
                     columnSpacing: Theme.scaled(14)
                     rowSpacing: Theme.scaled(14)
@@ -654,6 +661,8 @@ MenuWindow {
                             WeatherWidget {
                                 Layout.fillWidth: true; Layout.fillHeight: true
                             }
+                        }
+                    }
                         }
                     }
                 }
