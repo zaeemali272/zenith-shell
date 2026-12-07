@@ -517,56 +517,6 @@ if [[ -p "$HOME/.cache/zenith_fifo" ]]; then
     printf 'reload_theme\n' > "$HOME/.cache/zenith_fifo" 2>/dev/null || true
 fi
 
-# Generate Kitty colors matching the active Zenith palette
-python3 - "$PALETTE" "$CACHE_DIR/kitty-colors.conf" <<'KITTY_PY' 2>/dev/null || true
-import json, sys
-pal = json.load(open(sys.argv[1]))
-out_path = sys.argv[2]
-content = f"""# Zenith Shell Kitty Colors
-foreground            {pal.get('on_surface', '#f1dfdb')}
-background            {pal.get('background', '#1a1110')}
-selection_foreground  {pal.get('on_primary', '#561e15')}
-selection_background  {pal.get('primary', '#ffb4a7')}
-
-cursor                {pal.get('primary', '#ffb4a7')}
-cursor_text_color     {pal.get('on_primary', '#561e15')}
-
-url_color             {pal.get('tertiary', '#ddc48c')}
-
-active_border_color   {pal.get('primary', '#ffb4a7')}
-inactive_border_color {pal.get('surface_container_highest', '#3d3230')}
-bell_border_color     {pal.get('error', '#ffb4ab')}
-
-# Tab bar
-active_tab_foreground   {pal.get('on_primary', '#561e15')}
-active_tab_background   {pal.get('primary', '#ffb4a7')}
-inactive_tab_foreground {pal.get('on_surface_variant', '#d8c2be')}
-inactive_tab_background {pal.get('surface_container', '#271d1c')}
-tab_bar_background      {pal.get('surface_container_lowest', '#140c0b')}
-
-# 16 terminal colors
-color0 {pal.get('surface_container_lowest', '#140c0b')}
-color1 {pal.get('error', '#ffb4ab')}
-color2 {pal.get('tertiary', '#ddc48c')}
-color3 #fae0a6
-color4 {pal.get('secondary', '#e7bdb5')}
-color5 {pal.get('primary', '#ffb4a7')}
-color6 {pal.get('on_primary_container', '#ffdad4')}
-color7 {pal.get('on_surface', '#f1dfdb')}
-
-color8  {pal.get('surface_variant', '#534340')}
-color9  {pal.get('error', '#ffb4ab')}
-color10 #fae0a6
-color11 #fae0a6
-color12 {pal.get('secondary', '#e7bdb5')}
-color13 {pal.get('primary', '#ffb4a7')}
-color14 {pal.get('on_primary_container', '#ffdad4')}
-color15 #ffffff
-"""
-with open(out_path, 'w') as f:
-    f.write(content)
-KITTY_PY
-
 # Update Starship palette if starship.toml is in place (or can be configured)
 STARSHIP_TARGET="${STARSHIP_CONFIG:-$HOME/.config/starship.toml}"
 STARSHIP_TEMPLATE="$SHELL_DIR/themes/starship.toml"
@@ -1070,8 +1020,8 @@ radio:disabled {{
     color: alpha({fg}, 0.25);
 }}
 
-/* General Material Buttons (Explicitly excluding check/radio and window controls) */
-button:not(.check):not(.radio):not(.titlebutton):not(.close) {{
+/* General Material Buttons (Explicitly excluding check/radio, path-bar, window controls, and Thunar) */
+window:not(.thunar) button:not(.check):not(.radio):not(.titlebutton):not(.close):not(.path-bar-button) {{
     background-color: {surf_mid};
     color: {fg};
     border-style: none;
@@ -1083,13 +1033,13 @@ button:not(.check):not(.radio):not(.titlebutton):not(.close) {{
     transition: background-color 150ms ease, color 150ms ease;
 }}
 
-button:not(.check):not(.radio):not(.titlebutton):not(.close):hover {{
+window:not(.thunar) button:not(.check):not(.radio):not(.titlebutton):not(.close):hover {{
     background-color: {hover_color};
     color: #ffffff;
 }}
 
-button:not(.check):not(.radio):not(.titlebutton):not(.close):active,
-button:not(.check):not(.radio):not(.titlebutton):not(.close):checked {{
+window:not(.thunar) button:not(.check):not(.radio):not(.titlebutton):not(.close):active,
+window:not(.thunar) button:not(.check):not(.radio):not(.titlebutton):not(.close):checked {{
     background-color: {sel_color};
     color: #ffffff;
 }}
@@ -1746,38 +1696,66 @@ placessidebar list row.activatable:selected {{
 }}
 
 /* ====================================================================
- * Thunar File Manager - Bespoke Material Styling
+ * Thunar File Manager - Caelestia Style
  * ==================================================================== */
+
+.thunar * {{
+    outline: none;
+    border: none;
+}}
 
 window.thunar,
 .thunar,
+.thunar.background,
 window.background.csd.thunar {{
+    background: {bg_dark};
     background-color: {bg_dark};
     color: {fg};
-    border-radius: 16px;
+    border-radius: 0;
     border: none;
     box-shadow: none;
 }}
 
-/* Thunar Headerbar & Toolbar */
+/* Thunar Headerbar & Titlebar */
 .thunar headerbar,
+.thunar .titlebar,
+window.background.csd.thunar headerbar {{
+    background: inherit;
+    background-color: {bg_dark};
+    color: {fg};
+    border-radius: 0;
+    border: none;
+    box-shadow: none;
+    padding: 6px 0 4px 0;
+}}
+
 .thunar toolbar,
 .thunar toolbar.horizontal,
 .thunar .toolbar,
-.thunar .titlebar,
 .thunar headerbar.titlebar toolbar,
-.thunar .path-bar,
-.thunar .location-bar,
-.thunar menubar,
-window.background.csd.thunar headerbar,
-window.background.csd.thunar toolbar,
-window.background.csd.thunar .location-bar,
-window.background.csd.thunar .path-bar {{
-    background-color: {bg_dark};
+window.background.csd.thunar toolbar {{
+    background: transparent;
+    background-color: transparent;
     color: {fg};
     border: none;
     box-shadow: none;
-    padding: 4px 8px;
+}}
+
+.thunar .titlebutton.close,
+window.thunar headerbar button.close,
+window.thunar headerbar windowcontrols button.close,
+window.thunar .titlebar windowcontrols button.close,
+window.background.csd.thunar headerbar button.titlebutton,
+window.background.csd.thunar headerbar button.close,
+window.background.csd.thunar windowcontrols button,
+window.background.csd.thunar windowcontrols button.close {{
+    margin: 0 18px 0 6px;
+    min-width: 30px;
+    min-height: 30px;
+    padding: 4px;
+    background: alpha({fg}, 0.08);
+    background-color: alpha({fg}, 0.08);
+    border-radius: 9999px;
 }}
 
 .thunar toolbar *,
@@ -1787,112 +1765,118 @@ window.background.csd.thunar .path-bar {{
 }}
 
 /* Thunar Header Navigation & Action Buttons */
-.thunar headerbar button.image-button,
-.thunar toolbar button.image-button,
-.thunar headerbar button,
-.thunar toolbar button {{
+.thunar .image-button {{
+    padding: 8px;
+    margin: 0 0 0 8px;
+    transition: all ease 0.4s;
+}}
+
+window.thunar headerbar button.image-button:not(.path-bar-button),
+window.thunar toolbar button.image-button:not(.path-bar-button),
+window.thunar headerbar button:not(.path-bar-button):not(.slider-button),
+window.thunar toolbar button:not(.path-bar-button):not(.slider-button),
+.thunar headerbar button:not(.path-bar-button),
+.thunar toolbar button:not(.path-bar-button) {{
     border-radius: 9999px;
-    min-width: 32px;
-    min-height: 32px;
-    padding: 4px;
-    margin: 1px 2px;
+    background: transparent;
     background-color: transparent;
     border: none;
     box-shadow: none;
     color: {fg};
-    transition: background-color 120ms ease, color 120ms ease;
 }}
 
-.thunar headerbar button.image-button:hover,
-.thunar toolbar button.image-button:hover,
-.thunar headerbar button:hover,
-.thunar toolbar button:hover {{
-    background-color: {hover_color};
-    color: #ffffff;
+window.thunar headerbar button.image-button:not(.path-bar-button):hover,
+window.thunar toolbar button.image-button:not(.path-bar-button):hover,
+window.thunar headerbar button:not(.path-bar-button):not(.slider-button):hover,
+window.thunar toolbar button:not(.path-bar-button):not(.slider-button):hover,
+.thunar headerbar button:not(.path-bar-button):hover,
+.thunar toolbar button:not(.path-bar-button):hover {{
+    background: alpha({fg}, 0.08);
+    background-color: alpha({fg}, 0.08);
+    color: {fg};
 }}
 
-.thunar headerbar button.image-button:active,
-.thunar toolbar button.image-button:active,
-.thunar headerbar button:active,
-.thunar toolbar button:active,
-.thunar headerbar button:checked,
-.thunar toolbar button:checked {{
-    background-color: {sel_color};
-    color: #ffffff;
+.thunar button.toggle:checked {{
+    color: {pri};
 }}
 
-/* Thunar Sidebar - Flat, Seamless, Left & Right Padding */
+/* Thunar Tabs */
+.thunar header.top {{
+    background: none;
+    padding: 0 10px 0 0;
+    margin: 3px 0 -3px -2px;
+}}
+
+.thunar header.top tabs .reorderable-page {{
+    margin: 0;
+    transition: all ease 300ms;
+}}
+
+.thunar header.top tabs .reorderable-page + .reorderable-page {{
+    margin: 0 0 0 10px;
+}}
+
+.thunar header.top tabs .reorderable-page:hover {{
+    background-color: alpha({pri}, 0.08);
+}}
+
+.thunar header.top tabs .reorderable-page:checked {{
+    color: {pri};
+    background-color: alpha({pri}, 0.15);
+}}
+
+/* Thunar Sidebar Navigation */
 .thunar .sidebar,
 .thunar .shortcuts-pane,
 .thunar scrolledwindow.sidebar,
-.thunar scrolledwindow.sidebar > border,
-.thunar scrolledwindow.shortcuts-pane,
-.thunar > grid > paned > scrolledwindow.sidebar,
-.thunar > grid.horizontal > paned.horizontal > scrolledwindow,
-.thunar > grid.horizontal > paned.horizontal > scrolledwindow.frame.sidebar.shortcuts-pane,
-window.background.csd.thunar > grid > paned > scrolledwindow.sidebar,
-window.background.csd.thunar > grid.horizontal > paned.horizontal > scrolledwindow.frame.sidebar.shortcuts-pane {{
-    background-color: {bg_dark};
+.thunar scrolledwindow.shortcuts-pane {{
+    padding: 0 20px;
+    background: none;
+    background-color: transparent;
     color: {fg};
     border: none;
-    border-radius: 0;
-    margin: 0;
-    padding: 0 10px;
     box-shadow: none;
-    transition: background-color 150ms ease, color 150ms ease;
 }}
 
+.thunar .sidebar .view,
 .thunar .sidebar treeview,
 .thunar .sidebar treeview.view,
-.thunar .shortcuts-pane treeview,
-.thunar .sidebar treeview:backdrop,
-.thunar .sidebar treeview.view:backdrop,
-.thunar .shortcuts-pane treeview:backdrop {{
-    background-color: transparent;
-    border: none;
-    border-radius: 0;
-    margin: 0;
+.thunar .shortcuts-pane treeview {{
     padding: 8px 4px;
-    -GtkTreeView-horizontal-separator: 8;
-    -GtkTreeView-vertical-separator: 6;
-    -GtkTreeView-expander-size: 14;
+    border-radius: 10px;
+    background: none;
+    background-color: transparent;
+    transition: all ease 300ms;
 }}
 
+.thunar .sidebar .view:hover,
 .thunar .sidebar treeview:hover,
 .thunar .sidebar treeview.view:hover {{
-    background-color: transparent;
+    background: alpha({fg}, 0.1);
 }}
 
-/* Sidebar row hover & selection */
+.thunar .sidebar .view:selected,
 .thunar .sidebar treeview:selected,
 .thunar .sidebar treeview.view:selected,
-.thunar .shortcuts-pane treeview:selected,
-.thunar .sidebar treeview:selected:backdrop,
-.thunar .sidebar treeview.view:selected:backdrop,
-.thunar .shortcuts-pane treeview:selected:backdrop {{
-    background-color: {sel_color};
-    color: #ffffff;
+.thunar .shortcuts-pane treeview:selected {{
+    background: alpha({pri}, 0.15);
+    color: {pri};
     font-weight: 600;
-    border-radius: 9999px;
-    border: none;
+    border-radius: 10px;
+}}
+
+/* Paned separator between sidebar and main view */
+.thunar paned > separator,
+.thunar paned separator {{
+    min-width: 4px;
+    margin-right: -7px;
+    margin-left: -7px;
+    background: none;
+    background-image: none;
     box-shadow: none;
 }}
 
-/* Pane separator: ZERO width & transparent */
-.thunar paned > separator,
-.thunar paned separator,
-.thunar paned.horizontal > separator,
-.thunar paned.vertical > separator {{
-    background-color: transparent;
-    background-image: none;
-    border: none;
-    min-width: 0px;
-    min-height: 0px;
-    margin: 0;
-    padding: 0;
-}}
-
-/* Thunar Input Bar (Address / Search Entry) - Elevated Surface #19120c */
+/* Thunar Input Bar (Address / Search Entry) */
 .thunar entry,
 .thunar entry.search,
 entry.path-bar-entry,
@@ -1901,8 +1885,8 @@ entry.path-bar-entry,
 .thunar textview.view {{
     background-color: {surf_elevated};
     color: {fg};
-    border-radius: 9999px;
-    padding: 6px 14px;
+    border-radius: 10px;
+    padding: 5px 14px;
     min-height: 28px;
     border: none;
     box-shadow: none;
@@ -1915,61 +1899,110 @@ entry.path-bar-entry:focus {{
     background-color: {surf_elevated};
 }}
 
-/* Breadcrumbs / Pathbar Buttons */
-.thunar .path-bar-button,
+/* Path Bar & Location Buttons (Caelestia exact layout, rounded outer edges) */
+window.thunar .path-bar,
+window.thunar .location-bar,
+.thunar .path-bar,
+.thunar .location-bar {{
+    border-radius: 10px;
+    min-height: 28px;
+}}
+
+window.thunar .path-bar button:not(.check):not(.radio),
+window.thunar .location-bar button:not(.check):not(.radio),
+window.thunar .path-bar-button:not(.check):not(.radio),
 .thunar .path-bar button,
-.path-bar-button,
-button.path-bar-button {{
+.thunar .location-bar button,
+.thunar .path-bar-button {{
+    margin: 0;
+    padding: 5px 8px;
+    min-width: 18px;
+    min-height: 28px;
+    color: {fg};
+    transition: all ease 0.4s;
+}}
+
+window.thunar .path-bar button:first-child,
+window.thunar .location-bar button:first-child {{
+    border-top-left-radius: 10px;
+    border-bottom-left-radius: 10px;
+}}
+
+window.thunar .path-bar button:last-child,
+window.thunar .location-bar button:last-child {{
+    border-top-right-radius: 10px;
+    border-bottom-right-radius: 10px;
+}}
+
+window.thunar .path-bar button image,
+window.thunar .location-bar button image,
+window.thunar .path-bar button arrow,
+window.thunar .location-bar button arrow,
+.thunar .path-bar button:disabled,
+.thunar .location-bar button:disabled,
+.thunar .path-bar button:disabled image,
+.thunar .location-bar button:disabled image {{
+    min-width: 14px;
+    min-height: 14px;
+    color: alpha({fg}, 0.65);
+    opacity: 1;
+}}
+
+.thunar .location-button.toggle:checked,
+.thunar .path-bar-button.toggle:checked,
+.thunar .path-bar-button:checked,
+.thunar .path-bar-button:active {{
+    padding: 5px 22px;
+    background: alpha({pri}, 0.15);
+    color: {pri};
+    box-shadow: none;
+}}
+
+.thunar .location-button.path-bar-button:not(:checked),
+.thunar .path-bar-button:not(:checked) {{
     background-color: {surf_elevated};
     color: {fg};
-    border-radius: 9999px;
-    margin: 2px 2px;
-    padding: 4px 14px;
-    font-weight: 500;
-    font-size: 13px;
+}}
+
+.thunar .location-button.path-bar-button:not(:checked):hover,
+.thunar .path-bar-button:not(:checked):hover {{
+    background: alpha({pri}, 0.08);
+    color: alpha({pri}, 0.8);
+}}
+
+.thunar .location-button.toggle+.location-button.toggle:checked {{
+    margin-left: 0px;
+    padding: 0 25px;
+}}
+
+/* Thunar Main File View Frame (Caelestia rounded card) */
+.thunar .frame.standard-view,
+.thunar .standard-view.frame {{
+    padding: 10px;
+    margin: 10px 15px 0 0;
+    border-radius: 15px;
+    background-color: {surf_elevated};
     border: none;
     box-shadow: none;
-    transition: all 120ms ease;
+    outline: none;
 }}
 
-.thunar .path-bar-button:hover,
-button.path-bar-button:hover {{
-    background-color: {hover_color};
-    color: #ffffff;
-}}
-
-.thunar .path-bar-button:checked,
-.thunar .path-bar-button:active,
-button.path-bar-button:checked,
-button.path-bar-button:active {{
-    background-color: {sel_color};
-    color: #ffffff;
-    font-weight: 700;
-}}
-
-/* Thunar Main File Grid / List View - Base Dark #130d07 */
-.thunar .standard-view,
-.thunar .standard-view.frame,
-.thunar .standard-view.frame > border,
-.thunar .standard-view .view,
-.thunar .standard-view widget.view,
+.thunar .frame.standard-view .view:not(.rubberband),
+.thunar .frame.standard-view .view *:not(.rubberband),
+.thunar .standard-view .view:not(.rubberband),
 .thunar iconview,
 .thunar treeview.view,
-.thunar frame,
-.thunar frame > border,
-.thunar .frame,
-.thunar .frame > border,
 .thunar scrolledwindow,
-.thunar scrolledwindow > border,
-.thunar scrolledwindow.frame,
-.thunar scrolledwindow.frame > border,
-.thunar paned paned paned > notebook.frame,
-.thunar paned paned paned > notebook.frame > border {{
-    background-color: {bg_dark};
+.thunar scrolledwindow > border {{
+    background-color: transparent;
     color: {fg};
     border: none;
     box-shadow: none;
     outline: none;
+}}
+
+.thunar .frame.standard-view .view *:selected {{
+    color: {pri};
 }}
 
 /* Hover in main view */
@@ -2096,17 +2129,22 @@ rubberband:backdrop,
     box-shadow: none;
 }}
 
-/* Thunar Statusbar - Base Dark #130d07 */
-.thunar statusbar,
-.thunar statusbar frame,
-.thunar statusbar frame > border {{
-    background-color: {bg_dark};
-    color: {outl};
+/* Thunar Statusbar - Caelestia Rounded Surface Card */
+.thunar statusbar {{
+    background-color: {surf_elevated};
+    border-radius: 15px;
+    padding: 10px 10px;
+    margin: 15px 5px 15px -10px;
+    color: {fg};
     border: none;
     box-shadow: none;
-    padding: 4px 12px;
-    font-size: 12px;
-    margin: 0;
+}}
+
+.thunar statusbar frame,
+.thunar statusbar frame > border {{
+    background-color: transparent;
+    border: none;
+    box-shadow: none;
 }}
 
 /* ====================================================================
@@ -2141,35 +2179,16 @@ toolbar:backdrop,
 .thunar .sidebar:backdrop,
 .thunar .shortcuts-pane:backdrop,
 .thunar scrolledwindow.sidebar:backdrop,
-.thunar > grid > paned > scrolledwindow.sidebar:backdrop,
-.thunar > grid.horizontal > paned.horizontal > scrolledwindow:backdrop,
-.thunar > grid.horizontal > paned.horizontal > scrolledwindow.frame.sidebar.shortcuts-pane:backdrop,
-window.background.csd.thunar > grid > paned > scrolledwindow.sidebar:backdrop,
-window.background.csd.thunar > grid.horizontal > paned.horizontal > scrolledwindow.frame.sidebar.shortcuts-pane:backdrop {{
-    background-color: {bg_dark_backdrop};
+.thunar scrolledwindow.shortcuts-pane:backdrop {{
+    background: none;
+    background-color: transparent;
     color: alpha({fg}, 0.75);
     border: none;
-    border-radius: 0;
-    margin: 0;
-    padding: 0 10px;
 }}
 
-.thunar .standard-view:backdrop,
-.thunar .standard-view.frame:backdrop,
-.thunar .standard-view.frame > border:backdrop,
-.thunar .standard-view .view:backdrop,
-.thunar .standard-view widget.view:backdrop,
-.thunar iconview:backdrop,
-.thunar treeview.view:backdrop,
-.thunar frame:backdrop,
-.thunar .frame:backdrop,
-.thunar scrolledwindow:backdrop,
-.thunar scrolledwindow > border:backdrop,
-.thunar scrolledwindow.frame:backdrop,
-.thunar scrolledwindow.frame > border:backdrop,
-.thunar paned paned paned > notebook.frame:backdrop,
-.thunar paned paned paned > notebook.frame > border:backdrop {{
-    background-color: {bg_dark_backdrop};
+.thunar .frame.standard-view:backdrop,
+.thunar .standard-view.frame:backdrop {{
+    background-color: {surf_elevated_backdrop};
     color: alpha({fg}, 0.85);
 }}
 
@@ -2182,11 +2201,9 @@ button.path-bar-button:backdrop {{
     color: alpha({fg}, 0.85);
 }}
 
-.thunar statusbar:backdrop,
-.thunar statusbar frame:backdrop,
-.thunar statusbar frame > border:backdrop {{
-    background-color: {bg_dark_backdrop};
-    color: {outl};
+.thunar statusbar:backdrop {{
+    background-color: {surf_elevated_backdrop};
+    color: alpha({fg}, 0.85);
 }}
 
 /* Treeview Header Buttons (virt-manager, synaptic, etc.) */
@@ -2947,18 +2964,16 @@ if command -v hyprctl >/dev/null 2>&1 && [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}
     ( hyprctl reload >/dev/null 2>&1 ) &
 fi
 
-killall -USR1 kitty 2>/dev/null && log "kitty reloaded"
-
 # Clean up any stray thunar.css leftover from other shells
 rm -f "$HOME/.config/gtk-3.0/thunar.css" "$HOME/.config/gtk-4.0/thunar.css" 2>/dev/null || true
 
 if command -v dconf >/dev/null 2>&1; then
     if [[ "${EFFECTIVE_MODE:-dark}" == "light" ]]; then
-        dconf write /org/gnome/desktop/interface/gtk-theme "'Orchis-Light'" 2>/dev/null || true
+        dconf write /org/gnome/desktop/interface/gtk-theme "'adw-gtk3'" 2>/dev/null || true
         dconf write /org/gnome/desktop/interface/icon-theme "'Reversal-dark'" 2>/dev/null || true
         dconf write /org/gnome/desktop/interface/color-scheme "'prefer-light'" 2>/dev/null || true
     else
-        dconf write /org/gnome/desktop/interface/gtk-theme "'Orchis-Dark'" 2>/dev/null || true
+        dconf write /org/gnome/desktop/interface/gtk-theme "'adw-gtk3-dark'" 2>/dev/null || true
         dconf write /org/gnome/desktop/interface/icon-theme "'Reversal-dark'" 2>/dev/null || true
         dconf write /org/gnome/desktop/interface/color-scheme "'prefer-dark'" 2>/dev/null || true
     fi
@@ -2971,13 +2986,11 @@ if command -v gsettings >/dev/null 2>&1; then
     if [[ "${EFFECTIVE_MODE:-dark}" == "light" ]]; then
         gsettings set org.gnome.desktop.interface icon-theme 'Reversal-dark' 2>/dev/null || true
         gsettings set org.gnome.desktop.interface color-scheme 'prefer-light' 2>/dev/null || true
-        gsettings set org.gnome.desktop.interface gtk-theme 'Orchis-Light' 2>/dev/null || true
+        gsettings set org.gnome.desktop.interface gtk-theme 'adw-gtk3' 2>/dev/null || true
     else
         gsettings set org.gnome.desktop.interface icon-theme 'Reversal-dark' 2>/dev/null || true
         gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' 2>/dev/null || true
-        # Trigger GTK stylesheets reload without flipping color-scheme (preserves web browser stability)
-        gsettings set org.gnome.desktop.interface gtk-theme 'Adwaita-dark' 2>/dev/null || true
-        gsettings set org.gnome.desktop.interface gtk-theme 'Orchis-Dark' 2>/dev/null || true
+        gsettings set org.gnome.desktop.interface gtk-theme 'adw-gtk3-dark' 2>/dev/null || true
     fi
 fi
 
