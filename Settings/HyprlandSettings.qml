@@ -38,7 +38,7 @@ Item {
             luaStr = "hl.config({ " + parts[0] + " = { " + parts[1] + " = { " + parts[2] + " = " + value + " } } })";
         }
         
-        let keywordKey = path.replace(".", ":");
+        let keywordKey = path.replace(/\./g, ":");
         let cmd = "hyprctl eval '" + luaStr + "' >/dev/null 2>&1 || hyprctl keyword " + keywordKey + " " + value + " >/dev/null 2>&1";
         execProc.command = ["sh", "-c", cmd];
         execProc.running = false;

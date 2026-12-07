@@ -8,6 +8,7 @@ QtObject {
     property real tooltipOpacity: 0.85
     property real settingsOpacity: 0.8
     property real glassBlur: 200
+    onGlassBlurChanged: HyprlandSettings.applyLua("decoration.blur.size", Math.round(Math.max(0, Math.min(1000, glassBlur)) / 50))
     property string fontFamily: "Quicksand"
     property int fontSize: 13
     property int iconSize: 15
