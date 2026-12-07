@@ -517,6 +517,56 @@ if [[ -p "$HOME/.cache/zenith_fifo" ]]; then
     printf 'reload_theme\n' > "$HOME/.cache/zenith_fifo" 2>/dev/null || true
 fi
 
+# Generate Kitty colors matching the active Zenith palette
+python3 - "$PALETTE" "$CACHE_DIR/kitty-colors.conf" <<'KITTY_PY' 2>/dev/null || true
+import json, sys
+pal = json.load(open(sys.argv[1]))
+out_path = sys.argv[2]
+content = f"""# Zenith Shell Kitty Colors
+foreground            {pal.get('on_surface', '#f1dfdb')}
+background            {pal.get('background', '#1a1110')}
+selection_foreground  {pal.get('on_primary', '#561e15')}
+selection_background  {pal.get('primary', '#ffb4a7')}
+
+cursor                {pal.get('primary', '#ffb4a7')}
+cursor_text_color     {pal.get('on_primary', '#561e15')}
+
+url_color             {pal.get('tertiary', '#ddc48c')}
+
+active_border_color   {pal.get('primary', '#ffb4a7')}
+inactive_border_color {pal.get('surface_container_highest', '#3d3230')}
+bell_border_color     {pal.get('error', '#ffb4ab')}
+
+# Tab bar
+active_tab_foreground   {pal.get('on_primary', '#561e15')}
+active_tab_background   {pal.get('primary', '#ffb4a7')}
+inactive_tab_foreground {pal.get('on_surface_variant', '#d8c2be')}
+inactive_tab_background {pal.get('surface_container', '#271d1c')}
+tab_bar_background      {pal.get('surface_container_lowest', '#140c0b')}
+
+# 16 terminal colors
+color0 {pal.get('surface_container_lowest', '#140c0b')}
+color1 {pal.get('error', '#ffb4ab')}
+color2 {pal.get('tertiary', '#ddc48c')}
+color3 #fae0a6
+color4 {pal.get('secondary', '#e7bdb5')}
+color5 {pal.get('primary', '#ffb4a7')}
+color6 {pal.get('on_primary_container', '#ffdad4')}
+color7 {pal.get('on_surface', '#f1dfdb')}
+
+color8  {pal.get('surface_variant', '#534340')}
+color9  {pal.get('error', '#ffb4ab')}
+color10 #fae0a6
+color11 #fae0a6
+color12 {pal.get('secondary', '#e7bdb5')}
+color13 {pal.get('primary', '#ffb4a7')}
+color14 {pal.get('on_primary_container', '#ffdad4')}
+color15 #ffffff
+"""
+with open(out_path, 'w') as f:
+    f.write(content)
+KITTY_PY
+
 # Update Starship palette if starship.toml is in place (or can be configured)
 STARSHIP_TARGET="${STARSHIP_CONFIG:-$HOME/.config/starship.toml}"
 STARSHIP_TEMPLATE="$SHELL_DIR/themes/starship.toml"
@@ -2963,6 +3013,13 @@ log_step "Refreshing compositor and apps"
 if command -v hyprctl >/dev/null 2>&1 && [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
     ( hyprctl reload >/dev/null 2>&1 ) &
 fi
+
+# Reset any OSC dynamic terminal color overrides (e.g. left behind by Caelestia)
+rm -f "${XDG_STATE_HOME:-$HOME/.local/state}/caelestia/sequences.txt" 2>/dev/null || true
+for pts in /dev/pts/[0-9]*; do
+    [[ -w "$pts" ]] && printf '\033]104\007\033]110\007\033]111\007\033]112\007' > "$pts" 2>/dev/null || true
+done
+killall -USR1 kitty 2>/dev/null && log "kitty reloaded"
 
 # Clean up any stray thunar.css leftover from other shells
 rm -f "$HOME/.config/gtk-3.0/thunar.css" "$HOME/.config/gtk-4.0/thunar.css" 2>/dev/null || true
