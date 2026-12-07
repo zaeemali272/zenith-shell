@@ -83,6 +83,7 @@ QtObject {
     readonly property color on_surface_variant: tone("on_surface_variant", "#d7c2b8")
     readonly property color outline: tone("outline", "#9f8d84")
     readonly property color outline_variant: tone("outline_variant", "#52443c")
+    readonly property bool isLight: (0.299 * background.r + 0.587 * background.g + 0.114 * background.b) > 0.55
     readonly property color surface_container_lowest: tone("surface_container_lowest", "#140d08")
     readonly property color surface_container_low: tone("surface_container_low", "#221a15")
     readonly property color surface_container: tone("surface_container", "#271e19")

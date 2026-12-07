@@ -23,7 +23,7 @@ ColumnLayout {
         Text {
             text: "Bar & Widgets"
             font.pixelSize: Shell.Theme.scaled(20)
-            font.weight: Font.Bold
+            font.weight: Font.DemiBold
             color: Shell.Theme.text
         }
 
@@ -55,7 +55,7 @@ ColumnLayout {
                             anchors.centerIn: parent
                             text: modelData
                             font.pixelSize: Shell.Theme.scaled(10)
-                            font.weight: Font.Bold
+                            font.weight: Font.DemiBold
                             color: active ? Shell.Colors.on_primary : Shell.Theme.subtext0
                         }
                         MouseArea {
@@ -76,6 +76,17 @@ ColumnLayout {
         visible: barRoot.subTab === 0
         Layout.fillWidth: true
         spacing: 0
+
+        SettingRow {
+            label: "Background Style"
+            description: "Bar layout style: 'default' floating pills, 'filled' unified bar, or 'sticky' edge-attached pills"
+            SelectionBox {
+                model: ["default", "filled", "sticky"]
+                currentIndex: Math.max(0, model.indexOf(BarSettings.backgroundStyle))
+                onActivated: BarSettings.backgroundStyle = model[index]
+                Layout.preferredWidth: Shell.Theme.scaled(150)
+            }
+        }
 
         SettingRow {
             label: "Height"

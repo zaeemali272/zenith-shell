@@ -3,6 +3,7 @@ import "."
 import QtQuick
 
 QtObject {
+    property string backgroundStyle: "default"
     property int height: 30
     property int radius: 18
     property int marginLeft: 5

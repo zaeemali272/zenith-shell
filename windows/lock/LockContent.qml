@@ -82,7 +82,7 @@ Item {
                         text: "WEATHER"
                         color: Theme.subtext0
                         font.pixelSize: Theme.scaled(10)
-                        font.weight: Font.Black
+                        font.weight: Font.DemiBold
                         font.letterSpacing: 1
                     }
                 }
@@ -107,7 +107,7 @@ Item {
                             text: weatherCard.temp
                             color: Theme.text
                             font.pixelSize: Theme.scaled(22)
-                            font.weight: Font.Bold
+                            font.weight: Font.DemiBold
                         }
                         Text {
                             text: weatherCard.desc
@@ -192,7 +192,7 @@ Item {
                                     text: index === 0 ? "Today" : Qt.formatDate(new Date(modelData.date + "T12:00:00"), "ddd")
                                     color: index === 0 ? Theme.accentColor : Theme.subtext0
                                     font.pixelSize: Theme.scaled(9.5)
-                                    font.weight: Font.Bold
+                                    font.weight: Font.DemiBold
                                     anchors.verticalCenter: parent.verticalCenter
                                 }
                                 Text {
@@ -206,7 +206,7 @@ Item {
                                     text: modelData.maxtempC + "°"
                                     color: Theme.text
                                     font.pixelSize: Theme.scaled(9.5)
-                                    font.weight: Font.Bold
+                                    font.weight: Font.DemiBold
                                     anchors.verticalCenter: parent.verticalCenter
                                 }
                             }
@@ -316,9 +316,9 @@ Item {
                     Layout.fillWidth: true
                     spacing: Theme.scaled(6)
                     Text { text: "󰊗"; font.family: Theme.iconFont; font.pixelSize: Theme.scaled(13); color: Colors.primary }
-                    Text { text: "PIXEL SNAKE"; color: Theme.subtext0; font.pixelSize: Theme.scaled(9.5); font.weight: Font.Black; font.letterSpacing: 1 }
+                    Text { text: "PIXEL SNAKE"; color: Theme.subtext0; font.pixelSize: Theme.scaled(9.5); font.weight: Font.DemiBold; font.letterSpacing: 1 }
                     Item { Layout.fillWidth: true }
-                    Text { text: "SCORE " + pixelArcade.score + (pixelArcade.highScore > 0 ? "  •  HI " + pixelArcade.highScore : ""); color: Colors.primary; font.pixelSize: Theme.scaled(9.5); font.weight: Font.Bold }
+                    Text { text: "SCORE " + pixelArcade.score + (pixelArcade.highScore > 0 ? "  •  HI " + pixelArcade.highScore : ""); color: Colors.primary; font.pixelSize: Theme.scaled(9.5); font.weight: Font.DemiBold }
                 }
 
                 Canvas {
@@ -431,7 +431,7 @@ Item {
                     text: root.player ? MediaPlayerService.formatMediaTitle(String(root.player.trackTitle || "Media"), root.player.identity) : "Nothing playing"
                     color: Theme.text
                     font.pixelSize: Theme.scaled(14)
-                    font.weight: Font.Bold
+                    font.weight: Font.DemiBold
                     elide: Text.ElideRight
                 }
                 Text {
@@ -544,7 +544,7 @@ Item {
                 text: ClockSettings.use24Hour ? Qt.formatDateTime(clock.date, "HH") : clockRow.hoursStr
                 color: Colors.primary
                 font.pixelSize: clockRow.digitSize
-                font.weight: Font.Black
+                font.weight: Font.DemiBold
                 font.letterSpacing: -4
             }
 
@@ -565,7 +565,7 @@ Item {
                     text: Qt.formatDateTime(clock.date, "mm")
                     color: Colors.secondary
                     font.pixelSize: clockRow.digitSize
-                    font.weight: Font.Black
+                    font.weight: Font.DemiBold
                     font.letterSpacing: -4
                 }
 
@@ -584,7 +584,7 @@ Item {
                         text: clockRow.ampmStr
                         color: Theme.text
                         font.pixelSize: Theme.scaled(18)
-                        font.weight: Font.Bold
+                        font.weight: Font.DemiBold
                         font.letterSpacing: 2
                     }
                 }
@@ -734,7 +734,7 @@ Item {
                 text: Variables.user
                 color: Theme.text
                 font.pixelSize: Theme.scaled(20)
-                font.weight: Font.Bold
+                font.weight: Font.DemiBold
                 font.capitalization: Font.Capitalize
                 font.letterSpacing: 0.5
             }
@@ -991,7 +991,7 @@ Item {
                         text: VolumeService.muted ? "Muted" : (VolumeService.outputVolume + "%")
                         color: Theme.text
                         font.pixelSize: Theme.scaled(10)
-                        font.weight: Font.Bold
+                        font.weight: Font.DemiBold
                         anchors.verticalCenter: parent.verticalCenter
                     }
                 }
@@ -1027,7 +1027,7 @@ Item {
                         text: BatteryService.percentage + "%"
                         color: Theme.text
                         font.pixelSize: Theme.scaled(10)
-                        font.weight: Font.Bold
+                        font.weight: Font.DemiBold
                         anchors.verticalCenter: parent.verticalCenter
                     }
                 }
@@ -1045,7 +1045,7 @@ Item {
                     anchors.centerIn: parent
                     spacing: Theme.scaled(4)
                     Text { text: PowerToolsService.dnd ? "󰂛" : "󰂚"; font.family: Theme.iconFont; font.pixelSize: Theme.scaled(11); color: PowerToolsService.dnd ? Colors.primary : Theme.subtext0; anchors.verticalCenter: parent.verticalCenter }
-                    Text { text: "DND"; color: PowerToolsService.dnd ? Colors.primary : Theme.subtext0; font.pixelSize: Theme.scaled(10); font.weight: Font.Bold; anchors.verticalCenter: parent.verticalCenter }
+                    Text { text: "DND"; color: PowerToolsService.dnd ? Colors.primary : Theme.subtext0; font.pixelSize: Theme.scaled(10); font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
                 }
                 MouseArea {
                     anchors.fill: parent
@@ -1067,7 +1067,7 @@ Item {
                     anchors.centerIn: parent
                     spacing: Theme.scaled(4)
                     Text { text: "󰅶"; font.family: Theme.iconFont; font.pixelSize: Theme.scaled(11); color: Colors.secondary; anchors.verticalCenter: parent.verticalCenter }
-                    Text { text: "Caffeine"; color: Colors.secondary; font.pixelSize: Theme.scaled(10); font.weight: Font.Bold; anchors.verticalCenter: parent.verticalCenter }
+                    Text { text: "Caffeine"; color: Colors.secondary; font.pixelSize: Theme.scaled(10); font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
                 }
             }
         }
@@ -1309,7 +1309,7 @@ Item {
                         text: "SYSTEM"
                         color: Theme.subtext0
                         font.pixelSize: Theme.scaled(10)
-                        font.weight: Font.Black
+                        font.weight: Font.DemiBold
                         font.letterSpacing: 1
                     }
 
@@ -1320,7 +1320,7 @@ Item {
                         text: ResourceService.memUsedGb.toFixed(1) + " / " + ResourceService.memTotalGb.toFixed(0) + " GB"
                         color: Theme.subtext1
                         font.pixelSize: Theme.scaled(9.5)
-                        font.weight: Font.Bold
+                        font.weight: Font.DemiBold
                     }
                 }
 
@@ -1370,7 +1370,7 @@ Item {
                                 text: Math.round(liveValue) + modelData.unit
                                 color: Theme.text
                                 font.pixelSize: Theme.scaled(11)
-                                font.weight: Font.Bold
+                                font.weight: Font.DemiBold
                             }
                         }
 
@@ -1428,7 +1428,7 @@ Item {
                         text: "NOTIFICATIONS"
                         color: Theme.subtext0
                         font.pixelSize: Theme.scaled(10)
-                        font.weight: Font.Black
+                        font.weight: Font.DemiBold
                         font.letterSpacing: 1
                     }
 
@@ -1449,7 +1449,7 @@ Item {
                             text: notifCard.notifCount > 0 ? (notifCard.notifCount + " new") : "0"
                             color: notifCard.notifCount > 0 ? Colors.primary : Theme.subtext0
                             font.pixelSize: Theme.scaled(10)
-                            font.weight: Font.Bold
+                            font.weight: Font.DemiBold
                         }
                     }
 
@@ -1522,7 +1522,7 @@ Item {
                                         anchors.centerIn: parent
                                         text: (n && n.appName && n.appName.length > 0) ? n.appName.charAt(0).toUpperCase() : "󰂚"
                                         font.pixelSize: Theme.scaled(12)
-                                        font.weight: Font.Bold
+                                        font.weight: Font.DemiBold
                                         color: Colors.primary
                                         font.family: (n && n.appName && n.appName.length > 0) ? "" : Theme.iconFont
                                     }
@@ -1539,7 +1539,7 @@ Item {
                                             text: n ? (n.appName || "Notification") : ""
                                             color: Colors.primary
                                             font.pixelSize: Theme.scaled(11)
-                                            font.weight: Font.Bold
+                                            font.weight: Font.DemiBold
                                             elide: Text.ElideRight
                                             Layout.fillWidth: true
                                         }

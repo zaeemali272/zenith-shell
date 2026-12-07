@@ -128,9 +128,32 @@ QtObject {
         if (root.schemeType && root.schemeType !== "") {
             cmd.push("--scheme", root.schemeType);
         }
+        cmd.push("--mode", GeneralSettings.themeAppearance || "night");
         root.themeMode = "dynamic";
         applyProc.command = cmd;
         applyProc.running = true;
+    }
+
+    function setAppearanceMode(mode) {
+        let valid = (mode === "auto" || mode === "day" || mode === "night" || mode === "wall") ? mode : "night";
+        GeneralSettings.themeAppearance = valid;
+        SettingsStore.saveNow();
+        applyDynamic("");
+    }
+
+    property bool _lastAutoIsDay: false
+    property Timer _autoAppearanceTimer: Timer {
+        interval: 300000 // check every 5 minutes
+        repeat: true
+        running: GeneralSettings.themeAppearance === "auto"
+        onTriggered: {
+            let h = new Date().getHours();
+            let isDay = (h >= 6 && h < 19);
+            if (isDay !== root._lastAutoIsDay) {
+                root._lastAutoIsDay = isDay;
+                root.applyDynamic("");
+            }
+        }
     }
 
     function setAccent(hex) {

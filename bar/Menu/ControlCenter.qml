@@ -103,9 +103,9 @@ MenuWindow {
 
                 Text { 
                     text: "DASHBOARD"
-                    color: "#ffffff"
+                    color: Theme.text
                     font.pixelSize: Theme.scaled(12.5)
-                    font.weight: Font.Black
+                    font.weight: Font.DemiBold
                     font.letterSpacing: 2
                     visible: !Theme.isSmallScreen
                 }
@@ -144,8 +144,8 @@ MenuWindow {
                                     anchors.centerIn: parent
                                     text: root.tabLabel(modelData)
                                     font.pixelSize: Theme.scaled(11)
-                                    font.weight: Font.Bold
-                                    color: CenterState.activeTab === modelData ? Colors.on_primary : (tabMouse.containsMouse ? Theme.subtext0 : "#ffffff")
+                                    font.weight: Font.DemiBold
+                                    color: CenterState.activeTab === modelData ? Colors.on_primary : (tabMouse.containsMouse ? Theme.subtext0 : Theme.text)
                                     Behavior on color { ColorAnimation { duration: Theme.animFast } }
                                 }
                                 MouseArea { 
@@ -232,7 +232,7 @@ MenuWindow {
                             visible: toggleMouse.containsMouse && !toolsCluster.toolsExpanded
                             delay: 350; timeout: 2500
                             y: parent.height + Theme.scaled(6)
-                            contentItem: Text { text: "Quick Tools"; color: "#ffffff"; font.pixelSize: Theme.scaled(10.5); font.weight: Font.DemiBold }
+                            contentItem: Text { text: "Quick Tools"; color: Theme.text; font.pixelSize: Theme.scaled(10.5); font.weight: Font.DemiBold }
                             background: Rectangle { color: Theme.tooltipBackground; border.color: Theme.glassBorder; border.width: 1; radius: Theme.scaled(7); antialiasing: true }
                         }
                     }
@@ -281,7 +281,7 @@ MenuWindow {
                             visible: focusMouse.containsMouse
                             delay: 350; timeout: 3000
                             y: parent.height + Theme.scaled(6)
-                            contentItem: Text { text: "Media Auto-Focus: " + (MediaPlayerService.mediaFocus ? "ON" : "OFF"); color: "#ffffff"; font.pixelSize: Theme.scaled(10.5); font.weight: Font.DemiBold }
+                            contentItem: Text { text: "Media Auto-Focus: " + (MediaPlayerService.mediaFocus ? "ON" : "OFF"); color: Theme.text; font.pixelSize: Theme.scaled(10.5); font.weight: Font.DemiBold }
                             background: Rectangle { color: Theme.tooltipBackground; border.color: Theme.glassBorder; border.width: 1; radius: Theme.scaled(7); antialiasing: true }
                         }
                     }
@@ -318,7 +318,7 @@ MenuWindow {
                             visible: caffeineMouse.containsMouse
                             delay: 350; timeout: 3000
                             y: parent.height + Theme.scaled(6)
-                            contentItem: Text { text: "Caffeine (Prevent Sleep): " + (CaffeineService.active ? "ACTIVE" : "OFF"); color: "#ffffff"; font.pixelSize: Theme.scaled(10.5); font.weight: Font.DemiBold }
+                            contentItem: Text { text: "Caffeine (Prevent Sleep): " + (CaffeineService.active ? "ACTIVE" : "OFF"); color: Theme.text; font.pixelSize: Theme.scaled(10.5); font.weight: Font.DemiBold }
                             background: Rectangle { color: Theme.tooltipBackground; border.color: Theme.glassBorder; border.width: 1; radius: Theme.scaled(7); antialiasing: true }
                         }
                     }
@@ -355,7 +355,7 @@ MenuWindow {
                             visible: nlMouse.containsMouse
                             delay: 350; timeout: 3000
                             y: parent.height + Theme.scaled(6)
-                            contentItem: Text { text: "Night Light: " + (PowerToolsService.nightLight ? ("WARM (" + PowerToolsService.nightLightTemp + "K)") : "OFF"); color: "#ffffff"; font.pixelSize: Theme.scaled(10.5); font.weight: Font.DemiBold }
+                            contentItem: Text { text: "Night Light: " + (PowerToolsService.nightLight ? ("WARM (" + PowerToolsService.nightLightTemp + "K)") : "OFF"); color: Theme.text; font.pixelSize: Theme.scaled(10.5); font.weight: Font.DemiBold }
                             background: Rectangle { color: Theme.tooltipBackground; border.color: Theme.glassBorder; border.width: 1; radius: Theme.scaled(7); antialiasing: true }
                         }
                     }
@@ -392,7 +392,7 @@ MenuWindow {
                             visible: dndMouse.containsMouse
                             delay: 350; timeout: 3000
                             y: parent.height + Theme.scaled(6)
-                            contentItem: Text { text: "Do Not Disturb: " + (PowerToolsService.dnd ? "SILENCED" : "NORMAL"); color: "#ffffff"; font.pixelSize: Theme.scaled(10.5); font.weight: Font.DemiBold }
+                            contentItem: Text { text: "Do Not Disturb: " + (PowerToolsService.dnd ? "SILENCED" : "NORMAL"); color: Theme.text; font.pixelSize: Theme.scaled(10.5); font.weight: Font.DemiBold }
                             background: Rectangle { color: Theme.tooltipBackground; border.color: Theme.glassBorder; border.width: 1; radius: Theme.scaled(7); antialiasing: true }
                         }
                     }
@@ -429,7 +429,7 @@ MenuWindow {
                             visible: snipMouse.containsMouse
                             delay: 350; timeout: 3000
                             y: parent.height + Theme.scaled(6)
-                            contentItem: Text { text: "Region Screenshot (grim + slurp)"; color: "#ffffff"; font.pixelSize: Theme.scaled(10.5); font.weight: Font.DemiBold }
+                            contentItem: Text { text: "Region Screenshot (grim + slurp)"; color: Theme.text; font.pixelSize: Theme.scaled(10.5); font.weight: Font.DemiBold }
                             background: Rectangle { color: Theme.tooltipBackground; border.color: Theme.glassBorder; border.width: 1; radius: Theme.scaled(7); antialiasing: true }
                         }
                     }
@@ -466,7 +466,7 @@ MenuWindow {
                             visible: pickMouse.containsMouse
                             delay: 350; timeout: 3000
                             y: parent.height + Theme.scaled(6)
-                            contentItem: Text { text: "Color Picker (hyprpicker to clipboard)"; color: "#ffffff"; font.pixelSize: Theme.scaled(10.5); font.weight: Font.DemiBold }
+                            contentItem: Text { text: "Color Picker (hyprpicker to clipboard)"; color: Theme.text; font.pixelSize: Theme.scaled(10.5); font.weight: Font.DemiBold }
                             background: Rectangle { color: Theme.tooltipBackground; border.color: Theme.glassBorder; border.width: 1; radius: Theme.scaled(7); antialiasing: true }
                         }
                     }
@@ -532,7 +532,7 @@ MenuWindow {
                                         text: "NOTIFICATIONS"
                                         color: Theme.subtext0
                                         font.pixelSize: Theme.scaled(10)
-                                        font.weight: Font.Black
+                                        font.weight: Font.DemiBold
                                         font.letterSpacing: 1
                                     }
                                     Rectangle {
@@ -547,7 +547,7 @@ MenuWindow {
                                             text: NotificationService.notifications.count
                                             color: Theme.accentColor
                                             font.pixelSize: Theme.scaled(10)
-                                            font.bold: true
+                                            font.weight: Font.DemiBold
                                         }
                                     }
 
@@ -577,7 +577,7 @@ MenuWindow {
                                             Text {
                                                 text: "DND"
                                                 font.pixelSize: Theme.scaled(9.5)
-                                                font.weight: Font.Bold
+                                                font.weight: Font.DemiBold
                                                 color: PowerToolsService.dnd ? Colors.on_primary : Theme.subtext0
                                             }
                                         }

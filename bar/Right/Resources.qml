@@ -173,10 +173,14 @@ Item {
         implicitHeight: Theme.pillHeight
         width: contentLayout.implicitWidth + Theme.scaled(20)
         implicitWidth: width
-        radius: height / 2
+        radius: Theme.barIsSticky ? 0 : height / 2
+        topLeftRadius: Theme.barIsSticky ? 0 : height / 2
+        topRightRadius: Theme.barIsSticky ? 0 : height / 2
+        bottomLeftRadius: Theme.barIsSticky ? Theme.scaled(14) : height / 2
+        bottomRightRadius: Theme.barIsSticky ? Theme.scaled(14) : height / 2
         color: Theme.pillColor
-        border.color: Theme.glassBorder
-        border.width: 1
+        border.color: Theme.barPillBorderColor
+        border.width: Theme.barPillBorderWidth
         antialiasing: true
 
         Behavior on width {
@@ -238,7 +242,7 @@ Item {
                     Text {
                         text: root.airplaneMode ? "󰀞" : (!root.online ? "󰤮" : (root.wiredOnly ? "󰈀" : Theme.netIcon))
                         font.family: Theme.iconFont
-                        font.pixelSize: Theme.iconSize
+                        font.pixelSize: (!root.airplaneMode && root.online && !root.wiredOnly) ? Math.max(10, Theme.iconSize - Theme.scaled(3)) : Theme.iconSize
                         color: (root.airplaneMode || !root.online) ? Theme.powerRed : Theme.barIconColor
                         Layout.alignment: Qt.AlignVCenter
                         Behavior on color { ColorAnimation { duration: Theme.animFast } }

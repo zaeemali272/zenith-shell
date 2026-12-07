@@ -172,7 +172,7 @@ ColumnLayout {
                             Text {
                                 text: modelData.label
                                 font.pixelSize: Theme.scaled(11.5)
-                                font.weight: Font.Black
+                                font.weight: Font.DemiBold
                                 color: (isSelected || m.containsMouse) ? Theme.text : Theme.subtext0
                             }
 

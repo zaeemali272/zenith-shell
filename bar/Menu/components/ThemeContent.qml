@@ -82,7 +82,7 @@ ColumnLayout {
                         Text {
                             text: "WALLPAPER"
                             font.pixelSize: Theme.scaled(10.5)
-                            font.weight: Font.Black
+                            font.weight: Font.DemiBold
                             font.letterSpacing: 1
                             color: ThemeService.themeMode === "dynamic" ? Colors.on_primary : Theme.text
                         }
@@ -121,7 +121,7 @@ ColumnLayout {
                         Text {
                             text: "PRESETS"
                             font.pixelSize: Theme.scaled(10.5)
-                            font.weight: Font.Black
+                            font.weight: Font.DemiBold
                             font.letterSpacing: 1
                             color: ThemeService.themeMode === "preset" ? Colors.on_primary : Theme.text
                         }
@@ -217,7 +217,7 @@ ColumnLayout {
                 Text {
                     text: ThemeService.themeMode === "dynamic" ? "DYNAMIC MATUGEN" : ThemeService.currentPreset.toUpperCase().replace("-", " ")
                     font.pixelSize: Theme.scaled(10)
-                    font.weight: Font.Bold
+                    font.weight: Font.DemiBold
                     font.letterSpacing: 0.5
                     color: Theme.text
                 }
@@ -320,7 +320,7 @@ ColumnLayout {
                                 Text {
                                     text: modelData.name || "Theme"
                                     font.pixelSize: Theme.scaled(13)
-                                    font.weight: Font.Bold
+                                    font.weight: Font.DemiBold
                                     color: card.isSelected ? Theme.accentColor : Theme.text
                                 }
 
@@ -344,7 +344,7 @@ ColumnLayout {
                                     text: card.isSelected ? "󰄬" : ""
                                     font.family: Theme.iconFont
                                     font.pixelSize: Theme.scaled(18)
-                                    font.bold: true
+                                    font.weight: Font.DemiBold
                                     color: Colors.on_primary
                                 }
                             }
@@ -390,7 +390,7 @@ ColumnLayout {
             Text {
                 text: "Material 3 Wallpaper Palette"
                 font.pixelSize: Theme.scaled(17)
-                font.weight: Font.Black
+                font.weight: Font.DemiBold
                 color: Theme.text
                 Layout.alignment: Qt.AlignHCenter
             }
@@ -430,7 +430,7 @@ ColumnLayout {
                             id: reextractText
                             text: "Re-extract Wallpaper Palette"
                             font.pixelSize: Theme.scaled(11)
-                            font.weight: Font.Bold
+                            font.weight: Font.DemiBold
                             color: Colors.on_primary
                         }
                     }
@@ -469,7 +469,7 @@ ColumnLayout {
                             id: wallTabBtnText
                             text: "Wallpaper Gallery"
                             font.pixelSize: Theme.scaled(11)
-                            font.weight: Font.Bold
+                            font.weight: Font.DemiBold
                             color: Theme.text
                         }
                     }
@@ -512,7 +512,7 @@ ColumnLayout {
                 Text {
                     text: "ACCENT"
                     font.pixelSize: Theme.scaled(10)
-                    font.weight: Font.Black
+                    font.weight: Font.DemiBold
                     font.letterSpacing: 1
                     color: Theme.subtext0
                 }
@@ -547,7 +547,7 @@ ColumnLayout {
                             text: "󰑐"
                             font.family: Theme.iconFont
                             font.pixelSize: Theme.scaled(13)
-                            font.bold: true
+                            font.weight: Font.DemiBold
                             color: Theme.text
                         }
 
@@ -557,7 +557,7 @@ ColumnLayout {
                             text: "󰄬"
                             font.family: Theme.iconFont
                             font.pixelSize: Theme.scaled(13)
-                            font.bold: true
+                            font.weight: Font.DemiBold
                             color: "#11111b"
                         }
 

@@ -321,7 +321,7 @@ PanelWindow {
                                     text: (appDelegate.modelData && appDelegate.modelData.name) ? appDelegate.modelData.name : "Unknown"
                                     color: appDelegate.isSelected ? Shell.Theme.accentColor : Shell.Theme.text
                                     font.pixelSize: Shell.Theme.scaled(13)
-                                    font.weight: appDelegate.isSelected ? Font.Bold : Font.Medium
+                                    font.weight: appDelegate.isSelected ? Font.DemiBold : Font.Medium
                                     elide: Text.ElideRight
                                     width: parent.width
                                 }
@@ -583,7 +583,7 @@ PanelWindow {
                                         anchors.centerIn: parent
                                         text: modelData
                                         font.pixelSize: Shell.Theme.scaled(11)
-                                        font.weight: DynamicIslandService.selectedCategory === modelData ? Font.Bold : Font.Normal
+                                        font.weight: DynamicIslandService.selectedCategory === modelData ? Font.DemiBold : Font.Normal
                                         color: DynamicIslandService.selectedCategory === modelData
                                             ? ((Shell.Colors && Shell.Colors.on_primary) ? Shell.Colors.on_primary : "#ffffff")
                                             : Shell.Theme.text

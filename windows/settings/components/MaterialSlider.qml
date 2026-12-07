@@ -20,6 +20,7 @@ Slider {
             height: parent.height
             color: Shell.Theme.blue
             radius: Shell.Theme.scaled(2)
+            Behavior on width { enabled: !control.pressed; NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
         }
     }
 
@@ -30,5 +31,8 @@ Slider {
         implicitHeight: Shell.Theme.scaled(16)
         radius: Shell.Theme.scaled(8)
         color: Shell.Theme.text
+        scale: control.pressed ? 1.22 : (control.hovered ? 1.1 : 1.0)
+        Behavior on x { enabled: !control.pressed; NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+        Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
     }
 }

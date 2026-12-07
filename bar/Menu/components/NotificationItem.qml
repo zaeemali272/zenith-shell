@@ -20,6 +20,51 @@ Rectangle {
     property bool realHovered: false
     property bool isReplying: false
 
+    readonly property int actionsCount: {
+        if (!notification || !notification.actions) return 0;
+        return notification.actions.count !== undefined ? notification.actions.count : (notification.actions.length || 0);
+    }
+
+    function actionAt(idx) {
+        if (!notification || !notification.actions) return null;
+        return typeof notification.actions.get === "function" ? notification.actions.get(idx) : notification.actions[idx];
+    }
+
+    function isAcceptAction(act) {
+        if (!act) return false;
+        const s = ((act.identifier || "") + " " + (act.text || "")).toLowerCase();
+        return /\b(accept|answer|join|pick\s*up)\b/.test(s);
+    }
+
+    function isDeclineAction(act) {
+        if (!act) return false;
+        const s = ((act.identifier || "") + " " + (act.text || "")).toLowerCase();
+        return /\b(decline|reject|hang\s*up|ignore|end\s*call)\b/.test(s);
+    }
+
+    readonly property bool isCallNotification: {
+        if (!notification) return false;
+        const app = (notification.appName || "").toLowerCase();
+        const text = ((notification.summary || "") + " " + (notification.body || "")).toLowerCase();
+        const isChatApp = /(discord|vesktop|equibop|telegram|whatsapp|signal|slack|element|teams|zoom|skype|viber|messenger)/.test(app);
+        const callText = /(incoming\s*(voice|video)?\s*call|is\s+calling|voice\s*call|video\s*call|started\s+a\s+call|ringing)/.test(text);
+        if (callText) return true;
+        if (isChatApp && /\bcall\b/.test(text) && !/\bmissed\b/.test(text)) return true;
+        for (let i = 0; i < actionsCount; i++) {
+            const a = actionAt(i);
+            if (isAcceptAction(a) || isDeclineAction(a)) return true;
+        }
+        return false;
+    }
+
+    readonly property bool hasExplicitCallActions: {
+        for (let i = 0; i < actionsCount; i++) {
+            const a = actionAt(i);
+            if (isAcceptAction(a) || isDeclineAction(a)) return true;
+        }
+        return false;
+    }
+
     Timer {
         id: unhoverTimer
         interval: 250
@@ -246,10 +291,10 @@ Rectangle {
                 spacing: Theme.scaled(6)
 
                 Label {
-                    text: notification ? (notification.appName || "SYSTEM").toUpperCase() : ""
+                    text: notification ? ((notification.displayAppName || notification.appName || "SYSTEM").toUpperCase()) : ""
                     color: Theme.accentColor
                     font.pixelSize: Theme.scaled(10)
-                    font.weight: Font.Black
+                    font.weight: Font.DemiBold
                     font.letterSpacing: 1.2
                 }
 
@@ -271,8 +316,8 @@ Rectangle {
             // Summary / Title
             Label {
                 text: notification ? (notification.summary || "Notification") : ""
-                color: "#ffffff"
-                font.bold: true
+                color: Theme.text
+                font.weight: Font.DemiBold
                 font.pixelSize: Theme.scaled(13)
                 elide: root.realHovered ? Text.ElideNone : Text.ElideRight
                 wrapMode: root.realHovered ? Text.Wrap : Text.NoWrap
@@ -311,7 +356,7 @@ Rectangle {
                         anchors.leftMargin: Theme.scaled(8)
                         anchors.rightMargin: Theme.scaled(8)
                         verticalAlignment: TextInput.AlignVCenter
-                        color: "#ffffff"
+                        color: Theme.text
                         font.pixelSize: Theme.scaled(11)
                         selectByMouse: true
                         clip: true
@@ -354,11 +399,11 @@ Rectangle {
                 }
             }
 
-            // Action Buttons Row (Click-to-action & Reply)
+            // Action Buttons Row (Click-to-action, Call Accept/Decline & Reply)
             RowLayout {
                 Layout.fillWidth: true
                 spacing: Theme.scaled(6)
-                visible: !root.isReplying && ((notification && notification.actions && notification.actions.length > 0) || (notification && notification.hasInlineReply))
+                visible: !root.isReplying && (root.actionsCount > 0 || root.isCallNotification || (notification && notification.hasInlineReply))
 
                 // Reply Action Button
                 Rectangle {
@@ -391,24 +436,104 @@ Rectangle {
                     }
                 }
 
-                // Dynamic Action Buttons
+                // Fallback Call Accept / Decline buttons when chat app doesn't expose D-Bus call actions
+                Rectangle {
+                    visible: root.isCallNotification && !root.hasExplicitCallActions
+                    height: Theme.scaled(24)
+                    implicitWidth: acceptFallbackRow.implicitWidth + Theme.scaled(14)
+                    radius: Theme.scaled(6)
+                    color: acceptFallbackMouse.containsMouse ? Qt.rgba(0.30, 0.69, 0.31, 0.34) : Qt.rgba(0.30, 0.69, 0.31, 0.22)
+                    border.color: Qt.rgba(0.40, 0.73, 0.42, 0.55)
+                    border.width: 1
+
+                    RowLayout {
+                        id: acceptFallbackRow
+                        anchors.centerIn: parent
+                        spacing: Theme.scaled(4)
+                        Text { text: "󰏲"; font.family: Theme.iconFont; font.pixelSize: Theme.scaled(11); color: "#66bb6a" }
+                        Text { text: "Accept"; font.pixelSize: Theme.scaled(10); font.weight: Font.DemiBold; color: "#81c784" }
+                    }
+
+                    MouseArea {
+                        id: acceptFallbackMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            NotificationService.invokeDefault(notification ? notification.id : 0, notification);
+                            root.dismiss(false);
+                        }
+                    }
+                }
+
+                Rectangle {
+                    visible: root.isCallNotification && !root.hasExplicitCallActions
+                    height: Theme.scaled(24)
+                    implicitWidth: declineFallbackRow.implicitWidth + Theme.scaled(14)
+                    radius: Theme.scaled(6)
+                    color: declineFallbackMouse.containsMouse ? Qt.rgba(0.96, 0.26, 0.21, 0.34) : Qt.rgba(0.96, 0.26, 0.21, 0.22)
+                    border.color: Qt.rgba(0.96, 0.26, 0.21, 0.55)
+                    border.width: 1
+
+                    RowLayout {
+                        id: declineFallbackRow
+                        anchors.centerIn: parent
+                        spacing: Theme.scaled(4)
+                        Text { text: "󰏳"; font.family: Theme.iconFont; font.pixelSize: Theme.scaled(11); color: Theme.powerRed }
+                        Text { text: "Decline"; font.pixelSize: Theme.scaled(10); font.weight: Font.DemiBold; color: Theme.powerRed }
+                    }
+
+                    MouseArea {
+                        id: declineFallbackMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (notification) NotificationService.dismissNotification(notification.id);
+                            root.dismiss(true);
+                        }
+                    }
+                }
+
+                // Dynamic Action Buttons (with Accept/Decline call styling)
                 Repeater {
                     model: (notification && notification.actions) ? notification.actions : []
                     delegate: Rectangle {
+                        readonly property bool isAccept: root.isAcceptAction(modelData)
+                        readonly property bool isDecline: root.isDeclineAction(modelData)
                         height: Theme.scaled(24)
-                        implicitWidth: actBtnText.implicitWidth + Theme.scaled(16)
+                        implicitWidth: actBtnRow.implicitWidth + Theme.scaled(14)
                         radius: Theme.scaled(6)
-                        color: actBtnMouse.containsMouse ? Theme.cardBackgroundHover : Theme.cardBackground
-                        border.color: Theme.glassBorder
+                        color: isAccept
+                            ? (actBtnMouse.containsMouse ? Qt.rgba(0.30, 0.69, 0.31, 0.34) : Qt.rgba(0.30, 0.69, 0.31, 0.22))
+                            : (isDecline
+                                ? (actBtnMouse.containsMouse ? Qt.rgba(0.96, 0.26, 0.21, 0.34) : Qt.rgba(0.96, 0.26, 0.21, 0.22))
+                                : (actBtnMouse.containsMouse ? Theme.cardBackgroundHover : Theme.cardBackground))
+                        border.color: isAccept
+                            ? Qt.rgba(0.40, 0.73, 0.42, 0.55)
+                            : (isDecline ? Qt.rgba(0.96, 0.26, 0.21, 0.55) : Theme.glassBorder)
                         border.width: 1
 
-                        Text {
-                            id: actBtnText
+                        RowLayout {
+                            id: actBtnRow
                             anchors.centerIn: parent
-                            text: modelData.text || modelData.identifier || "Action"
-                            font.pixelSize: Theme.scaled(10)
-                            font.weight: Font.DemiBold
-                            color: Theme.text
+                            spacing: Theme.scaled(4)
+
+                            Text {
+                                visible: isAccept || isDecline
+                                text: isAccept ? "󰏲" : "󰏳"
+                                font.family: Theme.iconFont
+                                font.pixelSize: Theme.scaled(11)
+                                color: isAccept ? "#66bb6a" : Theme.powerRed
+                            }
+
+                            Text {
+                                id: actBtnText
+                                text: modelData.text || modelData.identifier || "Action"
+                                font.pixelSize: Theme.scaled(10)
+                                font.weight: Font.DemiBold
+                                color: isAccept ? "#81c784" : (isDecline ? Theme.powerRed : Theme.text)
+                            }
                         }
 
                         MouseArea {
@@ -437,13 +562,13 @@ Rectangle {
         }
     }
 
-    // Main Hover & Click-to-Action Area
+    // Main Hover & Click-to-Action Area (below layout so action buttons receive clicks)
     MouseArea {
         id: mainMouseArea
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
         hoverEnabled: true
-        z: 1
+        z: -1
         
         onEntered: {
             unhoverTimer.stop();

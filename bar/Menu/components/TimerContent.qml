@@ -102,7 +102,7 @@ Item { focus: true
                                 anchors.centerIn: parent
                                 text: modelData.label
                                 font.pixelSize: Theme.scaled(10)
-                                font.weight: Font.Bold
+                                font.weight: Font.DemiBold
                                 color: active ? Colors.on_primary : Theme.subtext0
                             }
                             MouseArea {
@@ -132,7 +132,7 @@ Item { focus: true
                     anchors.centerIn: parent
                     spacing: Theme.scaled(5)
                     Text { text: "󰄬"; font.family: Theme.iconFont; font.pixelSize: Theme.scaled(11); color: Theme.accentColor; anchors.verticalCenter: parent.verticalCenter }
-                    Text { text: root.sessionsCompleted + " sessions"; color: Theme.subtext0; font.pixelSize: Theme.scaled(10); font.weight: Font.Bold; anchors.verticalCenter: parent.verticalCenter }
+                    Text { text: root.sessionsCompleted + " sessions"; color: Theme.subtext0; font.pixelSize: Theme.scaled(10); font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
                 }
             }
         }
@@ -177,7 +177,7 @@ Item { focus: true
                             Text {
                                 text: modelData.name + (modelData.running ? (" (" + root.clock(modelData.remaining) + ")") : "")
                                 font.pixelSize: Theme.scaled(10)
-                                font.weight: isCurrent ? Font.Bold : Font.DemiBold
+                                font.weight: isCurrent ? Font.DemiBold : Font.DemiBold
                                 color: isCurrent ? Theme.accentColor : Theme.subtext0
                                 anchors.verticalCenter: parent.verticalCenter
                             }
@@ -219,7 +219,7 @@ Item { focus: true
                         anchors.centerIn: parent
                         spacing: Theme.scaled(4)
                         Text { text: "󰐕"; font.family: Theme.iconFont; font.pixelSize: Theme.scaled(11); color: Theme.accentColor; anchors.verticalCenter: parent.verticalCenter }
-                        Text { text: "Add"; font.pixelSize: Theme.scaled(10); font.weight: Font.Bold; color: Theme.subtext0; anchors.verticalCenter: parent.verticalCenter }
+                        Text { text: "Add"; font.pixelSize: Theme.scaled(10); font.weight: Font.DemiBold; color: Theme.subtext0; anchors.verticalCenter: parent.verticalCenter }
                     }
 
                     MouseArea {
@@ -292,7 +292,7 @@ Item { focus: true
                     font.pixelSize: ring.side * 0.26
                     fontSizeMode: Text.HorizontalFit
                     minimumPixelSize: 10
-                    font.weight: Font.Black
+                    font.weight: Font.DemiBold
                     color: root.done ? Theme.powerRed : Theme.text
                     Behavior on color { ColorAnimation { duration: Theme.animInstant } }
                 }
@@ -304,7 +304,7 @@ Item { focus: true
                                                         : "READY"
                     color: Theme.subtext0
                     font.pixelSize: Math.max(9, ring.side * 0.055)
-                    font.weight: Font.Black
+                    font.weight: Font.DemiBold
                     font.letterSpacing: 2
                 }
                 Text {
@@ -353,7 +353,7 @@ Item { focus: true
                         anchors.centerIn: parent
                         text: modelData >= 3600 ? (modelData / 3600) + "h" : (modelData / 60) + "m"
                         font.pixelSize: Theme.scaled(13)
-                        font.weight: Font.Bold
+                        font.weight: Font.DemiBold
                         color: parent.active ? Colors.on_primary : (presetMouse.containsMouse ? Theme.text : Theme.subtext0)
                     }
                     MouseArea {
@@ -469,7 +469,7 @@ Item { focus: true
             anchors.centerIn: parent
             text: parent.label
             font.pixelSize: Theme.scaled(13)
-            font.weight: Font.Black
+            font.weight: Font.DemiBold
             color: nudgeMouse.containsMouse ? Theme.text : Theme.subtext0
         }
         MouseArea {

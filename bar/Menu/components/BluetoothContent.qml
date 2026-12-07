@@ -203,7 +203,7 @@ Item {
                         : (deviceList.displayDevices.length + (deviceList.displayDevices.length === 1 ? " Device" : " Devices"))))
                     color: (BluetoothService.scanning || BluetoothService.isPerformingAction) ? Theme.accentColor : Theme.subtext0
                     font.pixelSize: Theme.scaled(11)
-                    font.weight: Font.Bold
+                    font.weight: Font.DemiBold
                 }
             }
         }
@@ -246,7 +246,7 @@ Item {
                         text: "Connecting to Bluetooth Device..."
                         color: Theme.text
                         font.pixelSize: Theme.scaled(12)
-                        font.weight: Font.Bold
+                        font.weight: Font.DemiBold
                     }
 
                     Text {
@@ -427,7 +427,7 @@ Item {
                             Text {
                                 text: modelData.name || modelData.address
                                 color: Theme.text
-                                font.weight: Font.Bold
+                                font.weight: Font.DemiBold
                                 font.pixelSize: Theme.scaled(13)
                                 elide: Text.ElideRight
                                 Layout.fillWidth: true
@@ -441,7 +441,7 @@ Item {
                                     text: isConnected ? "Connected" : (isKnown ? "Saved" : "Available")
                                     color: isConnected ? Theme.powerGreen : Theme.subtext0
                                     font.pixelSize: Theme.scaled(9)
-                                    font.weight: Font.Bold
+                                    font.weight: Font.DemiBold
                                 }
 
                                 Text {
@@ -449,7 +449,7 @@ Item {
                                     text: "•  " + modelData.battery + "%"
                                     color: Theme.powerGreen
                                     font.pixelSize: Theme.scaled(9)
-                                    font.weight: Font.Bold
+                                    font.weight: Font.DemiBold
                                 }
                             }
                         }
@@ -521,7 +521,7 @@ Item {
                                 Text {
                                     text: "FORGET"
                                     font.pixelSize: Theme.scaled(9)
-                                    font.weight: Font.Black
+                                    font.weight: Font.DemiBold
                                     color: Theme.powerRed
                                 }
                             }
@@ -555,7 +555,7 @@ Item {
                                 Text {
                                     text: "CONNECT"
                                     font.pixelSize: Theme.scaled(9)
-                                    font.weight: Font.Black
+                                    font.weight: Font.DemiBold
                                     color: Colors.on_primary
                                 }
                             }
@@ -597,7 +597,7 @@ Item {
                                 Text {
                                     text: "DISCONNECT"
                                     font.pixelSize: Theme.scaled(9)
-                                    font.weight: Font.Black
+                                    font.weight: Font.DemiBold
                                     color: Theme.powerRed
                                 }
                             }
@@ -630,7 +630,7 @@ Item {
                                 Text {
                                     text: "PAIR"
                                     font.pixelSize: Theme.scaled(9)
-                                    font.weight: Font.Black
+                                    font.weight: Font.DemiBold
                                     color: Colors.on_primary
                                 }
                             }
@@ -662,7 +662,7 @@ Item {
                 anchors.centerIn: parent
                 spacing: Theme.scaled(8)
                 Text { text: "󰂲"; font.family: Theme.iconFont; font.pixelSize: Theme.scaled(32); color: Theme.surface2; Layout.alignment: Qt.AlignHCenter }
-                Text { text: "NO DEVICES FOUND"; color: Theme.surface2; font.pixelSize: Theme.scaled(10); font.weight: Font.Black; font.letterSpacing: 1; Layout.alignment: Qt.AlignHCenter }
+                Text { text: "NO DEVICES FOUND"; color: Theme.surface2; font.pixelSize: Theme.scaled(10); font.weight: Font.DemiBold; font.letterSpacing: 1; Layout.alignment: Qt.AlignHCenter }
                 Text {
                     text: "Turn on your peripheral and set it to pairing mode, then click Scan above."
                     color: Theme.subtext0
@@ -702,12 +702,12 @@ Item {
             Text { text: "󰂲"; font.family: Theme.iconFont; font.pixelSize: Theme.scaled(48); color: Theme.powerRed; Layout.alignment: Qt.AlignHCenter }
             ColumnLayout {
                 spacing: Theme.scaled(5); Layout.alignment: Qt.AlignHCenter
-                Text { text: "SERVICE ERROR"; color: Theme.text; font.pixelSize: Theme.scaled(16); font.weight: Font.Black; Layout.alignment: Qt.AlignHCenter }
-                Text { text: "The Bluetooth daemon is not running or has crashed."; color: Theme.subtext1; font.pixelSize: Theme.scaled(10); font.weight: Font.Bold; Layout.alignment: Qt.AlignHCenter; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                Text { text: "SERVICE ERROR"; color: Theme.text; font.pixelSize: Theme.scaled(16); font.weight: Font.DemiBold; Layout.alignment: Qt.AlignHCenter }
+                Text { text: "The Bluetooth daemon is not running or has crashed."; color: Theme.subtext1; font.pixelSize: Theme.scaled(10); font.weight: Font.DemiBold; Layout.alignment: Qt.AlignHCenter; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; Layout.fillWidth: true }
             }
             Rectangle {
                 Layout.alignment: Qt.AlignHCenter; width: Theme.scaled(200); height: Theme.scaled(48); radius: Theme.scaled(14); color: (restartMouse.containsMouse ? Theme.powerRed : "transparent"); border.color: Theme.powerRed
-                Text { anchors.centerIn: parent; text: "RESTART SERVICE"; color: (restartMouse.containsMouse ? Colors.background : Theme.powerRed); font.weight: Font.Black; font.pixelSize: Theme.scaled(11); font.letterSpacing: 1 }
+                Text { anchors.centerIn: parent; text: "RESTART SERVICE"; color: (restartMouse.containsMouse ? Colors.background : Theme.powerRed); font.weight: Font.DemiBold; font.pixelSize: Theme.scaled(11); font.letterSpacing: 1 }
                 MouseArea { id: restartMouse; anchors.fill: parent; hoverEnabled: true; onClicked: BluetoothService.restartService() }
             }
         }

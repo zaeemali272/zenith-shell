@@ -36,7 +36,7 @@ ColumnLayout {
             Text { 
                 text: root.label
                 color: root.sliderColor
-                font.weight: Font.Bold
+                font.weight: Font.DemiBold
                 font.pixelSize: Theme.scaled(12)
                 font.letterSpacing: 0.5
                 elide: Text.ElideRight
@@ -45,7 +45,7 @@ ColumnLayout {
             Text { 
                 text: root.value + "%"
                 color: Theme.text; font.family: "JetBrains Mono"
-                font.weight: Font.Bold; font.pixelSize: Theme.scaled(13) 
+                font.weight: Font.DemiBold; font.pixelSize: Theme.scaled(13) 
             }
         }
     }
@@ -84,8 +84,9 @@ ColumnLayout {
             border.width: Theme.scaled(3)
             
             // Interaction feedback
-            scale: control.pressed ? 1.08 : 1.0
+            scale: control.pressed ? 1.08 : (control.hovered ? 1.04 : 1.0)
             
+            Behavior on x { enabled: !control.pressed; NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
             Behavior on scale { NumberAnimation { duration: Theme.animInstant; easing.type: Theme.elasticEasing; easing.overshoot: 1.15 } }
             
             // Subtle inner dot for that "pro" look
@@ -113,6 +114,7 @@ ColumnLayout {
                 height: parent.height
                 color: root.sliderColor
                 radius: Theme.scaled(6)
+                Behavior on width { enabled: !control.pressed; NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
 
                 // Smoothly clip the right side of the fill to match handle center
                 layer.enabled: true

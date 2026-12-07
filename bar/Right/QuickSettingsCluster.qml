@@ -18,6 +18,7 @@ Item {
     Layout.preferredHeight: Theme.pillHeight
     Layout.alignment: Qt.AlignVCenter
     implicitWidth: outerContainer.implicitWidth
+    width: outerContainer.width
 
     readonly property int batPercent: Math.max(0, Math.min(100, BatteryService.percentage))
     readonly property string batState: BatteryService.status
@@ -96,12 +97,16 @@ Item {
         id: outerContainer
         height: Theme.pillHeight
         implicitHeight: Theme.pillHeight
-        width: clusterRow.implicitWidth + Theme.scaled(18)
+        width: clusterRow.implicitWidth + (Theme.barIsSticky ? Theme.scaled(15) : Theme.scaled(18))
         implicitWidth: width
-        radius: height / 2
+        radius: Theme.barIsSticky ? 0 : height / 2
+        topLeftRadius: Theme.barIsSticky ? 0 : height / 2
+        topRightRadius: Theme.barIsSticky ? 0 : height / 2
+        bottomLeftRadius: Theme.barIsSticky ? Theme.scaled(14) : height / 2
+        bottomRightRadius: Theme.barIsSticky ? 0 : height / 2
         color: Theme.pillColor
-        border.color: Theme.glassBorder
-        border.width: 1
+        border.color: Theme.barPillBorderColor
+        border.width: Theme.barPillBorderWidth
         antialiasing: true
 
         Behavior on width {
@@ -121,7 +126,9 @@ Item {
 
         RowLayout {
             id: clusterRow
-            anchors.centerIn: parent
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.left: parent.left
+            anchors.leftMargin: Theme.barIsSticky ? Theme.scaled(10) : Theme.scaled(9)
             spacing: Theme.scaled(4)
 
             // ================= MICROPHONE SUB-WIDGET =================
@@ -129,7 +136,7 @@ Item {
                 id: micSubBtn
                 height: Theme.scaled(28)
                 implicitHeight: Theme.scaled(28)
-                implicitWidth: micIcon.implicitWidth + Theme.scaled(4)
+                implicitWidth: micIcon.implicitWidth + Theme.scaled(6)
                 Layout.preferredWidth: implicitWidth
                 Layout.preferredHeight: implicitHeight
                 Layout.alignment: Qt.AlignVCenter
@@ -146,7 +153,7 @@ Item {
                     font.pixelSize: Theme.iconSize
                     color: micMouse.containsMouse
                         ? (VolumeService.micMuted ? Qt.rgba(Theme.red.r, Theme.red.g, Theme.red.b, 0.65) : Qt.rgba(Theme.barIconColor.r, Theme.barIconColor.g, Theme.barIconColor.b, 0.65))
-                        : (VolumeService.micMuted ? Theme.red : (VolumeService.micActive ? "#ff9e3b" : Theme.barIconColor))
+                        : (VolumeService.micMuted ? Theme.red : Theme.barIconColor)
                     Layout.alignment: Qt.AlignVCenter
                     Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
@@ -164,11 +171,7 @@ Item {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     acceptedButtons: Qt.LeftButton
-                    onClicked: (mouse) => {
-                        micMuteExec.running = false;
-                        micMuteExec.running = true;
-                        VolumeService.update();
-                    }
+                    onClicked: VolumeService.toggleMicMute()
                 }
             }
 
@@ -217,7 +220,7 @@ Item {
                         text: (root.batPercent >= 0 ? root.batPercent : 0) + "%"
                         font.pixelSize: Theme.fontSize
                         font.family: Theme.fontFamily
-                        font.weight: Font.Bold
+                        font.weight: Font.DemiBold
                         color: root.batteryColor(root.batPercent, root.batState, root.acOnline)
                         Layout.alignment: Qt.AlignVCenter
                     }

@@ -55,8 +55,8 @@ PanelWindow {
     implicitWidth: Theme.scaled(280)
     implicitHeight: Theme.scaled(44)
     
-    // Window stays visible if timer is running OR if the mouse is hovering/pressing
-    visible: !LockService.locked && (osdTimer.running || content.opacity > 0 || mainMouseArea.containsMouse) && (!osdWindow.isFullscreen || osdWindow.useFullscreenLayout)
+    // Only show standalone floating OSD when fullscreen hides the bar; otherwise Center Dynamic Island displays it
+    visible: !LockService.locked && osdWindow.isFullscreen && osdWindow.useFullscreenLayout && (osdTimer.running || content.opacity > 0 || mainMouseArea.containsMouse)
     color: "transparent"
 
     mask: Region {
@@ -213,7 +213,7 @@ PanelWindow {
                 text: (osdType === "mic" && osdValue <= 0) ? "MUTED" : (Math.round(osdValue * 100) + "%")
                 color: (osdValue <= 0) ? Theme.powerRed : Theme.text
                 font.family: "JetBrains Mono"
-                font.weight: Font.Bold
+                font.weight: Font.DemiBold
                 font.pixelSize: Theme.scaled(12)
                 Layout.alignment: Qt.AlignVCenter
                 horizontalAlignment: Text.AlignRight

@@ -106,7 +106,7 @@ ColumnLayout {
                                 }
                                 color: Theme.text
                                 font.pixelSize: Theme.scaled(11)
-                                font.weight: Font.Bold
+                                font.weight: Font.DemiBold
                                 elide: Text.ElideRight
                             }
 
@@ -197,7 +197,7 @@ ColumnLayout {
                                 text: modelData.name
                                 color: modelData.isDefault ? Theme.accentColor : Theme.text
                                 font.pixelSize: Theme.scaled(10)
-                                font.weight: modelData.isDefault ? Font.Bold : Font.Normal
+                                font.weight: modelData.isDefault ? Font.DemiBold : Font.Normal
                                 elide: Text.ElideRight
                             }
                         }
@@ -282,7 +282,7 @@ ColumnLayout {
                                 }
                                 color: Theme.text
                                 font.pixelSize: Theme.scaled(11)
-                                font.weight: Font.Bold
+                                font.weight: Font.DemiBold
                                 elide: Text.ElideRight
                             }
 
@@ -373,7 +373,7 @@ ColumnLayout {
                                 text: modelData.name
                                 color: modelData.isDefault ? Theme.accentColor : Theme.text
                                 font.pixelSize: Theme.scaled(10)
-                                font.weight: modelData.isDefault ? Font.Bold : Font.Normal
+                                font.weight: modelData.isDefault ? Font.DemiBold : Font.Normal
                                 elide: Text.ElideRight
                             }
                         }
@@ -404,7 +404,7 @@ ColumnLayout {
             text: "Apps"
             color: Theme.accentColor
             font.pixelSize: Theme.scaled(12)
-            font.weight: Font.Bold
+            font.weight: Font.DemiBold
         }
 
         GridLayout {

@@ -16,6 +16,7 @@ Item {
     Layout.preferredHeight: Theme.pillHeight
     Layout.alignment: Qt.AlignVCenter
     implicitWidth: mainPill.width
+    width: mainPill.width
 
     readonly property HyprlandMonitor monitor: (QsWindow.window && QsWindow.window.monitor) ? QsWindow.window.monitor : null
     property int updateCounter: 0
@@ -44,14 +45,18 @@ Item {
     Rectangle {
         id: mainPill
         anchors.centerIn: parent
-        anchors.leftMargin: Theme.scaled(WorkspaceSettings.barMargins || 0)
+        anchors.leftMargin: Theme.barIsSticky ? 0 : Theme.scaled(WorkspaceSettings.barMargins || 0)
         height: Theme.pillHeight
         implicitHeight: Theme.pillHeight
-        width: row.implicitWidth + Theme.scaled(20)
-        color: pillHoverArea.containsMouse ? Theme.pillHoverColor : Theme.pillColor
-        radius: height / 2
-        border.width: WorkspaceSettings.backgroundStyle === "full" ? 1 : 0
-        border.color: Theme.glassBorder
+        width: row.implicitWidth + (Theme.barIsSticky ? Theme.scaled(10) : Theme.scaled(20))
+        color: Theme.barIsFilled ? "transparent" : (pillHoverArea.containsMouse ? Theme.pillHoverColor : Theme.pillColor)
+        radius: Theme.barIsSticky ? 0 : height / 2
+        topLeftRadius: Theme.barIsSticky ? 0 : height / 2
+        topRightRadius: Theme.barIsSticky ? 0 : height / 2
+        bottomLeftRadius: Theme.barIsSticky ? 0 : height / 2
+        bottomRightRadius: Theme.barIsSticky ? Theme.scaled(14) : height / 2
+        border.width: Theme.barPillBorderWidth
+        border.color: Theme.barPillBorderColor
         antialiasing: true
 
         Behavior on width { NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutBack; easing.overshoot: 1.1 } }
@@ -103,7 +108,7 @@ Item {
                     }
 
                     readonly property bool isIconsMode: WorkspaceSettings.displayStyle === "icons"
-                    readonly property bool isHybridMode: WorkspaceSettings.displayStyle === "hybrid"
+                    readonly property bool isHybridMode: WorkspaceSettings.displayStyle === "hybrid" || WorkspaceSettings.displayStyle === "numbers + icons"
                     readonly property bool hasIcons: (isIconsMode || isHybridMode) && wsGlyphs.length > 0
 
                     // Bubble Dimensions
@@ -120,6 +125,9 @@ Item {
                                 return Math.max(Theme.scaled(WorkspaceSettings.activeWidth || 42), Theme.scaled(22 + wsGlyphs.length * 16));
                             }
                             return Theme.scaled(WorkspaceSettings.activeWidth || 42);
+                        }
+                        if (isHybridMode && wsGlyphs.length > 0) {
+                            return Theme.scaled(26 + Math.min(2, wsGlyphs.length) * 14);
                         }
                         if (hasIcons) {
                             return Theme.scaled(14 + wsGlyphs.length * 14);
@@ -187,7 +195,7 @@ Item {
                         text: modelData ? modelData.id.toString() : ""
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.fontSize
-                        font.weight: Font.Bold
+                        font.weight: Font.DemiBold
                         color: Colors.on_primary
                         visible: isCurrentActive && !hasIcons
                         opacity: visible ? 1.0 : 0.0
@@ -199,7 +207,7 @@ Item {
                     Row {
                         anchors.centerIn: parent
                         spacing: Theme.scaled(4)
-                        visible: isCurrentActive && isHybridMode && wsBubble.wsGlyphs.length > 0
+                        visible: isHybridMode && wsBubble.wsGlyphs.length > 0
                         opacity: visible ? 1.0 : 0.0
 
                         Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
@@ -208,9 +216,9 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             text: modelData ? modelData.id.toString() : ""
                             font.family: Theme.fontFamily
-                            font.pixelSize: Theme.fontSize
-                            font.weight: Font.Bold
-                            color: Colors.on_primary
+                            font.pixelSize: isCurrentActive ? Theme.fontSize : Theme.scaled(11)
+                            font.weight: Font.DemiBold
+                            color: isCurrentActive ? Colors.on_primary : Theme.text
                             antialiasing: true
                         }
 
@@ -222,7 +230,7 @@ Item {
                                 text: modelData
                                 font.family: Theme.iconFont
                                 font.pixelSize: Theme.scaled(12)
-                                color: Colors.on_primary
+                                color: isCurrentActive ? Colors.on_primary : Theme.barIconColor
                                 antialiasing: true
                             }
                         }
@@ -232,7 +240,7 @@ Item {
                     Row {
                         anchors.centerIn: parent
                         spacing: Theme.scaled(3)
-                        visible: hasIcons && !(isCurrentActive && isHybridMode)
+                        visible: hasIcons && !isHybridMode
                         opacity: visible ? 1.0 : 0.0
 
                         Behavior on opacity { NumberAnimation { duration: Theme.animFast } }

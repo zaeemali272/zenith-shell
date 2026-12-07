@@ -26,7 +26,7 @@ ColumnLayout {
             Text {
                 text: "Displays & Resolution"
                 font.pixelSize: Shell.Theme.scaled(20)
-                font.weight: Font.Bold
+                font.weight: Font.DemiBold
                 color: Shell.Theme.text
             }
             Text {
@@ -122,7 +122,7 @@ ColumnLayout {
                     Text {
                         text: "Keep these display settings?"
                         font.pixelSize: Shell.Theme.scaled(14)
-                        font.weight: Font.Bold
+                        font.weight: Font.DemiBold
                         color: Shell.Theme.text
                     }
 
@@ -169,7 +169,7 @@ ColumnLayout {
                             Text {
                                 text: "Keep Changes"
                                 font.pixelSize: Shell.Theme.scaled(11)
-                                font.weight: Font.Bold
+                                font.weight: Font.DemiBold
                                 color: Shell.Colors.on_primary
                             }
                         }
@@ -207,7 +207,7 @@ ColumnLayout {
                             Text {
                                 text: "Revert (" + DisplayService.revertCountdown + "s)"
                                 font.pixelSize: Shell.Theme.scaled(11)
-                                font.weight: Font.Bold
+                                font.weight: Font.DemiBold
                                 color: Shell.Theme.powerRed
                             }
                         }
@@ -251,7 +251,7 @@ ColumnLayout {
         Text {
             text: "DETECTED DISPLAYS (" + DisplayService.monitorCount + ")"
             font.pixelSize: Shell.Theme.scaled(11)
-            font.weight: Font.Bold
+            font.weight: Font.DemiBold
             color: Shell.Theme.subtext1
         }
 
@@ -313,7 +313,7 @@ ColumnLayout {
                                 Text {
                                     text: modelData.name
                                     font.pixelSize: Shell.Theme.scaled(13)
-                                    font.weight: Font.Bold
+                                    font.weight: Font.DemiBold
                                     color: Shell.Theme.text
                                 }
                                 Rectangle {
@@ -326,7 +326,7 @@ ColumnLayout {
                                         anchors.centerIn: parent
                                         text: modelData.isInternal ? "Internal" : "External"
                                         font.pixelSize: Shell.Theme.scaled(9)
-                                        font.weight: Font.Bold
+                                        font.weight: Font.DemiBold
                                         color: Shell.Theme.accentColor
                                     }
                                 }
@@ -373,7 +373,7 @@ ColumnLayout {
         Text {
             text: "DISPLAY & PROJECTOR MODES"
             font.pixelSize: Shell.Theme.scaled(11)
-            font.weight: Font.Bold
+            font.weight: Font.DemiBold
             color: Shell.Theme.subtext1
         }
 
@@ -411,7 +411,7 @@ ColumnLayout {
                         Text {
                             text: "Extend"
                             font.pixelSize: Shell.Theme.scaled(12)
-                            font.weight: Font.Bold
+                            font.weight: Font.DemiBold
                             color: parent.parent.parent.isActive ? Shell.Theme.accentColor : Shell.Theme.text
                         }
                         Text {
@@ -461,7 +461,7 @@ ColumnLayout {
                         Text {
                             text: "Mirror / Project"
                             font.pixelSize: Shell.Theme.scaled(12)
-                            font.weight: Font.Bold
+                            font.weight: Font.DemiBold
                             color: parent.parent.parent.isActive ? Shell.Theme.accentColor : Shell.Theme.text
                         }
                         Text {
@@ -511,7 +511,7 @@ ColumnLayout {
                         Text {
                             text: "External Only"
                             font.pixelSize: Shell.Theme.scaled(12)
-                            font.weight: Font.Bold
+                            font.weight: Font.DemiBold
                             color: parent.parent.parent.isActive ? Shell.Theme.accentColor : Shell.Theme.text
                         }
                         Text {
@@ -561,7 +561,7 @@ ColumnLayout {
                         Text {
                             text: "Built-in Only"
                             font.pixelSize: Shell.Theme.scaled(12)
-                            font.weight: Font.Bold
+                            font.weight: Font.DemiBold
                             color: parent.parent.parent.isActive ? Shell.Theme.accentColor : Shell.Theme.text
                         }
                         Text {
@@ -604,13 +604,13 @@ ColumnLayout {
             Text {
                 text: "DISPLAY SETTINGS:"
                 font.pixelSize: Shell.Theme.scaled(11)
-                font.weight: Font.Bold
+                font.weight: Font.DemiBold
                 color: Shell.Theme.subtext1
             }
             Text {
                 text: root.currentMon ? (root.currentMon.name + " (" + root.currentMon.width + "x" + root.currentMon.height + "@" + Math.round(root.currentMon.refreshRate) + "Hz)") : "None"
                 font.pixelSize: Shell.Theme.scaled(12)
-                font.weight: Font.Bold
+                font.weight: Font.DemiBold
                 color: Shell.Theme.accentColor
             }
         }
@@ -636,7 +636,7 @@ ColumnLayout {
                         text: "Resolution & Refresh Rate"
                         color: Shell.Theme.text
                         font.pixelSize: Shell.Theme.scaled(13)
-                        font.weight: Font.Bold
+                        font.weight: Font.DemiBold
                     }
                     Item { Layout.fillWidth: true }
                     Rectangle {
@@ -651,7 +651,7 @@ ColumnLayout {
                             anchors.centerIn: parent
                             text: "Active: " + (root.currentMon ? (root.currentMon.width + "x" + root.currentMon.height + "@" + Math.round(root.currentMon.refreshRate) + "Hz") : "Default")
                             font.pixelSize: Shell.Theme.scaled(10)
-                            font.weight: Font.Bold
+                            font.weight: Font.DemiBold
                             color: Shell.Theme.accentColor
                         }
                     }
@@ -755,7 +755,7 @@ ColumnLayout {
                                 Text {
                                     text: modelData.label
                                     font.pixelSize: Shell.Theme.scaled(11)
-                                    font.weight: resChip.isCurrent ? Font.Bold : Font.Normal
+                                    font.weight: resChip.isCurrent ? Font.DemiBold : Font.Normal
                                     color: resChip.isCurrent ? Shell.Colors.on_primary : Shell.Theme.text
                                 }
                             }
@@ -832,7 +832,7 @@ ColumnLayout {
                                 anchors.centerIn: parent
                                 text: modelData.label
                                 font.pixelSize: Shell.Theme.scaled(11)
-                                font.weight: scaleChip.isCurrent ? Font.Bold : Font.Normal
+                                font.weight: scaleChip.isCurrent ? Font.DemiBold : Font.Normal
                                 color: scaleChip.isCurrent ? Shell.Colors.on_primary : Shell.Theme.text
                             }
 
@@ -908,7 +908,7 @@ ColumnLayout {
                                 anchors.centerIn: parent
                                 text: modelData.label
                                 font.pixelSize: Shell.Theme.scaled(11)
-                                font.weight: transChip.isCurrent ? Font.Bold : Font.Normal
+                                font.weight: transChip.isCurrent ? Font.DemiBold : Font.Normal
                                 color: transChip.isCurrent ? Shell.Colors.on_primary : Shell.Theme.text
                             }
 

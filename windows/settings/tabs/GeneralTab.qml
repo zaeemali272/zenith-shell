@@ -20,11 +20,50 @@ ColumnLayout {
             anchors.verticalCenter: parent.verticalCenter
             text: "General"
             font.pixelSize: Shell.Theme.scaled(20)
-            font.weight: Font.Bold
+            font.weight: Font.DemiBold
             color: Shell.Theme.text
         }
     }
     
+    SettingRow {
+        label: "Theme Mode"
+        description: "Auto (time-based), Day (Liquid Glass), Night (Dark), or match Wallpaper brightness"
+        SelectionBox {
+            readonly property var modeIds: ["auto", "day", "night", "wall"]
+            model: ["Auto", "Day (Liquid Glass)", "Night", "Wallpaper"]
+            currentIndex: {
+                let idx = modeIds.indexOf(GeneralSettings.themeAppearance);
+                return idx >= 0 ? idx : 2;
+            }
+            onActivated: (idx) => {
+                let nextMode = modeIds[idx] || "night";
+                Services.ThemeService.setAppearanceMode(nextMode);
+            }
+        }
+    }
+
+    SettingRow {
+        label: "Screen Rounded Corners"
+        description: "Draw smooth rounded bezel corners at the four edges of each monitor"
+        MaterialSwitch {
+            checked: GeneralSettings.screenCorners
+            onClicked: GeneralSettings.screenCorners = checked
+            onToggled: GeneralSettings.screenCorners = checked
+        }
+    }
+
+    SettingRow {
+        visible: GeneralSettings.screenCorners
+        label: "Corner Radius"
+        description: "Pixel curvature radius for the screen corner cutouts"
+        NumberInput {
+            from: 4; to: 40; step: 2
+            value: GeneralSettings.screenCornerRadius
+            onValueModified: GeneralSettings.screenCornerRadius = value
+            Layout.preferredWidth: Shell.Theme.scaled(150)
+        }
+    }
+
     SettingRow {
         label: "Fullscreen Notifications"
         description: "Show notification popups while a window is fullscreen"
@@ -57,7 +96,7 @@ ColumnLayout {
             anchors.bottomMargin: Shell.Theme.scaled(6)
             text: "Calendar & Location"
             font.pixelSize: Shell.Theme.scaled(16)
-            font.weight: Font.Bold
+            font.weight: Font.DemiBold
             color: Shell.Theme.text
         }
     }

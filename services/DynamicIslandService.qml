@@ -32,16 +32,55 @@ QtObject {
     property var allEmojisCache: []
     property var displayedEmojis: []
     readonly property string jsonPath: (Quickshell.env("ZENITH_ROOT") || (Quickshell.env("HOME") + "/.config/quickshell")) + "/assets/emojis.json"
+    readonly property string desktopAppsScriptPath: (Quickshell.env("ZENITH_ROOT") || (Quickshell.env("HOME") + "/.config/quickshell")) + "/scripts/desktop_apps.py"
     readonly property var emojiCategories: ["All", "Smileys", "People", "Animals", "Food", "Activities", "Travel", "Objects", "Symbols", "Flags"]
+    property var diskAppsCache: []
+    property real _lastDiskScanMs: 0
 
     // --- HELPER PROCESSES ---
     property var shellProc: Process { id: execProc }
+
+    function refreshAppsFromDisk(force) {
+        let now = Date.now();
+        if (!force && (now - _lastDiskScanMs) < 1500) return;
+        _lastDiskScanMs = now;
+        desktopScanProc.running = false;
+        desktopScanProc.running = true;
+    }
+
+    property var desktopScanProc: Process {
+        command: ["python3", root.desktopAppsScriptPath]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    let parsed = JSON.parse(this.text || "[]");
+                    if (Array.isArray(parsed)) {
+                        root.diskAppsCache = parsed;
+                        root.rebuildAppCache();
+                    }
+                } catch (e) {}
+            }
+        }
+    }
+
+    property var desktopWatchProc: Process {
+        command: ["python3", root.desktopAppsScriptPath, "--watch"]
+        running: true
+        stdout: SplitParser {
+            onRead: line => {
+                if ((line || "").trim() === "changed") {
+                    root.refreshAppsFromDisk(true);
+                }
+            }
+        }
+    }
 
     // Desktop entries connection
     property var appConn: Connections {
         target: DesktopEntries.applications
         function onValuesChanged() { root.rebuildAppCache(); }
         function onRowsInserted() { root.rebuildAppCache(); }
+        function onRowsRemoved() { root.rebuildAppCache(); }
         function onModelReset() { root.rebuildAppCache(); }
     }
 
@@ -117,6 +156,7 @@ QtObject {
 
     Component.onCompleted: {
         rebuildAppCache();
+        refreshAppsFromDisk(true);
     }
 
     // --- CONTROLS ---
@@ -137,6 +177,7 @@ QtObject {
         activeMode = validMode;
 
         if (validMode === "launcher") {
+            refreshAppsFromDisk(false);
             if (allAppsCache.length === 0) rebuildAppCache();
             else if (displayedApps.length === 0 || query !== "") rebuildFiltered();
         } else if (validMode === "clipboard") {
@@ -240,29 +281,67 @@ QtObject {
 
     function rebuildAppCache() {
         let rawApps = DesktopEntries.applications.values || [];
-        let cache = [];
-
+        let entryById = ({});
         for (let i = 0; i < rawApps.length; i++) {
             let entry = rawApps[i];
-            if (!entry || !entry.name || entry.noDisplay) continue;
+            if (!entry || !entry.id) continue;
+            let key = entry.id.toLowerCase();
+            entryById[key] = entry;
+            entryById[key.replace(/\.desktop$/i, "")] = entry;
+        }
 
-            let name = entry.name || "";
-            let appId = entry.id || "";
-            let genericName = entry.genericName || "";
-            let comment = entry.comment || "";
-            let categories = entry.categories || "";
+        let cache = [];
+        if (diskAppsCache && diskAppsCache.length > 0) {
+            for (let i = 0; i < diskAppsCache.length; i++) {
+                let d = diskAppsCache[i];
+                if (!d || !d.name) continue;
+                let appId = d.id || "";
+                let idLower = appId.toLowerCase();
+                let name = d.name || "";
+                let genericName = d.genericName || "";
+                let comment = d.comment || "";
+                let categories = d.categories || "";
+                let entry = entryById[idLower] || entryById[(d.desktopId || "").toLowerCase()] || null;
 
-            cache.push({
-                entry: entry,
-                id: appId,
-                idLower: appId.toLowerCase(),
-                name: name,
-                nameLower: name.toLowerCase(),
-                icon: entry.icon || "",
-                genericName: genericName,
-                comment: comment,
-                searchKey: (name + " " + appId + " " + genericName + " " + comment + " " + categories).toLowerCase()
-            });
+                cache.push({
+                    entry: entry,
+                    id: appId,
+                    desktopId: d.desktopId || (appId + ".desktop"),
+                    execCmd: d.exec || "",
+                    idLower: idLower,
+                    name: name,
+                    nameLower: name.toLowerCase(),
+                    icon: d.icon || (entry ? (entry.icon || "") : ""),
+                    genericName: genericName,
+                    comment: comment,
+                    searchKey: (name + " " + appId + " " + genericName + " " + comment + " " + categories).toLowerCase()
+                });
+            }
+        } else {
+            for (let i = 0; i < rawApps.length; i++) {
+                let entry = rawApps[i];
+                if (!entry || !entry.name || entry.noDisplay) continue;
+
+                let name = entry.name || "";
+                let appId = entry.id || "";
+                let genericName = entry.genericName || "";
+                let comment = entry.comment || "";
+                let categories = entry.categories || "";
+
+                cache.push({
+                    entry: entry,
+                    id: appId,
+                    desktopId: appId.endsWith(".desktop") ? appId : (appId + ".desktop"),
+                    execCmd: "",
+                    idLower: appId.toLowerCase(),
+                    name: name,
+                    nameLower: name.toLowerCase(),
+                    icon: entry.icon || "",
+                    genericName: genericName,
+                    comment: comment,
+                    searchKey: (name + " " + appId + " " + genericName + " " + comment + " " + categories).toLowerCase()
+                });
+            }
         }
 
         allAppsCache = cache;
@@ -419,6 +498,18 @@ QtObject {
         if (appItem.entry) {
             recordAppUsage(appItem.id);
             appItem.entry.execute();
+            close();
+        } else if (appItem.desktopId || appItem.execCmd) {
+            recordAppUsage(appItem.id);
+            let desktopId = appItem.desktopId || "";
+            let fallbackExec = (appItem.execCmd || "").replace(/%[fFuUdDnNickvm]/g, "").trim();
+            execProc.running = false;
+            execProc.command = [
+                "sh", "-c",
+                "(gtk-launch \"$1\" >/dev/null 2>&1 || sh -c \"$2\" >/dev/null 2>&1) &",
+                "_", desktopId, fallbackExec
+            ];
+            execProc.running = true;
             close();
         }
     }

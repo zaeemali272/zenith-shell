@@ -226,7 +226,7 @@ Item {
                         text: wifiSvc.isTesting ? "TESTING" : (wifiSvc.currentSpeed === "0.0 Mbps" ? "SPEED" : wifiSvc.currentSpeed)
                         color: Theme.text
                         font.pixelSize: Theme.scaled(10)
-                        font.weight: Font.Black
+                        font.weight: Font.DemiBold
                     }
                 }
 
@@ -293,7 +293,7 @@ Item {
                         : (wifiSvc.networks.length + (wifiSvc.networks.length === 1 ? " Network" : " Networks"))))
                     color: wifiSvc.isConnecting ? Theme.accentColor : Theme.subtext0
                     font.pixelSize: Theme.scaled(11)
-                    font.weight: Font.Bold
+                    font.weight: Font.DemiBold
                 }
             }
         }
@@ -336,7 +336,7 @@ Item {
                         text: "Connecting to " + wifiSvc.connectingSsid
                         color: Theme.text
                         font.pixelSize: Theme.scaled(12)
-                        font.weight: Font.Bold
+                        font.weight: Font.DemiBold
                     }
 
                     Text {
@@ -447,7 +447,7 @@ Item {
                     text: root.isAirplane ? "AIRPLANE MODE ENABLED" : "NO WI-FI NETWORKS FOUND"
                     color: Theme.text
                     font.pixelSize: Theme.scaled(12)
-                    font.weight: Font.Bold
+                    font.weight: Font.DemiBold
                     Layout.alignment: Qt.AlignHCenter
                 }
 
@@ -575,7 +575,7 @@ Item {
                                 Text {
                                     text: modelData.ssid
                                     color: Theme.text
-                                    font.weight: Font.Bold
+                                    font.weight: Font.DemiBold
                                     font.pixelSize: Theme.scaled(13)
                                     elide: Text.ElideRight
                                     Layout.fillWidth: true
@@ -589,7 +589,7 @@ Item {
                                             : (isKnown ? "Saved" : ("Signal " + modelData.signalPct + "%")))
                                     color: isConnected ? Theme.powerGreen : (wifiSvc.isConnecting && modelData && modelData.ssid === wifiSvc.connectingSsid ? Theme.accentColor : Theme.subtext0)
                                     font.pixelSize: Theme.scaled(9)
-                                    font.weight: Font.Bold
+                                    font.weight: Font.DemiBold
                                     Layout.fillWidth: true
                                 }
                             }
@@ -680,7 +680,7 @@ Item {
                                                 text: wifiSvc.ipv4Address ? ("IP: " + wifiSvc.ipv4Address) : "Connected"
                                                 color: Theme.text
                                                 font.pixelSize: Theme.scaled(11)
-                                                font.weight: Font.Bold
+                                                font.weight: Font.DemiBold
                                                 elide: Text.ElideRight
                                                 Layout.fillWidth: true
                                             }
@@ -719,7 +719,7 @@ Item {
                                             Text {
                                                 text: "FORGET"
                                                 font.pixelSize: Theme.scaled(9)
-                                                font.weight: Font.Black
+                                                font.weight: Font.DemiBold
                                                 color: Theme.powerRed
                                             }
                                         }
@@ -760,7 +760,7 @@ Item {
                                             Text {
                                                 text: "DISCONNECT"
                                                 font.pixelSize: Theme.scaled(9)
-                                                font.weight: Font.Black
+                                                font.weight: Font.DemiBold
                                                 color: Theme.powerRed
                                             }
                                         }
@@ -804,7 +804,7 @@ Item {
                                             text: "Password:"
                                             color: Theme.subtext0
                                             font.pixelSize: Theme.scaled(10)
-                                            font.weight: Font.Bold
+                                            font.weight: Font.DemiBold
                                         }
 
                                         Text {
@@ -813,7 +813,7 @@ Item {
                                             color: Theme.text
                                             font.family: "JetBrains Mono"
                                             font.pixelSize: Theme.scaled(11)
-                                            font.weight: Font.Bold
+                                            font.weight: Font.DemiBold
                                             elide: Text.ElideRight
                                             Layout.fillWidth: true
                                         }
@@ -1044,7 +1044,7 @@ Item {
                                         Text {
                                             text: "FORGET"
                                             font.pixelSize: Theme.scaled(9)
-                                            font.weight: Font.Black
+                                            font.weight: Font.DemiBold
                                             color: Theme.powerRed
                                         }
                                     }
@@ -1083,7 +1083,7 @@ Item {
                                         Text {
                                             text: (isKnown && !passInput.text) ? "CONNECT" : "JOIN"
                                             font.pixelSize: Theme.scaled(9)
-                                            font.weight: Font.Black
+                                            font.weight: Font.DemiBold
                                             color: Colors.on_primary
                                         }
                                     }

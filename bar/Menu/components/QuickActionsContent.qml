@@ -104,7 +104,7 @@ Rectangle {
                     Text {
                         text: modelData.label
                         font.pixelSize: Theme.scaled(10.5)
-                        font.weight: modelData.active ? Font.Bold : Font.DemiBold
+                        font.weight: modelData.active ? Font.DemiBold : Font.DemiBold
                         font.letterSpacing: 0.3
                         color: modelData.active ? modelData.color : (btnMouse.containsMouse ? Theme.text : Theme.subtext1)
                         visible: !Theme.isSmallScreen

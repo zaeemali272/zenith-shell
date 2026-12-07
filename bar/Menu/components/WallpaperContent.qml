@@ -161,7 +161,7 @@ ColumnLayout {
                         Text { 
                             text: modelData.id
                             font.pixelSize: Theme.scaled(11)
-                            font.weight: Font.Black
+                            font.weight: Font.DemiBold
                             color: root.activeSubTab === modelData.id ? Colors.on_primary : (subTabMouse.containsMouse ? Theme.text : Theme.subtext0)
                             anchors.verticalCenter: parent.verticalCenter
                         }
@@ -194,7 +194,7 @@ ColumnLayout {
                     anchors.centerIn: parent
                     spacing: Theme.scaled(5)
                     Text { text: "󰒝"; font.family: Theme.iconFont; font.pixelSize: Theme.scaled(13); color: Theme.accentColor; anchors.verticalCenter: parent.verticalCenter }
-                    Text { text: "Random"; font.pixelSize: Theme.scaled(10); font.weight: Font.Bold; color: Theme.text; anchors.verticalCenter: parent.verticalCenter }
+                    Text { text: "Random"; font.pixelSize: Theme.scaled(10); font.weight: Font.DemiBold; color: Theme.text; anchors.verticalCenter: parent.verticalCenter }
                 }
                 MouseArea {
                     id: randMouse
@@ -213,7 +213,7 @@ ColumnLayout {
                     text: "󱑐"; font.family: Theme.iconFont; font.pixelSize: Theme.scaled(14); color: Theme.blue
                     RotationAnimator on rotation { from: 0; to: 360; duration: 1000; loops: Animation.Infinite; running: thumbGen.running }
                 }
-                Text { text: "Updating..."; font.pixelSize: Theme.scaled(10); font.weight: Font.Black; color: Theme.subtext1 }
+                Text { text: "Updating..."; font.pixelSize: Theme.scaled(10); font.weight: Font.DemiBold; color: Theme.subtext1 }
             }
             
             // Refresh Button
@@ -283,7 +283,7 @@ ColumnLayout {
                         : wallFolderModel.count + " wallpapers")
                 color: Theme.subtext0
                 font.pixelSize: Theme.scaled(10)
-                font.weight: Font.Bold
+                font.weight: Font.DemiBold
             }
         }
     }
@@ -474,7 +474,7 @@ ColumnLayout {
                                 text: "ACTIVE"
                                 color: Colors.on_primary
                                 font.pixelSize: Theme.scaled(8)
-                                font.weight: Font.Black
+                                font.weight: Font.DemiBold
                             }
                         }
 
@@ -494,7 +494,7 @@ ColumnLayout {
                                 anchors.centerIn: parent
                                 text: (wallCard.selectionIndex + 1).toString()
                                 font.pixelSize: Theme.scaled(12)
-                                font.bold: true
+                                font.weight: Font.DemiBold
                                 color: Theme.base
                             }
                         }
@@ -530,7 +530,7 @@ ColumnLayout {
                 Text {
                     text: "Directory is empty"
                     font.pixelSize: Theme.scaled(14)
-                    font.weight: Font.Bold
+                    font.weight: Font.DemiBold
                     color: Theme.subtext1
                     Layout.alignment: Qt.AlignHCenter
                 }
@@ -677,7 +677,7 @@ ColumnLayout {
                 Text {
                     text: "Directory is empty"
                     font.pixelSize: Theme.scaled(14)
-                    font.weight: Font.Bold
+                    font.weight: Font.DemiBold
                     color: Theme.subtext1
                     Layout.alignment: Qt.AlignHCenter
                 }
@@ -705,21 +705,21 @@ ColumnLayout {
             border.color: Theme.glassBorder
             border.width: 1
             visible: root.selectedWalls.length > 0
-            Text { id: clearSelTxt; anchors.centerIn: parent; text: "Clear (" + root.selectedWalls.length + ")"; color: Theme.subtext0; font.pixelSize: Theme.scaled(11); font.weight: Font.Bold }
+            Text { id: clearSelTxt; anchors.centerIn: parent; text: "Clear (" + root.selectedWalls.length + ")"; color: Theme.subtext0; font.pixelSize: Theme.scaled(11); font.weight: Font.DemiBold }
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.selectedWalls = [] }
         }
 
         Rectangle {
             width: Theme.scaled(180); height: Theme.scaled(36); radius: Theme.scaled(10)
             color: root.selectedWalls.length > 0 ? Theme.accentColor : Theme.surface1
-            Text { anchors.centerIn: parent; text: "Start Slideshow"; color: root.selectedWalls.length > 0 ? Colors.on_primary : Theme.subtext1; font.bold: true; font.pixelSize: Theme.scaled(11) }
+            Text { anchors.centerIn: parent; text: "Start Slideshow"; color: root.selectedWalls.length > 0 ? Colors.on_primary : Theme.subtext1; font.weight: Font.DemiBold; font.pixelSize: Theme.scaled(11) }
             MouseArea { anchors.fill: parent; enabled: root.selectedWalls.length > 0; cursorShape: Qt.PointingHandCursor; onClicked: startSlideshow() }
         }
         Rectangle {
             width: Theme.scaled(160); height: Theme.scaled(36); radius: Theme.scaled(10)
             color: Theme.red
             visible: slideshowRunning
-            Text { anchors.centerIn: parent; text: "Stop Slideshow"; color: Colors.on_primary; font.bold: true; font.pixelSize: Theme.scaled(11) }
+            Text { anchors.centerIn: parent; text: "Stop Slideshow"; color: Colors.on_primary; font.weight: Font.DemiBold; font.pixelSize: Theme.scaled(11) }
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: stopSlideshow() }
         }
     }

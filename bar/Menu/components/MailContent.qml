@@ -307,7 +307,7 @@ ColumnLayout {
             text: MailService.account !== "" ? MailService.account : "Mail"
             color: Theme.accentColor
             font.pixelSize: Theme.scaled(12)
-            font.weight: Font.Black
+            font.weight: Font.DemiBold
             elide: Text.ElideRight
             Layout.fillWidth: true
         }
@@ -323,7 +323,7 @@ ColumnLayout {
                 text: root.unread + " new"
                 color: Theme.base
                 font.pixelSize: Theme.scaled(9)
-                font.weight: Font.Black
+                font.weight: Font.DemiBold
             }
         }
         // A refresh that fails while messages are already on screen used to
@@ -382,7 +382,7 @@ ColumnLayout {
                 text: root.loading ? "..." : "refresh"
                 color: Theme.subtext1
                 font.pixelSize: Theme.scaled(9)
-                font.weight: Font.Bold
+                font.weight: Font.DemiBold
             }
             MouseArea {
                 id: refreshMouse
@@ -406,7 +406,7 @@ ColumnLayout {
                 text: "reset"
                 color: resetMouse.containsMouse ? Theme.base : Theme.subtext1
                 font.pixelSize: Theme.scaled(9)
-                font.weight: Font.Bold
+                font.weight: Font.DemiBold
             }
             MouseArea {
                 id: resetMouse
@@ -450,7 +450,7 @@ ColumnLayout {
                     text: accChip.user.split("@")[0]
                     color: accChip.active ? Theme.base : Theme.subtext1
                     font.pixelSize: Theme.scaled(9)
-                    font.weight: Font.Bold
+                    font.weight: Font.DemiBold
                 }
                 MouseArea {
                     id: accMouse
@@ -472,7 +472,7 @@ ColumnLayout {
                 text: root.addingAccount ? "cancel" : "+ account"
                 color: addMouse.containsMouse ? Theme.base : Theme.subtext1
                 font.pixelSize: Theme.scaled(9)
-                font.weight: Font.Bold
+                font.weight: Font.DemiBold
             }
             MouseArea {
                 id: addMouse
@@ -509,7 +509,7 @@ ColumnLayout {
                     anchors.centerIn: parent
                     text: modelData.label
                     font.pixelSize: Theme.scaled(9.5)
-                    font.weight: Font.Bold
+                    font.weight: Font.DemiBold
                     color: active ? Colors.on_primary : Theme.subtext1
                 }
                 MouseArea {
@@ -592,7 +592,7 @@ ColumnLayout {
                                              : "Connect a mail account"
                 color: Theme.text
                 font.pixelSize: Theme.scaled(12)
-                font.weight: Font.Bold
+                font.weight: Font.DemiBold
             }
             Text {
                 Layout.fillWidth: true
@@ -673,7 +673,7 @@ ColumnLayout {
                         text: "connect"
                         color: saveMouse.containsMouse ? Theme.base : Theme.subtext1
                         font.pixelSize: Theme.scaled(9)
-                        font.weight: Font.Black
+                        font.weight: Font.DemiBold
                     }
                     MouseArea {
                         id: saveMouse
@@ -780,7 +780,7 @@ ColumnLayout {
                         text: "x"
                         color: delMouse.containsMouse ? Theme.base : Theme.subtext1
                         font.pixelSize: Theme.scaled(11)
-                        font.weight: Font.Black
+                        font.weight: Font.DemiBold
                     }
                     MouseArea {
                         id: delMouse
@@ -808,7 +808,7 @@ ColumnLayout {
                             text: mailRow.sender
                             color: mailRow.unread ? Theme.text : Theme.subtext1
                             font.pixelSize: Theme.scaled(11)
-                            font.weight: mailRow.unread ? Font.Bold : Font.Normal
+                            font.weight: mailRow.unread ? Font.DemiBold : Font.Normal
                             elide: Text.ElideRight
                         }
                         Text {
@@ -862,7 +862,7 @@ ColumnLayout {
                         Text {
                             anchors.centerIn: parent
                             text: "back"; color: Theme.subtext1
-                            font.pixelSize: Theme.scaled(9); font.weight: Font.Bold
+                            font.pixelSize: Theme.scaled(9); font.weight: Font.DemiBold
                         }
                         MouseArea {
                             id: backMouse
@@ -881,7 +881,7 @@ ColumnLayout {
                             anchors.centerIn: parent
                             text: "delete"
                             color: delReaderMouse.containsMouse ? Theme.base : Theme.subtext1
-                            font.pixelSize: Theme.scaled(9); font.weight: Font.Bold
+                            font.pixelSize: Theme.scaled(9); font.weight: Font.DemiBold
                         }
                         MouseArea {
                             id: delReaderMouse
@@ -906,7 +906,7 @@ ColumnLayout {
                             anchors.centerIn: parent
                             text: "in browser"
                             color: browserMouse.containsMouse ? Theme.base : Theme.subtext1
-                            font.pixelSize: Theme.scaled(9); font.weight: Font.Bold
+                            font.pixelSize: Theme.scaled(9); font.weight: Font.DemiBold
                         }
                         MouseArea {
                             id: browserMouse
@@ -922,7 +922,7 @@ ColumnLayout {
                     text: root.openSubject
                     color: Theme.text
                     font.pixelSize: Theme.scaled(13)
-                    font.weight: Font.Bold
+                    font.weight: Font.DemiBold
                     wrapMode: Text.WordWrap
                 }
                 Text {
@@ -1070,7 +1070,7 @@ ColumnLayout {
                         : (MailService.lastError !== "" ? "CONNECTION FAILED" : "INBOX IS EMPTY"))
                     color: Theme.text
                     font.pixelSize: Theme.scaled(12)
-                    font.weight: Font.Bold
+                    font.weight: Font.DemiBold
                     Layout.alignment: Qt.AlignHCenter
                 }
 

@@ -65,7 +65,7 @@ Item {
                 text: "SYSTEM MONITOR"
                 font.family: "JetBrains Mono"
                 font.pixelSize: Theme.scaled(10)
-                font.weight: Font.Bold
+                font.weight: Font.DemiBold
                 font.letterSpacing: 0.8
                 color: Theme.text
                 Layout.alignment: Qt.AlignVCenter
@@ -115,7 +115,7 @@ Item {
                         text: "CPU"
                         font.family: "JetBrains Mono"
                         font.pixelSize: Theme.scaled(10)
-                        font.weight: Font.Bold
+                        font.weight: Font.DemiBold
                         color: Theme.text
                         Layout.alignment: Qt.AlignVCenter
                     }
@@ -134,7 +134,7 @@ Item {
                         text: ResourceService.cpu + "%"
                         font.family: "JetBrains Mono"
                         font.pixelSize: Theme.scaled(11)
-                        font.weight: Font.Bold
+                        font.weight: Font.DemiBold
                         color: root.cpuColor(ResourceService.cpu)
                         Layout.alignment: Qt.AlignVCenter
                     }
@@ -143,7 +143,7 @@ Item {
                         text: Theme.tempIcon + " " + ResourceService.temp + "°C"
                         font.family: Theme.iconFont
                         font.pixelSize: Theme.scaled(10)
-                        font.weight: Font.Bold
+                        font.weight: Font.DemiBold
                         color: root.tempColor(ResourceService.temp)
                         Layout.alignment: Qt.AlignVCenter
                     }
@@ -256,7 +256,7 @@ Item {
                             text: "MEM"
                             font.family: "JetBrains Mono"
                             font.pixelSize: Theme.scaled(10)
-                            font.weight: Font.Bold
+                            font.weight: Font.DemiBold
                             color: Theme.text
                         }
 
@@ -266,7 +266,7 @@ Item {
                             text: ResourceService.mem + "%"
                             font.family: "JetBrains Mono"
                             font.pixelSize: Theme.scaled(10)
-                            font.weight: Font.Bold
+                            font.weight: Font.DemiBold
                             color: root.memColor(ResourceService.mem)
                         }
                     }
@@ -326,7 +326,7 @@ Item {
                             text: "DISK /"
                             font.family: "JetBrains Mono"
                             font.pixelSize: Theme.scaled(10)
-                            font.weight: Font.Bold
+                            font.weight: Font.DemiBold
                             color: Theme.text
                         }
 
@@ -336,7 +336,7 @@ Item {
                             text: ResourceService.fs + "%"
                             font.family: "JetBrains Mono"
                             font.pixelSize: Theme.scaled(10)
-                            font.weight: Font.Bold
+                            font.weight: Font.DemiBold
                             color: root.fsColor(ResourceService.fs)
                         }
                     }
@@ -396,7 +396,7 @@ Item {
                         text: "NET " + (ResourceService.netIface ? ResourceService.netIface : "offline")
                         font.family: "JetBrains Mono"
                         font.pixelSize: Theme.scaled(10)
-                        font.weight: Font.Bold
+                        font.weight: Font.DemiBold
                         color: Theme.text
                     }
 

@@ -29,6 +29,7 @@ Item {
     property string acPath: ""
     property string lastStatus: ""
     property bool lastAcState: false
+    property real lastAcChangeMs: 0
     property int lastThreshold: 100
     property int updatesReceived: 0
     property string timeRemaining: "Calculating..."
@@ -75,6 +76,8 @@ Item {
         return name;
     }
 
+    signal batteryIslandEvent(string kind, string label, int pct)
+
     function sendNotify(title, msg, urgency) {
         if (updatesReceived < 2 || status === "" || status === "unknown")
             return;
@@ -94,10 +97,11 @@ Item {
 
         if (acOnline === lastAcState) return;
 
+        lastAcChangeMs = Date.now();
         if (acOnline) {
-            sendNotify("Power Connected", "Finally, I can breathe again. Thanks for the juice.");
+            batteryIslandEvent("charging", "Power Connected", percentage);
         } else {
-            sendNotify("Power Disconnected", "Running Wild. Hope you're near an outlet.");
+            batteryIslandEvent("unplugged", "On Battery", percentage);
         }
         lastAcState = acOnline;
     }
@@ -114,10 +118,12 @@ Item {
 
         if (s === lastStatus || s === "unknown" || s === "") return;
 
-        if (s === "full") {
-            sendNotify("Battery Full", "Charging complete. Ready to unplug.");
-        } else if (s === "not charging" && acOnline) {
-            sendNotify("Conservative Mode", "Charging limit reached. Staying healthy.");
+        if (Date.now() - lastAcChangeMs > 3000) {
+            if (s === "full") {
+                batteryIslandEvent("full", "Battery Full", percentage);
+            } else if (s === "not charging" && acOnline) {
+                batteryIslandEvent("conservative", "Conservative Mode", percentage);
+            }
         }
 
         lastStatus = s;
@@ -144,18 +150,23 @@ Item {
 
         if (percentage <= 1 && lastThreshold > 1) {
             sendNotify("Goodbye, Cruel World", "1%? This is it.", "critical");
+            batteryIslandEvent("low", "Low Battery", percentage);
             lastThreshold = 1;
         } else if (percentage <= 3 && lastThreshold > 3) {
             sendNotify("Panic Mode", "3% left.", "critical");
+            batteryIslandEvent("low", "Low Battery", percentage);
             lastThreshold = 3;
         } else if (percentage <= 5 && lastThreshold > 5) {
             sendNotify("Critical", "5%. PLUG. ME. IN.", "critical");
+            batteryIslandEvent("low", "Low Battery", percentage);
             lastThreshold = 5;
         } else if (percentage <= 10 && lastThreshold > 10) {
             sendNotify("Low Battery", "10%. Getting dangerously low.", "critical");
+            batteryIslandEvent("low", "Low Battery", percentage);
             lastThreshold = 10;
         } else if (percentage <= 20 && lastThreshold > 20) {
             sendNotify("Battery Warning", "20%. Just a heads up, I'm getting hungry.", "normal");
+            batteryIslandEvent("low", "Low Battery", percentage);
             lastThreshold = 20;
         }
     }

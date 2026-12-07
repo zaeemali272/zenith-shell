@@ -328,7 +328,7 @@ Rectangle {
                                 anchors.centerIn: parent
                                 text: model.name
                                 color: activeTabIndex === index ? Colors.on_primary : Theme.subtext0
-                                font.pixelSize: 11; font.weight: activeTabIndex === index ? Font.Bold : Font.Normal
+                                font.pixelSize: 11; font.weight: activeTabIndex === index ? Font.DemiBold : Font.Normal
                             }
                             MouseArea {
                                 anchors.fill: parent
@@ -408,7 +408,7 @@ Rectangle {
             Text {
                 text: (activeTabIndex >= 0 && activeTabIndex < todoData.length) ? todoData[activeTabIndex].name : "Tasks"
                 color: Theme.text
-                font.weight: Font.Bold
+                font.weight: Font.DemiBold
                 font.pixelSize: Theme.scaled(14)
             }
 
@@ -425,7 +425,7 @@ Rectangle {
                     text: todoRoot.completedCount + "/" + tasksModel.count + " done"
                     color: Theme.accentColor
                     font.pixelSize: Theme.scaled(9.5)
-                    font.weight: Font.Bold
+                    font.weight: Font.DemiBold
                 }
             }
 
@@ -523,7 +523,7 @@ Rectangle {
                         anchors.centerIn: parent
                         text: modelData.label
                         font.pixelSize: Theme.scaled(9.5)
-                        font.weight: Font.Bold
+                        font.weight: Font.DemiBold
                         color: active ? Colors.on_primary : Theme.subtext0
                     }
                     MouseArea {
@@ -671,7 +671,7 @@ Rectangle {
                         text: todoRoot.editingIndex !== -1 ? "Save" : "Add"
                         color: Colors.on_primary
                         font.pixelSize: Theme.scaled(10)
-                        font.weight: Font.Bold
+                        font.weight: Font.DemiBold
                     }
                     MouseArea {
                         anchors.fill: parent
@@ -1003,7 +1003,7 @@ Rectangle {
 
                             Rectangle {
                                 width: 22; height: 22; radius: 6; color: model.completed ? Theme.accentColor : Qt.rgba(255, 255, 255, 0.12); border.width: 0
-                                Text { anchors.centerIn: parent; text: model.completed ? "󰄬" : ""; font.family: Theme.iconFont; color: Colors.on_primary; font.pixelSize: 13; font.bold: true }
+                                Text { anchors.centerIn: parent; text: model.completed ? "󰄬" : ""; font.family: Theme.iconFont; color: Colors.on_primary; font.pixelSize: 13; font.weight: Font.DemiBold }
                                 MouseArea {
                                     anchors.fill: parent
                                     onClicked: {
@@ -1072,7 +1072,7 @@ Rectangle {
                     text: "ALL TASKS COMPLETED"
                     color: Theme.text
                     font.pixelSize: Theme.scaled(12)
-                    font.weight: Font.Bold
+                    font.weight: Font.DemiBold
                     Layout.alignment: Qt.AlignHCenter
                 }
                 Text {

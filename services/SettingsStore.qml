@@ -1,0 +1,172 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import "../Settings"
+
+Item {
+    id: store
+
+    readonly property string settingsDir: PathSettings.configDir + "/zenith-shell"
+    readonly property string settingsPath: settingsDir + "/settings.json"
+    property bool _ready: false
+
+    readonly property var _sections: [
+        {
+            name: "appearance",
+            obj: AppearanceSettings,
+            keys: [
+                "menuOpacity", "tooltipOpacity", "settingsOpacity", "glassBlur",
+                "fontFamily", "fontSize", "iconSize", "iconFont",
+                "menuRadius", "menuPadding", "menuSpacing", "iconTheme",
+                "themedBarIcons", "barIconsColor", "themeCatColor", "catPermanentColor"
+            ]
+        },
+        {
+            name: "bar",
+            obj: BarSettings,
+            keys: [
+                "backgroundStyle", "height", "radius", "marginLeft", "marginRight", "marginTop",
+                "marginBottom", "opacity", "multiMonitor", "entryAnimation", "animationDuration"
+            ]
+        },
+        {
+            name: "battery",
+            obj: BatterySettings,
+            keys: ["high", "midHigh", "mid", "low", "critical", "barMargins"]
+        },
+        {
+            name: "clock",
+            obj: ClockSettings,
+            keys: ["showClock", "showDate", "use24Hour", "dateFormat", "timeFormat12h", "timeFormat24h", "precision"]
+        },
+        {
+            name: "general",
+            obj: GeneralSettings,
+            keys: [
+                "themeAppearance", "screenCorners", "screenCornerRadius",
+                "enableMedia", "enableWeather", "enableTodoList", "enableResources",
+                "enablePowerProfiles", "autoDetectCountry", "customCountryCode",
+                "weatherLocation", "firstDayOfWeek", "showWeekNumbers", "showHolidays",
+                "debounceInterval", "hideTimerInterval"
+            ]
+        },
+        {
+            name: "hyprland",
+            obj: HyprlandSettings,
+            keys: [
+                "gapsIn", "gapsOut", "gapsWorkspaces", "borderSize", "rounding",
+                "activeOpacity", "inactiveOpacity", "dimInactive", "dimStrength",
+                "blurEnabled", "blurSize", "blurPasses", "blurVibrancy", "blurXray",
+                "shadowEnabled", "shadowRange", "barMargins"
+            ]
+        },
+        {
+            name: "idle",
+            obj: IdleSettings,
+            keys: ["lockTimeout", "screenOffTimeout", "lockedScreenOffTimeout", "suspendTimeout", "inhibitWhenAudio", "inhibitWhenCharging", "blurBackground", "profilePicture"]
+        },
+        {
+            name: "media",
+            obj: MediaSettings,
+            keys: ["truncateTrackTitle", "maxTrackTitleLength", "autoManageMediaFocus", "barMargins"]
+        },
+        {
+            name: "notification",
+            obj: NotificationSettings,
+            keys: ["enableNotifications", "fullscreenNotification", "fullscreenOSD"]
+        },
+        {
+            name: "pill",
+            obj: PillSettings,
+            keys: ["height", "radius", "padding", "extraPadding", "spacing", "gap", "borderWidth", "hoverBorderWidth"]
+        },
+        {
+            name: "task",
+            obj: TaskSettings,
+            keys: ["fastPollInterval", "mediumPollInterval", "slowPollInterval", "lazyPollInterval", "idlePollInterval", "adaptivePollingEnabled"]
+        },
+        {
+            name: "widget",
+            obj: WidgetSettings,
+            keys: ["enableMedia", "enableBattery", "enableResources", "enableNetwork", "enablePowerProfiles", "enableWeather"]
+        },
+        {
+            name: "workspace",
+            obj: WorkspaceSettings,
+            keys: ["backgroundStyle", "displayStyle", "height", "activeWidth", "inactiveWidth", "spacing", "barMargins"]
+        }
+    ]
+
+    function applyJson(rawText) {
+        if (!rawText || rawText.trim() === "") {
+            _ready = true;
+            return;
+        }
+        try {
+            const data = JSON.parse(rawText);
+            if (!data || typeof data !== "object") {
+                _ready = true;
+                return;
+            }
+            for (const sec of _sections) {
+                const src = data[sec.name];
+                if (!src || typeof src !== "object") continue;
+                for (const key of sec.keys) {
+                    if (src[key] !== undefined && sec.obj[key] !== undefined) {
+                        sec.obj[key] = src[key];
+                    }
+                }
+            }
+        } catch (e) {}
+        _ready = true;
+    }
+
+    function scheduleSave() {
+        if (_ready) saveTimer.restart();
+    }
+
+    function saveNow() {
+        const out = {};
+        for (const sec of _sections) {
+            const objOut = {};
+            for (const key of sec.keys) {
+                objOut[key] = sec.obj[key];
+            }
+            out[sec.name] = objOut;
+        }
+        const json = JSON.stringify(out, null, 2);
+        saveProc.command = ["sh", "-c", "mkdir -p \"$1\" && printf '%s\\n' \"$2\" > \"$3\"", "sh", settingsDir, json, settingsPath];
+        saveProc.running = false;
+        saveProc.running = true;
+    }
+
+    FileView {
+        id: settingsFile
+        path: store.settingsPath
+        printErrors: false
+        onLoaded: store.applyJson(text())
+        onLoadFailed: store._ready = true
+    }
+
+    Timer {
+        id: saveTimer
+        interval: 250
+        onTriggered: store.saveNow()
+    }
+
+    Process {
+        id: saveProc
+    }
+
+    Component.onCompleted: {
+        for (const sec of _sections) {
+            for (const key of sec.keys) {
+                const sig = sec.obj[key + "Changed"];
+                if (sig && typeof sig.connect === "function") {
+                    sig.connect(store.scheduleSave);
+                }
+            }
+        }
+    }
+}

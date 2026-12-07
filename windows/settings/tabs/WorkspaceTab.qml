@@ -8,25 +8,14 @@ import "../../../" as Shell
 ColumnLayout {
     spacing: 0
     
-    Text { text: "Workspace Bar"; font.pixelSize: 18; font.bold: true; color: "white"; Layout.margins: 20; Layout.topMargin: 20 }
-    
-    SettingRow {
-        label: "Background Style"
-        description: "Visual container styling around workspaces ('pills' for individual chips or 'full' bar)"
-        SelectionBox {
-            model: ["pills", "full"]
-            currentIndex: model.indexOf(WorkspaceSettings.backgroundStyle)
-            onActivated: WorkspaceSettings.backgroundStyle = model[index]
-            Layout.preferredWidth: Shell.Theme.scaled(150)
-        }
-    }
+    Text { text: "Workspace Bar"; font.pixelSize: 18; font.weight: Font.DemiBold; color: Shell.Theme.text; Layout.margins: 20; Layout.topMargin: 20 }
     
     SettingRow {
         label: "Display Style"
-        description: "Choose whether workspace indicators display numerical digits or custom glyph icons"
+        description: "Choose whether workspace indicators display numbers, app icons, or both"
         SelectionBox {
-            model: ["numbers", "icons"]
-            currentIndex: Math.max(0, model.indexOf(WorkspaceSettings.displayStyle))
+            model: ["numbers", "icons", "numbers + icons"]
+            currentIndex: Math.max(0, model.indexOf(WorkspaceSettings.displayStyle === "hybrid" ? "numbers + icons" : WorkspaceSettings.displayStyle))
             onActivated: WorkspaceSettings.displayStyle = model[index]
             Layout.preferredWidth: Shell.Theme.scaled(150)
         }

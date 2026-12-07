@@ -78,7 +78,7 @@ Item {
             Text {
                 text: airplaneMode ? "󰀞" : (!online ? "󰤮" : (root.wiredOnly ? "󰈀" : Theme.netIcon))
                 font.family: Theme.iconFont
-                font.pixelSize: Theme.iconSize
+                font.pixelSize: (!airplaneMode && online && !root.wiredOnly) ? Math.max(10, Theme.iconSize - Theme.scaled(3)) : Theme.iconSize
                 color: airplaneMode ? Theme.powerRed : (!wifiConnected ? Theme.powerRed : (netMouse.containsMouse ? Qt.rgba(Theme.barIconColor.r, Theme.barIconColor.g, Theme.barIconColor.b, 0.65) : Theme.barIconColor))
                 Layout.alignment: Qt.AlignVCenter
                 Behavior on color { ColorAnimation { duration: Theme.animFast } }
@@ -88,7 +88,7 @@ Item {
                 text: airplaneMode ? "OFF" : (!online ? "DISC" : (netMouse.containsMouse ? (root.wiredOnly ? "Wired" : (wifiSSID ? wifiSSID : "Connected")) : formatSpeed(showUpload ? upSpeed : downSpeed)))
                 font.pixelSize: Theme.fontSize
                 font.family: "JetBrains Mono"
-                font.weight: (airplaneMode || !wifiConnected) ? Font.Bold : Font.DemiBold
+                font.weight: (airplaneMode || !wifiConnected) ? Font.DemiBold : Font.DemiBold
                 color: airplaneMode ? Theme.powerRed : (!wifiConnected ? Theme.powerRed : (netMouse.containsMouse ? Theme.subtext0 : Theme.fontColor))
                 Layout.alignment: Qt.AlignVCenter
                 Behavior on color { ColorAnimation { duration: Theme.animFast } }

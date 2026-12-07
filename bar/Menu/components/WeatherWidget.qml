@@ -64,7 +64,7 @@ Rectangle {
                         text: WeatherService.areaName + (WeatherService.countryName ? ", " + WeatherService.countryName : "")
                         color: Theme.text
                         font.pixelSize: Theme.scaled(10)
-                        font.weight: Font.Bold
+                        font.weight: Font.DemiBold
                         elide: Text.ElideRight
                     }
                 }
@@ -137,7 +137,7 @@ Rectangle {
                             text: WeatherService.tempC + "°C"
                             color: Theme.text
                             font.pixelSize: Theme.scaled(28)
-                            font.weight: Font.Black
+                            font.weight: Font.DemiBold
                         }
 
                         Text {
@@ -163,7 +163,7 @@ Rectangle {
                             text: "H: " + WeatherService.todayMaxC + "°"
                             color: Theme.text
                             font.pixelSize: Theme.scaled(10)
-                            font.weight: Font.Bold
+                            font.weight: Font.DemiBold
                         }
                         Text {
                             text: "L: " + WeatherService.todayMinC + "°"
@@ -221,7 +221,7 @@ Rectangle {
                                     text: modelData.label
                                     color: Theme.subtext2
                                     font.pixelSize: Theme.scaled(7.5)
-                                    font.weight: Font.Black
+                                    font.weight: Font.DemiBold
                                     font.letterSpacing: 0.4
                                 }
                             }
@@ -231,7 +231,7 @@ Rectangle {
                                 text: modelData.val
                                 color: Theme.text
                                 font.pixelSize: Theme.scaled(10.5)
-                                font.weight: Font.Bold
+                                font.weight: Font.DemiBold
                                 elide: Text.ElideRight
                             }
                         }
@@ -272,7 +272,7 @@ Rectangle {
                                 text: index === 0 ? "Today" : Qt.formatDate(new Date(modelData.date + "T12:00:00"), "ddd")
                                 color: index === 0 ? Theme.accentColor : Theme.subtext0
                                 font.pixelSize: Theme.scaled(9.5)
-                                font.weight: Font.Bold
+                                font.weight: Font.DemiBold
                             }
 
                             Text {
@@ -288,7 +288,7 @@ Rectangle {
                                 text: modelData.maxtempC + "° / " + modelData.mintempC + "°"
                                 color: Theme.text
                                 font.pixelSize: Theme.scaled(9)
-                                font.weight: Font.Bold
+                                font.weight: Font.DemiBold
                             }
                         }
                     }
@@ -366,7 +366,7 @@ Rectangle {
                 text: "Weather unavailable"
                 color: Theme.text
                 font.pixelSize: Theme.scaled(12)
-                font.weight: Font.Bold
+                font.weight: Font.DemiBold
                 Layout.alignment: Qt.AlignHCenter
             }
             Rectangle {
@@ -381,7 +381,7 @@ Rectangle {
                     text: "Retry"
                     color: Colors.on_primary
                     font.pixelSize: Theme.scaled(10)
-                    font.weight: Font.Bold
+                    font.weight: Font.DemiBold
                 }
                 MouseArea {
                     anchors.fill: parent

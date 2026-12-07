@@ -33,19 +33,23 @@ QtObject {
     readonly property int appMenuCol: isSmallScreen ? (isPortrait ? 3 : 4) : 6
 
     // ===== Glassmorphism & Effects =====
+    readonly property bool isLight: Colors.isLight
     readonly property real menuOpacity: AppearanceSettings.menuOpacity
     readonly property real tooltipOpacity: AppearanceSettings.tooltipOpacity
-    readonly property color glassBackground: Qt.alpha(Colors.surface_container_lowest, Math.max(0.1, Math.min(1.0, AppearanceSettings.menuOpacity)))
-    readonly property color tooltipBackground: Qt.alpha(Colors.surface_container_lowest, Math.max(0.1, Math.min(1.0, AppearanceSettings.tooltipOpacity)))
-    readonly property color glassBorder: Qt.rgba(255, 255, 255, 0.08)
+    readonly property color glassBackground: isLight
+        ? Qt.rgba(1.0, 1.0, 1.0, Math.min(0.72, Math.max(0.42, AppearanceSettings.menuOpacity * 0.65)))
+        : Qt.alpha(Colors.surface_container_lowest, Math.max(0.1, Math.min(1.0, AppearanceSettings.menuOpacity)))
+    readonly property color tooltipBackground: isLight
+        ? Qt.rgba(1.0, 1.0, 1.0, Math.min(0.80, Math.max(0.50, AppearanceSettings.tooltipOpacity * 0.72)))
+        : Qt.alpha(Colors.surface_container_lowest, Math.max(0.1, Math.min(1.0, AppearanceSettings.tooltipOpacity)))
+    readonly property color glassBorder: isLight ? Qt.rgba(0.0, 0.0, 0.0, 0.22) : Qt.rgba(255, 255, 255, 0.08)
     readonly property real glassBlur: AppearanceSettings.glassBlur
 
-    // ===== Production-Grade Consistent Dark Theme Tokens =====
-    // Unified, minimal card background (clean, dark, consistent elevation)
-    readonly property color cardBackground: Qt.rgba(255, 255, 255, 0.035)
-    readonly property color cardBackgroundHover: Qt.rgba(255, 255, 255, 0.07)
-    readonly property color cardBorder: Qt.rgba(255, 255, 255, 0.06)
-    readonly property color itemHover: Qt.rgba(255, 255, 255, 0.06)
+    // ===== Production-Grade Consistent Theme Tokens (Dark + Liquid Glass Light) =====
+    readonly property color cardBackground: isLight ? Qt.rgba(1.0, 1.0, 1.0, 0.42) : Qt.rgba(255, 255, 255, 0.035)
+    readonly property color cardBackgroundHover: isLight ? Qt.rgba(1.0, 1.0, 1.0, 0.65) : Qt.rgba(255, 255, 255, 0.07)
+    readonly property color cardBorder: isLight ? Qt.rgba(0.0, 0.0, 0.0, 0.16) : Qt.rgba(255, 255, 255, 0.06)
+    readonly property color itemHover: isLight ? Qt.rgba(0.0, 0.0, 0.0, 0.06) : Qt.rgba(255, 255, 255, 0.06)
     readonly property color itemResting: "transparent"
 
     // Aliases ensuring unified consistency across all shell menus & subcomponents
@@ -87,10 +91,10 @@ QtObject {
     readonly property color overlay0: Colors.outline
     readonly property color overlay1: Colors.outline
     readonly property color overlay2: Colors.outline
-    readonly property color subtext0: Colors.on_surface_variant
-    readonly property color subtext1: Colors.on_surface_variant
-    readonly property color subtext2: Qt.rgba(Colors.on_surface_variant.r, Colors.on_surface_variant.g, Colors.on_surface_variant.b, 0.65)
-    readonly property color text: Colors.on_background
+    readonly property color subtext0: isLight ? Qt.rgba(0.0, 0.0, 0.0, 0.72) : Qt.lighter(Colors.on_surface_variant, 1.08)
+    readonly property color subtext1: isLight ? Qt.rgba(0.0, 0.0, 0.0, 0.72) : Qt.lighter(Colors.on_surface_variant, 1.08)
+    readonly property color subtext2: isLight ? Qt.rgba(0.0, 0.0, 0.0, 0.58) : Qt.rgba(Colors.on_surface_variant.r, Colors.on_surface_variant.g, Colors.on_surface_variant.b, 0.82)
+    readonly property color text: isLight ? "#000000" : Qt.lighter(Colors.on_background, 1.12)
     readonly property color lavender: Colors.secondary
     readonly property color blue: Colors.primary
     readonly property color green: Colors.tertiary
@@ -99,7 +103,7 @@ QtObject {
     readonly property color mauve: Colors.primary
     readonly property color peach: Colors.primary
     readonly property color accentColor: Colors.primary
-    readonly property color barIconColor: AppearanceSettings.themedBarIcons ? accentColor : AppearanceSettings.barIconsColor
+    readonly property color barIconColor: AppearanceSettings.themedBarIcons ? accentColor : (isLight ? "#000000" : AppearanceSettings.barIconsColor)
     readonly property color catColor: AppearanceSettings.themeCatColor ? accentColor : AppearanceSettings.catPermanentColor
     readonly property color accentGlow: {
         try {
@@ -108,19 +112,28 @@ QtObject {
             return "#4dffb3b3";
         }
     }
-    readonly property color shadowColor: Qt.rgba(0, 0, 0, 0.5)
+    readonly property color shadowColor: isLight ? Qt.rgba(0, 0, 0, 0.14) : Qt.rgba(0, 0, 0, 0.5)
 
     // ===== Bar =====
+    readonly property string barBackgroundStyle: BarSettings.backgroundStyle || "default"
+    readonly property bool barIsFilled: barBackgroundStyle === "filled"
+    readonly property bool barIsSticky: barBackgroundStyle === "sticky"
     readonly property int barHeight: scaled(BarSettings.height)
-    readonly property int barRadius: scaled(BarSettings.radius)
-    readonly property int barMarginLeft: scaled(BarSettings.marginLeft)
-    readonly property int barMarginRight: scaled(BarSettings.marginRight)
-    readonly property int barMarginTop: scaled(BarSettings.marginTop)
-    readonly property int barMarginBottom: scaled(BarSettings.marginBottom)
-    readonly property color barColor: "#00000000"
+    readonly property int barRadius: barIsSticky ? 0 : scaled(BarSettings.radius)
+    readonly property int barMarginLeft: barIsSticky ? 0 : scaled(BarSettings.marginLeft)
+    readonly property int barMarginRight: barIsSticky ? 0 : scaled(BarSettings.marginRight)
+    readonly property int barMarginTop: barIsSticky ? 0 : scaled(BarSettings.marginTop)
+    readonly property int barMarginBottom: barIsSticky ? 0 : scaled(BarSettings.marginBottom)
+    readonly property color barColor: barIsFilled
+        ? (isLight
+            ? Qt.rgba(1.0, 1.0, 1.0, Math.min(0.65, Math.max(0.35, BarSettings.opacity * 0.58)))
+            : Qt.rgba(Colors.background.r, Colors.background.g, Colors.background.b, Math.max(0.05, Math.min(1.0, BarSettings.opacity))))
+        : "#00000000"
     readonly property color backgroundColor: Colors.surface_container
     readonly property color borderColor: Colors.surface_variant
     readonly property real barOpacity: BarSettings.opacity
+    readonly property color barPillBorderColor: (barIsFilled || barIsSticky) ? "transparent" : glassBorder
+    readonly property int barPillBorderWidth: (barIsFilled || barIsSticky) ? 0 : 1
 
     // ===== Workspaces =====
     readonly property string workspaceBackgroundStyle: WorkspaceSettings.backgroundStyle
@@ -138,7 +151,11 @@ QtObject {
     readonly property int pillRadius: scaled(BarSettings.radius ? BarSettings.radius : PillSettings.radius)
     readonly property int pillPadding: scaled(PillSettings.padding)
     readonly property int extraPillPadding: scaled(PillSettings.extraPadding)
-    readonly property color pillColor: Qt.rgba(Colors.background.r, Colors.background.g, Colors.background.b, Math.max(0.05, Math.min(1.0, BarSettings.opacity)))
+    readonly property color pillColor: barIsFilled
+        ? "transparent"
+        : (isLight
+            ? Qt.rgba(1.0, 1.0, 1.0, Math.min(0.65, Math.max(0.35, BarSettings.opacity * 0.58)))
+            : Qt.rgba(Colors.background.r, Colors.background.g, Colors.background.b, Math.max(0.05, Math.min(1.0, BarSettings.opacity))))
     readonly property int pillSpacing: scaled(PillSettings.spacing)
     readonly property int pillGap: scaled(PillSettings.gap)
     readonly property color pillBorderColor: Colors.outline
@@ -149,9 +166,9 @@ QtObject {
     // ===== Typography =====
     readonly property int fontSize: scaled(AppearanceSettings.fontSize)
     readonly property int iconSize: scaled(AppearanceSettings.iconSize)
-    readonly property string fontFamily: AppearanceSettings.fontFamily ? AppearanceSettings.fontFamily : "Quicksand"
+    readonly property string fontFamily: AppearanceSettings.fontFamily ? AppearanceSettings.fontFamily : "Nunito"
     readonly property string iconFont: AppearanceSettings.iconFont ? AppearanceSettings.iconFont : "JetBrainsMono Nerd Font"
-    readonly property color fontColor: Colors.on_background
+    readonly property color fontColor: text
     
     // ===== Menu / Popup Styling =====
     readonly property color menuBackground: Colors.background
@@ -210,7 +227,7 @@ QtObject {
     readonly property string volMid: "󰖀"
     readonly property string volHigh: "󰕾"
     readonly property string btIcon: "󰂯"
-    readonly property string netIcon: "󰤨"
+    readonly property string netIcon: ""
     readonly property string netUpIcon: ""
     readonly property string netDownIcon: ""
     readonly property string cpuIcon: ""

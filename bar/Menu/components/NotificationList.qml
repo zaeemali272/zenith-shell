@@ -113,7 +113,7 @@ ColumnLayout {
                 text: "Resume"
                 color: Theme.accentColor
                 font.pixelSize: Theme.scaled(10)
-                font.weight: Font.Bold
+                font.weight: Font.DemiBold
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
@@ -215,7 +215,7 @@ ColumnLayout {
                             anchors.centerIn: parent
                             text: modelData
                             font.pixelSize: Theme.scaled(9.5)
-                            font.weight: active ? Font.Bold : Font.Medium
+                            font.weight: active ? Font.DemiBold : Font.Medium
                             color: active ? Colors.on_primary : Theme.subtext0
                         }
 
@@ -255,7 +255,7 @@ ColumnLayout {
                 text: "Notifications paused"
                 color: Theme.text
                 font.pixelSize: Theme.scaled(13)
-                font.weight: Font.Bold
+                font.weight: Font.DemiBold
             }
             Text {
                 Layout.alignment: Qt.AlignHCenter
@@ -323,7 +323,7 @@ ColumnLayout {
                         text: NotificationService.notifications.count === 0 ? "All caught up" : "No matching notifications"
                         color: Theme.text
                         font.pixelSize: Theme.scaled(13)
-                        font.weight: Font.Bold
+                        font.weight: Font.DemiBold
                     }
                     Text {
                         Layout.alignment: Qt.AlignHCenter

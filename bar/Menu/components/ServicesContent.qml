@@ -62,8 +62,8 @@ Item {
                         id: searchInput
                         Layout.fillWidth: true
                         font.pixelSize: Theme.scaled(12)
-                        font.bold: true
-                        color: "#ffffff"
+                        font.weight: Font.DemiBold
+                        color: Theme.text
                         clip: true
                         verticalAlignment: TextInput.AlignVCenter
                         onTextChanged: root.searchQuery = text
@@ -89,7 +89,7 @@ Item {
                             text: "󰅖"
                             font.family: Theme.iconFont
                             font.pixelSize: Theme.scaled(11)
-                            color: "#ffffff"
+                            color: Theme.text
                         }
 
                         MouseArea {
@@ -124,7 +124,7 @@ Item {
                             text: SystemServicesService.runningCount + " Active"
                             color: "#a6e3a1"
                             font.pixelSize: Theme.scaled(11)
-                            font.bold: true
+                            font.weight: Font.DemiBold
                         }
                     }
 
@@ -135,9 +135,9 @@ Item {
                         Text { text: "󰍛"; font.family: Theme.iconFont; font.pixelSize: Theme.scaled(12); color: Theme.accentColor }
                         Text {
                             text: SystemServicesService.totalMemoryFormatted
-                            color: "#ffffff"
+                            color: Theme.text
                             font.pixelSize: Theme.scaled(11)
-                            font.bold: true
+                            font.weight: Font.DemiBold
                         }
                     }
                 }
@@ -182,7 +182,7 @@ Item {
                 ToolTip {
                     visible: refreshMouse.containsMouse
                     delay: 350
-                    contentItem: Text { text: "Refresh Daemons & Sub-services"; color: "#ffffff"; font.pixelSize: Theme.scaled(10.5) }
+                    contentItem: Text { text: "Refresh Daemons & Sub-services"; color: Theme.text; font.pixelSize: Theme.scaled(10.5) }
                     background: Rectangle { color: Qt.rgba(20/255, 20/255, 30/255, 0.95); radius: 6; border.color: Theme.glassBorder; border.width: 1 }
                 }
             }
@@ -220,7 +220,7 @@ Item {
                             anchors.centerIn: parent
                             text: modelData
                             font.pixelSize: Theme.scaled(10.5)
-                            font.bold: true
+                            font.weight: Font.DemiBold
                             color: root.activeCategoryFilter === modelData ? Colors.on_primary : (chipMouse.containsMouse ? Theme.text : Theme.subtext0)
                         }
 
@@ -255,7 +255,7 @@ Item {
                 Text { text: "󰋽"; font.family: Theme.iconFont; color: Theme.accentColor; font.pixelSize: Theme.scaled(12) }
                 Text {
                     text: SystemServicesService.lastActionMessage
-                    color: "#ffffff"
+                    color: Theme.text
                     font.pixelSize: Theme.scaled(10)
                     elide: Text.ElideRight
                     Layout.fillWidth: true
@@ -376,9 +376,9 @@ Item {
 
                                     Text {
                                         text: modelData.name
-                                        color: "#ffffff"
+                                        color: Theme.text
                                         font.pixelSize: Theme.scaled(13)
-                                        font.bold: true
+                                        font.weight: Font.DemiBold
                                     }
 
                                     // Scope Badge (System / User)
@@ -395,7 +395,7 @@ Item {
                                             anchors.centerIn: parent
                                             text: modelData.scope.toUpperCase()
                                             font.pixelSize: Theme.scaled(8)
-                                            font.bold: true
+                                            font.weight: Font.DemiBold
                                             color: modelData.scope === "system" ? "#89b4fa" : "#cba6f7"
                                         }
                                     }
@@ -445,7 +445,7 @@ Item {
                                             text: "+" + (modelData.unitCount - 1) + " sub-daemons"
                                             color: "#cba6f7"
                                             font.pixelSize: Theme.scaled(8.5)
-                                            font.bold: true
+                                            font.weight: Font.DemiBold
                                         }
 
                                         ToolTip {
@@ -454,7 +454,7 @@ Item {
                                             delay: 350
                                             contentItem: Text {
                                                 text: "Sub-units: " + (modelData.subUnitsSummary || "None") + "\n(Controls affect all sub-services together)"
-                                                color: "#ffffff"
+                                                color: Theme.text
                                                 font.pixelSize: Theme.scaled(9.5)
                                             }
                                             background: Rectangle { color: Qt.rgba(20/255, 20/255, 30/255, 0.95); radius: 6; border.color: Theme.glassBorder; border.width: 1 }
@@ -478,7 +478,7 @@ Item {
                                         text: "RAM: " + modelData.memoryFormatted
                                         color: "#89dceb"
                                         font.pixelSize: Theme.scaled(9.5)
-                                        font.bold: true
+                                        font.weight: Font.DemiBold
                                         visible: modelData.isRunning && modelData.memoryFormatted !== "0 B"
                                     }
                                 }
@@ -512,7 +512,7 @@ Item {
                                         Text {
                                             text: modelData.isRunning ? "RUNNING" : (modelData.activeState === "failed" ? "FAILED" : "STOPPED")
                                             font.pixelSize: Theme.scaled(9)
-                                            font.bold: true
+                                            font.weight: Font.DemiBold
                                             color: modelData.isRunning ? "#a6e3a1" : (modelData.activeState === "failed" ? "#f38ba8" : "#a6adc8")
                                         }
                                     }
@@ -545,7 +545,7 @@ Item {
                                         Text {
                                             text: modelData.isEnabled ? "BOOT: ON" : "BOOT: OFF"
                                             font.pixelSize: Theme.scaled(9.5)
-                                            font.bold: true
+                                            font.weight: Font.DemiBold
                                             color: modelData.isEnabled ? "#ffffff" : Theme.subtext0
                                         }
                                     }
@@ -565,7 +565,7 @@ Item {
                                         delay: 350
                                         contentItem: Text {
                                             text: (modelData.isEnabled ? "Startup enabled." : "Startup disabled.") + "\n(Applies to primary & all sub-services)"
-                                            color: "#ffffff"
+                                            color: Theme.text
                                             font.pixelSize: Theme.scaled(10)
                                         }
                                         background: Rectangle { color: Qt.rgba(20/255, 20/255, 30/255, 0.95); radius: 6; border.color: Theme.glassBorder; border.width: 1 }
@@ -605,7 +605,7 @@ Item {
                                         Text {
                                             text: serviceCard.isBusy ? "WAIT..." : (modelData.isRunning ? "STOP" : "START")
                                             font.pixelSize: Theme.scaled(9.5)
-                                            font.bold: true
+                                            font.weight: Font.DemiBold
                                             color: modelData.isRunning ? "#f38ba8" : "#a6e3a1"
                                         }
                                     }
@@ -630,7 +630,7 @@ Item {
                                         delay: 350
                                         contentItem: Text {
                                             text: (modelData.isRunning ? "Stop " : "Start ") + modelData.name + " and all sub-services"
-                                            color: "#ffffff"
+                                            color: Theme.text
                                             font.pixelSize: Theme.scaled(10)
                                         }
                                         background: Rectangle { color: Qt.rgba(20/255, 20/255, 30/255, 0.95); radius: 6; border.color: Theme.glassBorder; border.width: 1 }
@@ -654,7 +654,7 @@ Item {
                                         text: "󰑐"
                                         font.family: Theme.iconFont
                                         font.pixelSize: Theme.scaled(18)
-                                        color: "#ffffff"
+                                        color: Theme.text
                                     }
 
                                     MouseArea {
@@ -668,7 +668,7 @@ Item {
                                     ToolTip {
                                         visible: restartMouse.containsMouse
                                         delay: 350
-                                        contentItem: Text { text: "Restart " + modelData.name + " & sub-services"; color: "#ffffff"; font.pixelSize: Theme.scaled(10) }
+                                        contentItem: Text { text: "Restart " + modelData.name + " & sub-services"; color: Theme.text; font.pixelSize: Theme.scaled(10) }
                                         background: Rectangle { color: Qt.rgba(20/255, 20/255, 30/255, 0.95); radius: 6; border.color: Theme.glassBorder; border.width: 1 }
                                     }
                                 }
@@ -714,7 +714,7 @@ Item {
                                     ToolTip {
                                         visible: chevronMouse.containsMouse
                                         delay: 350
-                                        contentItem: Text { text: isExpanded ? "Hide Logs" : "View Filtered Journal Logs"; color: "#ffffff"; font.pixelSize: Theme.scaled(10) }
+                                        contentItem: Text { text: isExpanded ? "Hide Logs" : "View Filtered Journal Logs"; color: Theme.text; font.pixelSize: Theme.scaled(10) }
                                         background: Rectangle { color: Qt.rgba(20/255, 20/255, 30/255, 0.95); radius: 6; border.color: Theme.glassBorder; border.width: 1 }
                                     }
                                 }
@@ -752,9 +752,9 @@ Item {
 
                                     Text {
                                         text: "FILTERED JOURNAL: " + modelData.name.toUpperCase() + " (" + modelData.id + ")"
-                                        color: "#ffffff"
+                                        color: Theme.text
                                         font.pixelSize: Theme.scaled(10)
-                                        font.bold: true
+                                        font.weight: Font.DemiBold
                                         font.family: "monospace"
                                     }
 
@@ -775,7 +775,7 @@ Item {
                                                     anchors.centerIn: parent
                                                     text: modelData
                                                     font.pixelSize: Theme.scaled(8.5)
-                                                    font.bold: true
+                                                    font.weight: Font.DemiBold
                                                     color: root.logFilterLevel === modelData ? Colors.on_primary : "#ffffff"
                                                 }
                                                 MouseArea {
@@ -793,7 +793,7 @@ Item {
                                     Rectangle {
                                         width: Theme.scaled(24); height: Theme.scaled(24); radius: 999
                                         color: copyLogMouse.containsMouse ? Qt.rgba(255, 255, 255, 0.15) : "transparent"
-                                        Text { anchors.centerIn: parent; text: "󰆏"; font.family: Theme.iconFont; color: "#ffffff"; font.pixelSize: Theme.scaled(13) }
+                                        Text { anchors.centerIn: parent; text: "󰆏"; font.family: Theme.iconFont; color: Theme.text; font.pixelSize: Theme.scaled(13) }
                                         MouseArea {
                                             id: copyLogMouse
                                             anchors.fill: parent
@@ -807,7 +807,7 @@ Item {
                                         ToolTip {
                                             visible: copyLogMouse.containsMouse
                                             delay: 350
-                                            contentItem: Text { text: "Copy Raw Logs to Clipboard"; color: "#ffffff"; font.pixelSize: Theme.scaled(10) }
+                                            contentItem: Text { text: "Copy Raw Logs to Clipboard"; color: Theme.text; font.pixelSize: Theme.scaled(10) }
                                             background: Rectangle { color: Qt.rgba(20/255, 20/255, 30/255, 0.95); radius: 6; border.color: Theme.glassBorder; border.width: 1 }
                                         }
                                     }
@@ -916,7 +916,7 @@ Item {
                                                         anchors.centerIn: parent
                                                         text: modelData.level.toUpperCase().substring(0, 4)
                                                         font.pixelSize: Theme.scaled(8)
-                                                        font.bold: true
+                                                        font.weight: Font.DemiBold
                                                         font.family: "monospace"
                                                         color: modelData.level === "error" ? "#f38ba8" : (modelData.level === "warning" ? "#f9e2af" : (modelData.level === "system" ? "#89b4fa" : "#a6adc8"))
                                                     }

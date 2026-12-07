@@ -22,7 +22,7 @@ ColumnLayout {
         Text {
             text: "System & Power"
             font.pixelSize: Shell.Theme.scaled(20)
-            font.weight: Font.Bold
+            font.weight: Font.DemiBold
             color: Shell.Theme.text
         }
 
@@ -54,7 +54,7 @@ ColumnLayout {
                             anchors.centerIn: parent
                             text: modelData
                             font.pixelSize: Shell.Theme.scaled(10)
-                            font.weight: Font.Bold
+                            font.weight: Font.DemiBold
                             color: active ? Shell.Colors.on_primary : Shell.Theme.subtext0
                         }
                         MouseArea {

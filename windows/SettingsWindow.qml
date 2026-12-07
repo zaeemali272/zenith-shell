@@ -63,7 +63,7 @@ Window {
                     Text {
                         text: "ZENITH"
                         font.pixelSize: 28
-                        font.weight: Font.Black
+                        font.weight: Font.DemiBold
                         color: Shell.Theme.text
                         Layout.alignment: Qt.AlignHCenter
                         Layout.bottomMargin: 20
@@ -104,7 +104,7 @@ Window {
                                 Text {
                                     text: modelData.name
                                     font.pixelSize: 15
-                                    font.weight: view.currentIndex === index ? Font.Bold : Font.Normal
+                                    font.weight: view.currentIndex === index ? Font.DemiBold : Font.Normal
                                     color: view.currentIndex === index ? Shell.Colors.on_primary : (tabMouse.containsMouse ? Shell.Theme.text : Shell.Theme.subtext1)
                                 }
                             }
@@ -141,7 +141,7 @@ Window {
                             Text {
                                 text: "Close"
                                 color: closeBtn.hovered ? Shell.Theme.powerRed : Shell.Theme.subtext1
-                                font.bold: true
+                                font.weight: Font.DemiBold
                                 Layout.alignment: Qt.AlignVCenter
                             }
                         }

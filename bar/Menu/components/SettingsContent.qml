@@ -57,7 +57,7 @@ ColumnLayout {
                         anchors.verticalCenter: parent.verticalCenter
                         text: modelData.name
                         font.pixelSize: Theme.scaled(11)
-                        font.weight: Font.Bold
+                        font.weight: Font.DemiBold
                         color: root.activeTab === index ? Colors.on_primary : (tabMouse.containsMouse ? Theme.text : Theme.subtext0)
                     }
                 }

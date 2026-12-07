@@ -14,14 +14,28 @@ PanelWindow {
     id: bar
 
 
+    readonly property int activeTiledCount: {
+        let ws = Hyprland.focusedWorkspace;
+        if (!ws || !Hyprland.toplevels || !Hyprland.toplevels.values) return 0;
+        let count = 0;
+        let tls = Hyprland.toplevels.values;
+        for (let i = 0; i < tls.length; i++) {
+            let t = tls[i];
+            if (t && t.workspace && t.workspace.id === ws.id && !t.floating) count++;
+        }
+        return count;
+    }
+    readonly property int adaptiveSideInset: Theme.barIsSticky ? 0 : (activeTiledCount > 1 ? Math.max(Theme.scaled(4), Math.round(Theme.barMarginLeft * 0.5)) : Theme.barMarginLeft)
+    readonly property int adaptiveRightInset: Theme.barIsSticky ? 0 : (activeTiledCount > 1 ? Math.max(Theme.scaled(4), Math.round(Theme.barMarginRight * 0.5)) : Theme.barMarginRight)
+
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.exclusionMode: ExclusionMode.Auto
     WlrLayershell.margins {
         top: Theme.barMarginTop
         bottom: Theme.barMarginBottom
-        left: Theme.barMarginLeft
-        right: Theme.barMarginRight
+        left: bar.adaptiveSideInset
+        right: bar.adaptiveRightInset
     }
 
     anchors {
@@ -53,15 +67,15 @@ PanelWindow {
                 target: barVisual
                 property: "y"
                 to: 0
-                duration: Theme.animFast
-                easing.type: Easing.OutCubic
+                duration: BarSettings.animationDuration
+                easing.type: Easing.OutQuint
             }
 
             NumberAnimation {
                 target: barVisual
                 property: "opacity"
                 to: BarSettings.opacity
-                duration: Theme.animFast
+                duration: BarSettings.animationDuration
                 easing.type: Easing.OutCubic
             }
         }
@@ -97,7 +111,7 @@ PanelWindow {
         Left {
             id: leftSide
             anchors.left: parent.left
-            anchors.leftMargin: Theme.barMarginLeft
+            anchors.leftMargin: Theme.barIsFilled ? Theme.scaled(8) : 0
             anchors.verticalCenter: parent.verticalCenter
             height: Theme.pillHeight
             opacity: BarSettings.entryAnimation ? 0 : 1
@@ -138,7 +152,7 @@ PanelWindow {
         RowLayout {
             id: rightLayout
             anchors.right: parent.right
-            anchors.rightMargin: Theme.barMarginRight
+            anchors.rightMargin: Theme.barIsFilled ? Theme.scaled(8) : 0
             anchors.verticalCenter: parent.verticalCenter
             height: Theme.pillHeight
             spacing: Theme.pillSpacing

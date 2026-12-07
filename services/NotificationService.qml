@@ -1,6 +1,7 @@
 import ".."
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Services.Notifications
 import "../windows" as Win
@@ -24,6 +25,7 @@ Item {
     }
 
     signal notificationReceived(var notifData)
+    signal callNotificationReceived(var notifData)
     signal notificationDismissed(real id)
     signal osdReceived(string type, real value)
 
@@ -73,15 +75,26 @@ Item {
     function performAction(data) {
         if (!data) return;
         let script = PathSettings.scriptsDir + "/notification_action.py";
+        let safeHints = ({});
+        try {
+            if (data.hints && typeof data.hints === "object") {
+                for (let k in data.hints) {
+                    let v = data.hints[k];
+                    if (typeof v === "string" || typeof v === "number" || typeof v === "boolean") {
+                        safeHints[k] = v;
+                    }
+                }
+            }
+        } catch(e) {}
         let payload = JSON.stringify({
-            "appName": data.appName || "",
-            "desktopEntry": data.desktopEntry || "",
-            "summary": data.summary || "",
-            "body": data.body || "",
-            "image": data.image || "",
-            "icon": data.rawIcon || data.appIcon || "",
-            "pid": data.pid || (data.hints ? (data.hints["sender-pid"] || data.hints["pid"]) : 0) || 0,
-            "hints": data.hints || ({})
+            "appName": String(data.appName || ""),
+            "desktopEntry": String(data.desktopEntry || ""),
+            "summary": String(data.summary || ""),
+            "body": String(data.body || ""),
+            "image": String(data.image || ""),
+            "icon": String(data.rawIcon || data.appIcon || ""),
+            "pid": Number(data.pid || safeHints["sender-pid"] || safeHints["pid"] || 0) || 0,
+            "hints": safeHints
         });
         actionExec.command = ["python3", script, payload];
         actionExec.running = false;
@@ -89,6 +102,99 @@ Item {
         if (Variables.controlCenterOpen) {
             CenterState.close();
         }
+    }
+
+    function resolveDisplayAppName(notif) {
+        if (!notif) return "System";
+        const app = notif.appName || "System";
+        const appLow = app.toLowerCase();
+        const isBrowser = /(zen|firefox|brave|chromium|chrome|vesper|vivaldi|edge|opera|librewolf|floorp|waterfox)/.test(appLow);
+        if (!isBrowser) return app;
+
+        const hints = notif.hints || ({});
+        let hintDump = "";
+        try { hintDump = JSON.stringify(hints); } catch (e) {}
+        const hintOrigin = String(hints["x-kde-origin-name"] || hints["origin"] || hints["url"] || hints["desktop-entry"] || "").trim();
+        const combined = (hintOrigin + " " + hintDump + " " + (notif.appIcon || "") + " " + (notif.summary || "") + " " + (notif.body || "")).toLowerCase();
+
+        const knownSites = [
+            { re: /whatsapp/, name: "WhatsApp" },
+            { re: /discord/, name: "Discord" },
+            { re: /telegram/, name: "Telegram" },
+            { re: /messenger/, name: "Messenger" },
+            { re: /meet\.google|google\s*meet/, name: "Google Meet" },
+            { re: /mail\.google|gmail/, name: "Gmail" },
+            { re: /zoom/, name: "Zoom" },
+            { re: /teams/, name: "Teams" },
+            { re: /slack/, name: "Slack" },
+            { re: /youtube/, name: "YouTube" },
+            { re: /github/, name: "GitHub" },
+            { re: /reddit/, name: "Reddit" },
+            { re: /instagram/, name: "Instagram" },
+            { re: /twitter|x\.com/, name: "X" }
+        ];
+        for (let i = 0; i < knownSites.length; i++) {
+            if (knownSites[i].re.test(combined)) return knownSites[i].name;
+        }
+
+        if (hintOrigin !== "") {
+            let cleanHost = hintOrigin.replace(/^https?:\/\//i, "").replace(/^www\./i, "").split("/")[0].split(":")[0];
+            if (cleanHost !== "" && !/(zen|firefox|brave|chromium|chrome|vesper)/.test(cleanHost.toLowerCase())) {
+                return cleanHost;
+            }
+        }
+
+        // Extract domain if present in notification text (e.g. "web.whatsapp.com", "github.com")
+        const urlMatch = ((notif.summary || "") + " " + (notif.body || "")).match(/\b([a-z0-9-]+\.)+(com|org|net|io|dev|app|me|tv|co)\b/i);
+        if (urlMatch && urlMatch[0]) {
+            return urlMatch[0].replace(/^(www|web|app|m)\./i, "");
+        }
+
+        return app;
+    }
+
+    function isCallNotif(notif, actionsList) {
+        if (!notif) return false;
+        const app = (notif.appName || "").toLowerCase();
+        const text = ((notif.summary || "") + " " + (notif.body || "")).toLowerCase();
+        if (/\b(missed|ended|declined|cancelled|canceled|busy|no\s+answer|finished)\b/.test(text)) return false;
+        if (/(incoming\s*(voice|video)?\s*call|is\s+calling|voice\s*call|video\s*call|started\s+a\s+call|ringing)/.test(text)) return true;
+        const isChatApp = /(discord|vesktop|equibop|telegram|whatsapp|signal|slack|element|teams|zoom|skype|viber|messenger)/.test(app);
+        if (isChatApp && /\bcall\b/.test(text)) return true;
+        if (actionsList) {
+            for (let i = 0; i < actionsList.length; i++) {
+                const s = ((actionsList[i].identifier || "") + " " + (actionsList[i].text || "")).toLowerCase();
+                if (/\b(accept|answer|join|pick\s*up|decline|reject|hang\s*up|end\s*call)\b/.test(s)) return true;
+            }
+        }
+        return false;
+    }
+
+    function _snapshotNotifData(notifData, n) {
+        let src = notifData || n;
+        if (!src) return null;
+        let safeHints = ({});
+        try {
+            if (src.hints && typeof src.hints === "object") {
+                for (let k in src.hints) {
+                    let v = src.hints[k];
+                    if (typeof v === "string" || typeof v === "number" || typeof v === "boolean") {
+                        safeHints[k] = v;
+                    }
+                }
+            }
+        } catch(e) {}
+        return {
+            "appName": String(src.appName || ""),
+            "desktopEntry": String(src.desktopEntry || ""),
+            "summary": String(src.summary || ""),
+            "body": String(src.body || ""),
+            "image": String(src.image || ""),
+            "rawIcon": String(src.rawIcon || src.appIcon || ""),
+            "appIcon": String(src.appIcon || ""),
+            "pid": Number(src.pid || safeHints["sender-pid"] || safeHints["pid"] || 0) || 0,
+            "hints": safeHints
+        };
     }
 
     function invokeAction(notifId, actionId, fallbackData) {
@@ -107,34 +213,31 @@ Item {
             n = notifData.originalNotif;
         }
 
+        // Snapshot before n.dismiss() / removeNotification() invalidates ListModel rows
+        let safeData = _snapshotNotifData(notifData, n);
+
+        let actLower = (actionId || "").toLowerCase();
+        let notifText = safeData ? ((safeData.appName || "") + " " + (safeData.summary || "") + " " + (safeData.body || "")).toLowerCase() : "";
+        let isMediaNotif = /(screenshot|recorder|recording|saved)/.test(notifText);
+        if (actLower === "default" || actLower === "open" || actLower === "view" || actLower === "play" || actLower === "watch" || actLower.includes("show") || actLower.includes("folder") || actLower.includes("file") || /\b(accept|answer|join|pick\s*up)\b/.test(actLower) || isMediaNotif) {
+            if (safeData) performAction(safeData);
+        }
+
+        let invokedAction = false;
         if (n && n.actions) {
             for (let i = 0; i < n.actions.length; i++) {
                 let act = n.actions[i];
                 if (act && act.identifier === actionId) {
-                    try { act.invoke(); } catch(e) {}
+                    try { act.invoke(); invokedAction = true; } catch(e) {}
                     break;
                 }
             }
         }
-        if (n && typeof n.invokeAction === "function") {
-            try { n.invokeAction(actionId); } catch(e) {}
+        if (!invokedAction && n && typeof n.invokeAction === "function") {
+            try { n.invokeAction(actionId); invokedAction = true; } catch(e) {}
         }
 
-        let actLower = (actionId || "").toLowerCase();
-        if (actLower === "default" || actLower === "open" || actLower === "view" || actLower.includes("show") || actLower.includes("folder") || (notifData && (notifData.appName === "Screenshot" || notifData.appName === "Recorder"))) {
-            if (notifData) performAction(notifData);
-            else if (n) performAction({
-                "appName": n.appName || "",
-                "desktopEntry": n.desktopEntry || "",
-                "summary": n.summary || "",
-                "body": n.body || "",
-                "image": n.image || "",
-                "icon": n.appIcon || "",
-                "hints": n.hints || ({})
-            });
-        }
-
-        if (n) {
+        if (!invokedAction && n) {
             try { n.dismiss(); } catch(e) {}
         }
         removeNotification(notifId);
@@ -156,6 +259,13 @@ Item {
             n = notifData.originalNotif;
         }
 
+        // Snapshot before n.dismiss() / removeNotification() invalidates ListModel rows
+        let safeData = _snapshotNotifData(notifData, n);
+
+        if (safeData) {
+            performAction(safeData);
+        }
+
         if (n) {
             let invoked = false;
             if (n.actions) {
@@ -172,20 +282,6 @@ Item {
                 try { n.invokeAction("default"); } catch(e) {}
             }
             try { n.dismiss(); } catch(e) {}
-        }
-
-        if (notifData) {
-            performAction(notifData);
-        } else if (n) {
-            performAction({
-                "appName": n.appName || "",
-                "desktopEntry": n.desktopEntry || "",
-                "summary": n.summary || "",
-                "body": n.body || "",
-                "image": n.image || "",
-                "icon": n.appIcon || "",
-                "hints": n.hints || ({})
-            });
         }
 
         removeNotification(notifId);
@@ -235,7 +331,12 @@ Item {
         }
         function onMicMutedChanged() {
             if (root._initialized && !Variables.quickSettingsOpen && !Variables.controlCenterOpen) {
-                root.osdReceived("mic", VolumeService.micMuted ? 0 : 1);
+                root.osdReceived("mic", VolumeService.micMuted ? 0 : (VolumeService.micVolume / 100));
+            }
+        }
+        function onMicVolumeChanged() {
+            if (root._initialized && !Variables.quickSettingsOpen && !Variables.controlCenterOpen) {
+                root.osdReceived("mic", VolumeService.micMuted ? 0 : (VolumeService.micVolume / 100));
             }
         }
     }
@@ -338,6 +439,17 @@ Item {
             let now = new Date();
             let timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
+            let isCall = root.isCallNotif(notif, actionsList);
+            try { notif.tracked = true; } catch(e) {}
+            try {
+                if (notif.closed && typeof notif.closed.connect === "function") {
+                    notif.closed.connect(function() {
+                        delete root.liveNotifs[notifId];
+                        root.notificationDismissed(notifId);
+                    });
+                }
+            } catch(e) {}
+
             let notifData = {
                 "id": notifId,
                 "summary": notif.summary || "",
@@ -347,6 +459,7 @@ Item {
                 "rawIcon": rawIcon,
                 "image": rawImg,
                 "appName": notif.appName || "System",
+                "displayAppName": root.resolveDisplayAppName(notif),
                 "desktopEntry": notif.desktopEntry || "",
                 "urgency": notif.urgency !== undefined ? notif.urgency : 1,
                 "timeStr": timeStr,
@@ -360,11 +473,15 @@ Item {
 
             root.liveNotifs[notifId] = notif;
 
-            if (!isBattery && !isCaffeine) {
+            if (!isBattery && !isCaffeine && !isCall) {
                 historyModel.insert(0, notifData);
             }
             if (!PowerToolsService.dnd) {
-                root.notificationReceived(notifData);
+                if (isCall) {
+                    root.callNotificationReceived(notifData);
+                } else {
+                    root.notificationReceived(notifData);
+                }
             }
         }
     }

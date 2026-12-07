@@ -37,7 +37,7 @@ ColumnLayout {
             text: "QUICK SETTINGS"
             color: Theme.text
             font.pixelSize: Theme.scaled(12)
-            font.weight: Font.Black
+            font.weight: Font.DemiBold
             font.letterSpacing: 2
             Layout.alignment: Qt.AlignVCenter
         }
@@ -95,7 +95,7 @@ ColumnLayout {
                         return pct;
                     }
                     font.pixelSize: Theme.scaled(11)
-                    font.weight: Font.Bold
+                    font.weight: Font.DemiBold
                     color: Theme.text
                     Layout.alignment: Qt.AlignVCenter
                 }
@@ -235,7 +235,7 @@ ColumnLayout {
                             Text {
                                 text: "Network"
                                 font.pixelSize: Theme.scaled(12)
-                                font.weight: Font.Bold
+                                font.weight: Font.DemiBold
                                 color: Theme.text
                                 elide: Text.ElideRight
                                 Layout.fillWidth: true
@@ -337,7 +337,7 @@ ColumnLayout {
                             Text {
                                 text: "Bluetooth"
                                 font.pixelSize: Theme.scaled(12)
-                                font.weight: Font.Bold
+                                font.weight: Font.DemiBold
                                 color: Theme.text
                                 elide: Text.ElideRight
                                 Layout.fillWidth: true
@@ -430,7 +430,7 @@ ColumnLayout {
                         text: "Power Mode"
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.fontSize
-                        font.weight: Font.Bold
+                        font.weight: Font.DemiBold
                         color: Theme.text
                         elide: Text.ElideRight
                         Layout.fillWidth: true
@@ -505,7 +505,7 @@ ColumnLayout {
                     Text {
                         text: "Night Light"
                         font.pixelSize: Theme.scaled(12)
-                        font.weight: Font.Bold
+                        font.weight: Font.DemiBold
                         color: Theme.text
                         elide: Text.ElideRight
                         Layout.fillWidth: true
@@ -578,7 +578,7 @@ ColumnLayout {
                     Text {
                         text: "Caffeine"
                         font.pixelSize: Theme.scaled(12)
-                        font.weight: Font.Bold
+                        font.weight: Font.DemiBold
                         color: Theme.text
                         elide: Text.ElideRight
                         Layout.fillWidth: true
@@ -645,7 +645,7 @@ ColumnLayout {
                     Text {
                         text: "Do Not Disturb"
                         font.pixelSize: Theme.scaled(12)
-                        font.weight: Font.Bold
+                        font.weight: Font.DemiBold
                         color: Theme.text
                         elide: Text.ElideRight
                         Layout.fillWidth: true
@@ -708,7 +708,7 @@ ColumnLayout {
                     Text {
                         text: "Project"
                         font.pixelSize: Theme.scaled(12)
-                        font.weight: Font.Bold
+                        font.weight: Font.DemiBold
                         color: Theme.text
                         elide: Text.ElideRight
                         Layout.fillWidth: true
@@ -783,7 +783,7 @@ ColumnLayout {
                     Text {
                         text: "Color Scheme"
                         font.pixelSize: Theme.scaled(12)
-                        font.weight: Font.Bold
+                        font.weight: Font.DemiBold
                         color: Theme.text
                         elide: Text.ElideRight
                         Layout.fillWidth: true
@@ -959,7 +959,7 @@ ColumnLayout {
                     text: VolumeService.muted ? "Muted" : (VolumeService.outputVolume + "%")
                     font.pixelSize: Theme.scaled(11)
                     font.family: "JetBrains Mono"
-                    font.weight: Font.Bold
+                    font.weight: Font.DemiBold
                     color: Theme.text
                     Layout.preferredWidth: Theme.scaled(44)
                     horizontalAlignment: Text.AlignRight
@@ -1096,7 +1096,7 @@ ColumnLayout {
                     text: BrightnessService.percentage + "%"
                     font.pixelSize: Theme.scaled(11)
                     font.family: "JetBrains Mono"
-                    font.weight: Font.Bold
+                    font.weight: Font.DemiBold
                     color: Theme.text
                     Layout.preferredWidth: Theme.scaled(44)
                     horizontalAlignment: Text.AlignRight
@@ -1220,7 +1220,7 @@ ColumnLayout {
                     text: PowerToolsService.nightLightTemp + "K"
                     font.pixelSize: Theme.scaled(11)
                     font.family: "JetBrains Mono"
-                    font.weight: Font.Bold
+                    font.weight: Font.DemiBold
                     color: Theme.powerYellow
                     Layout.preferredWidth: Theme.scaled(48)
                     horizontalAlignment: Text.AlignRight
@@ -1273,7 +1273,7 @@ ColumnLayout {
                     Text {
                         text: modelData.label
                         font.pixelSize: Theme.scaled(11)
-                        font.weight: Font.Bold
+                        font.weight: Font.DemiBold
                         color: Theme.text
                     }
                 }

@@ -105,6 +105,12 @@ WALLPAPER=""
 SOURCE_COLOR=""
 PREFER="less-saturation"
 SCHEME_TYPE="scheme-tonal-spot"
+APPEARANCE_MODE=""
+SETTINGS_JSON="${XDG_CONFIG_HOME:-$HOME/.config}/zenith-shell/settings.json"
+if [[ -f "$SETTINGS_JSON" ]]; then
+    APPEARANCE_MODE=$(python3 -c "import json; print(json.load(open('$SETTINGS_JSON')).get('general', {}).get('themeAppearance', ''))" 2>/dev/null || true)
+fi
+[[ -z "$APPEARANCE_MODE" ]] && APPEARANCE_MODE="night"
 if [[ -f "$THEME_CONFIG" ]]; then
     SAVED_TYPE=$(python3 -c "import json; print(json.load(open('$THEME_CONFIG')).get('scheme_type', ''))" 2>/dev/null || true)
     [[ -n "$SAVED_TYPE" && "$SAVED_TYPE" != "scheme-vibrant" ]] && SCHEME_TYPE="$SAVED_TYPE"
@@ -139,6 +145,10 @@ while [[ $# -gt 0 ]]; do
             ;;
         --color)
             SOURCE_COLOR="${2:-}"
+            shift 2
+            ;;
+        --mode|-m)
+            APPEARANCE_MODE="${2:-night}"
             shift 2
             ;;
         *)
@@ -378,7 +388,39 @@ EOF
 
     log_step "Generating palette from $(basename "$WALLPAPER")"
 
-    matugen_args=(image "$WALLPAPER" --config "$CONFIG" --mode dark --prefer "$PREFER")
+    EFFECTIVE_MODE="dark"
+    case "${APPEARANCE_MODE:-night}" in
+        day|light)
+            EFFECTIVE_MODE="light"
+            ;;
+        night|dark)
+            EFFECTIVE_MODE="dark"
+            ;;
+        auto)
+            HOUR_NOW=$(date +%H)
+            if (( 10#$HOUR_NOW >= 6 && 10#$HOUR_NOW < 19 )); then
+                EFFECTIVE_MODE="light"
+            else
+                EFFECTIVE_MODE="dark"
+            fi
+            ;;
+        wall)
+            EFFECTIVE_MODE=$(python3 - "$WALLPAPER" <<'WALL_LUMA' 2>/dev/null || echo "dark"
+import sys
+try:
+    from PIL import Image
+    im = Image.open(sys.argv[1]).convert("RGB").resize((96, 96))
+    pixels = list(im.getdata())
+    avg = sum(0.299 * r + 0.587 * g + 0.114 * b for r, g, b in pixels) / max(1, len(pixels))
+    print("light" if avg > 142 else "dark")
+except Exception:
+    print("dark")
+WALL_LUMA
+)
+            ;;
+    esac
+
+    matugen_args=(image "$WALLPAPER" --config "$CONFIG" --mode "$EFFECTIVE_MODE" --prefer "$PREFER")
     [[ -n "$SCHEME_TYPE" ]] && matugen_args+=(-t "$SCHEME_TYPE")
     [[ -n "$SOURCE_COLOR" ]] && matugen_args+=(--color "$SOURCE_COLOR")
 
@@ -394,6 +436,7 @@ if ! python3 -c 'import json,sys; json.load(open(sys.argv[1]))' "$PALETTE_STAGE"
     exit 1
 fi
 
+if [[ "${EFFECTIVE_MODE:-dark}" == "dark" ]]; then
 python3 - "$PALETTE_STAGE" <<'CLAMP_JSON' 2>/dev/null || true
 import json, sys, colorsys
 
@@ -442,6 +485,7 @@ try:
 except Exception:
     pass
 CLAMP_JSON
+fi
 
 if [[ -f "$HYPR_STAGE" ]]; then
     python3 - "$HYPR_STAGE" "$PALETTE_STAGE" <<'CLAMP_HYPR' 2>/dev/null || true
@@ -725,8 +769,8 @@ if is_preset:
     surf_mid = surf_elevated
     sel_color = clamp_color(pal.get('primary_container', pal.get('primary', '#503a24')), max_s=0.35, max_v=0.55)
     hover_color = blend_colors(sel_color, '#ffffff', 0.15)
-    bg_dark_backdrop = blend_colors(bg_dark, '#ffffff', 0.02)
-    surf_elevated_backdrop = blend_colors(surf_elevated, '#ffffff', 0.02)
+    bg_dark_backdrop = bg_dark
+    surf_elevated_backdrop = surf_elevated
 else:
     if pal.get('surface_container_lowest') in ('#120e07', '#130d07', '#140c0b'):
         bg_dark = '#130d07'
@@ -735,9 +779,8 @@ else:
         surf_high = '#221910'
         sel_color = '#503a24'
         hover_color = '#694e33'
-        # Unhovered / inactive window colors - subtly darker/subdued, NOT bright/washed-out
-        bg_dark_backdrop = '#16110a'
-        surf_elevated_backdrop = '#1c150e'
+        bg_dark_backdrop = bg_dark
+        surf_elevated_backdrop = surf_elevated
     else:
         bg_dark = pal.get('surface_container_lowest', '#130d07')
         surf_elevated = pal.get('surface_container_low', pal.get('surface', '#19120c'))
@@ -746,8 +789,8 @@ else:
         surf_mid = surf_elevated
         sel_color = clamp_color(pal.get('primary_container', '#503a24'), max_s=0.35, max_v=0.55)
         hover_color = blend_colors(sel_color, '#ffffff', 0.15)
-        bg_dark_backdrop = blend_colors(bg_dark, '#ffffff', 0.02)
-        surf_elevated_backdrop = blend_colors(surf_elevated, '#ffffff', 0.02)
+        bg_dark_backdrop = bg_dark
+        surf_elevated_backdrop = surf_elevated
 
 bg_dark_rgb = hex_to_rgb(bg_dark)
 surf_elevated_rgb = hex_to_rgb(surf_elevated)
@@ -793,7 +836,10 @@ gtk3_css = f"""/* ==============================================================
 @define-color headerbar_border transparent;
 @define-color headerbar_backdrop {bg_dark_backdrop};
 
-/* Universal border & separator removal */
+/* Universal border & separator removal + disable accidental CSD topbar window dragging */
+* {{
+    -GtkWidget-window-dragging: false;
+}}
 *,
 *:backdrop {{
     border-color: transparent;
@@ -874,6 +920,22 @@ messagedialog.csd,
     box-shadow: none;
 }}
 
+/* Popup / Context Menu outer windows must stay transparent so rounded menu corners have no square edge behind them */
+window.popup,
+window.background.popup,
+window.csd.popup,
+window.background.csd.popup,
+.popup.csd,
+window.popup > decoration,
+window.background.popup > decoration,
+window.csd.popup > decoration {{
+    background-color: transparent;
+    background-image: none;
+    border: none;
+    border-radius: 14px;
+    box-shadow: none;
+}}
+
 dialog > box,
 dialog.background > box,
 dialog.background.csd > box,
@@ -905,9 +967,9 @@ textview text {{
 
 /* Titlebars & Headerbars - Flat Bottom Junction */
 headerbar,
-.titlebar,
-toolbar {{
+.titlebar {{
     background-color: {bg_dark};
+    background-image: none;
     color: {fg};
     border-radius: 16px 16px 0 0;
     border-top-left-radius: 16px;
@@ -920,9 +982,23 @@ toolbar {{
     padding: 4px 8px;
 }}
 
+toolbar,
+.thunar toolbar,
+.thunar headerbar {{
+    background-color: {bg_dark};
+    background-image: none;
+    color: {fg};
+    border-radius: 0;
+    border-style: none;
+    border-width: 0;
+    box-shadow: none;
+}}
+
 headerbar:backdrop,
+.titlebar:backdrop,
 toolbar:backdrop {{
     background-color: {bg_dark};
+    background-image: none;
     color: {outl};
 }}
 
@@ -1616,7 +1692,7 @@ menu,
     color: {fg};
     border-radius: 14px;
     border: none;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    box-shadow: none;
     padding: 6px;
 }}
 
@@ -2877,20 +2953,32 @@ killall -USR1 kitty 2>/dev/null && log "kitty reloaded"
 rm -f "$HOME/.config/gtk-3.0/thunar.css" "$HOME/.config/gtk-4.0/thunar.css" 2>/dev/null || true
 
 if command -v dconf >/dev/null 2>&1; then
-    dconf write /org/gnome/desktop/interface/gtk-theme "'Orchis-Dark'" 2>/dev/null || true
-    dconf write /org/gnome/desktop/interface/icon-theme "'Reversal-dark'" 2>/dev/null || true
-    dconf write /org/gnome/desktop/interface/color-scheme "'prefer-dark'" 2>/dev/null || true
+    if [[ "${EFFECTIVE_MODE:-dark}" == "light" ]]; then
+        dconf write /org/gnome/desktop/interface/gtk-theme "'Orchis-Light'" 2>/dev/null || true
+        dconf write /org/gnome/desktop/interface/icon-theme "'Reversal-dark'" 2>/dev/null || true
+        dconf write /org/gnome/desktop/interface/color-scheme "'prefer-light'" 2>/dev/null || true
+    else
+        dconf write /org/gnome/desktop/interface/gtk-theme "'Orchis-Dark'" 2>/dev/null || true
+        dconf write /org/gnome/desktop/interface/icon-theme "'Reversal-dark'" 2>/dev/null || true
+        dconf write /org/gnome/desktop/interface/color-scheme "'prefer-dark'" 2>/dev/null || true
+    fi
 fi
 
 if command -v gsettings >/dev/null 2>&1; then
     for s in /run/current-system/sw/share/gsettings-schemas/* "$HOME/.nix-profile/share/gsettings-schemas"/* /nix/store/*gsettings-desktop-schemas*/share/gsettings-schemas/*; do
         [[ -d "$s" ]] && export XDG_DATA_DIRS="$s:${XDG_DATA_DIRS:-}"
     done
-    gsettings set org.gnome.desktop.interface icon-theme 'Reversal-dark' 2>/dev/null || true
-    gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' 2>/dev/null || true
-    # Trigger GTK stylesheets reload without flipping color-scheme (preserves web browser stability)
-    gsettings set org.gnome.desktop.interface gtk-theme 'Adwaita-dark' 2>/dev/null || true
-    gsettings set org.gnome.desktop.interface gtk-theme 'Orchis-Dark' 2>/dev/null || true
+    if [[ "${EFFECTIVE_MODE:-dark}" == "light" ]]; then
+        gsettings set org.gnome.desktop.interface icon-theme 'Reversal-dark' 2>/dev/null || true
+        gsettings set org.gnome.desktop.interface color-scheme 'prefer-light' 2>/dev/null || true
+        gsettings set org.gnome.desktop.interface gtk-theme 'Orchis-Light' 2>/dev/null || true
+    else
+        gsettings set org.gnome.desktop.interface icon-theme 'Reversal-dark' 2>/dev/null || true
+        gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' 2>/dev/null || true
+        # Trigger GTK stylesheets reload without flipping color-scheme (preserves web browser stability)
+        gsettings set org.gnome.desktop.interface gtk-theme 'Adwaita-dark' 2>/dev/null || true
+        gsettings set org.gnome.desktop.interface gtk-theme 'Orchis-Dark' 2>/dev/null || true
+    fi
 fi
 
 # Notify Zenith Shell for instant live recoloring

@@ -20,6 +20,112 @@ RowLayout {
     property real lockedCalendarWidth: 0
     property var lockedCalendarRect: Qt.rect(0, 0, 0, 0)
 
+    // Dynamic Island live-activity states (OSD & Notification/Call pill)
+    property string islandOsdType: ""
+    property real islandOsdValue: 0
+    readonly property bool islandOsdActive: (islandOsdTimer.running || islandOsdMouse.containsMouse || islandOsdMouse.pressed) && !DynamicIslandService.active
+
+    property var islandNotif: null
+    property bool islandNotifIsCall: false
+    property var islandAcceptAction: null
+    property var islandDeclineAction: null
+    readonly property bool islandNotifActive: islandNotif !== null && !DynamicIslandService.active && !islandOsdActive
+
+    function _callSourceName(notif) {
+        if (!notif) return "";
+        return notif.displayAppName || NotificationService.resolveDisplayAppName(notif) || notif.appName || "";
+    }
+
+    property string islandBatteryKind: ""
+    property string islandBatteryLabel: ""
+    property int islandBatteryPct: 0
+    readonly property bool islandBatteryActive: islandBatteryTimer.running && !DynamicIslandService.active && !islandOsdActive
+    readonly property color iosGreen: "#34c759"
+    readonly property color iosRed: "#ff3b30"
+    readonly property color iosAmber: "#ff9f0a"
+    readonly property color islandBatteryColor: {
+        if (islandBatteryKind === "charging" || islandBatteryKind === "full" || islandBatteryKind === "conservative") return iosGreen;
+        if (islandBatteryKind === "low") return iosRed;
+        return iosAmber;
+    }
+
+    function _findCallActions(notif) {
+        let acc = null, dec = null;
+        if (!notif || !notif.actions) return { acc: null, dec: null };
+        let len = notif.actions.count !== undefined ? notif.actions.count : (notif.actions.length || 0);
+        for (let i = 0; i < len; i++) {
+            let a = typeof notif.actions.get === "function" ? notif.actions.get(i) : notif.actions[i];
+            if (!a) continue;
+            let s = ((a.identifier || "") + " " + (a.text || "")).toLowerCase();
+            if (!acc && /\b(accept|answer|join|pick\s*up)\b/.test(s)) acc = a;
+            if (!dec && /\b(decline|reject|hang\s*up|ignore|end\s*call)\b/.test(s)) dec = a;
+        }
+        return { acc: acc, dec: dec };
+    }
+
+    function _isCallNotif(notif, actionsPair) {
+        if (!notif) return false;
+        if (actionsPair.acc || actionsPair.dec) return true;
+        let app = (notif.appName || "").toLowerCase();
+        let text = ((notif.summary || "") + " " + (notif.body || "")).toLowerCase();
+        if (/(incoming\s*(voice|video)?\s*call|is\s+calling|voice\s*call|video\s*call|started\s+a\s+call|ringing)/.test(text)) return true;
+        let isChatApp = /(discord|vesktop|equibop|telegram|whatsapp|signal|slack|element|teams|zoom|skype|viber|messenger)/.test(app);
+        return isChatApp && /\bcall\b/.test(text) && !/\bmissed\b/.test(text);
+    }
+
+    Timer {
+        id: islandOsdTimer
+        interval: 2000
+    }
+
+    Timer {
+        id: islandBatteryTimer
+        interval: 3200
+    }
+
+    Connections {
+        target: BatteryService
+        function onBatteryIslandEvent(kind, label, pct) {
+            root.islandBatteryKind = kind;
+            root.islandBatteryLabel = label;
+            root.islandBatteryPct = pct;
+            islandBatteryTimer.restart();
+        }
+    }
+
+    Connections {
+        target: NotificationService
+        function onOsdReceived(type, value) {
+            mediaShowTimer.stop();
+            calendarShowTimer.stop();
+            root.mediaPopupOpen = false;
+            root.calendarPopupOpen = false;
+            root.islandOsdType = type;
+            root.islandOsdValue = value;
+            islandOsdTimer.restart();
+        }
+        function onCallNotificationReceived(notifData) {
+            if (!notifData) return;
+            mediaShowTimer.stop();
+            calendarShowTimer.stop();
+            root.mediaPopupOpen = false;
+            root.calendarPopupOpen = false;
+            let pair = root._findCallActions(notifData);
+            root.islandNotif = notifData;
+            root.islandNotifIsCall = true;
+            root.islandAcceptAction = pair.acc;
+            root.islandDeclineAction = pair.dec;
+        }
+        function onNotificationDismissed(id) {
+            if (root.islandNotif && root.islandNotif.id === id) {
+                root.islandNotif = null;
+                root.islandNotifIsCall = false;
+                root.islandAcceptAction = null;
+                root.islandDeclineAction = null;
+            }
+        }
+    }
+
     height: Theme.pillHeight
     implicitHeight: Theme.pillHeight
     Layout.preferredHeight: Theme.pillHeight
@@ -70,7 +176,7 @@ RowLayout {
                     let s = ProductivityService.remaining % 60;
                     return m + ":" + s.toString().padStart(2, '0');
                 }
-                font.weight: Font.Bold
+                font.weight: Font.DemiBold
                 font.family: "JetBrains Mono"
                 font.pixelSize: Theme.fontSize
                 color: (ProductivityService.running || ProductivityService.isBeeping) ? Colors.on_primary : Theme.text
@@ -96,33 +202,49 @@ RowLayout {
     // --- MASTERWORK JOINED CENTER PILL / DYNAMIC ISLAND ---
     Rectangle {
         id: centerPill
-        radius: height / 2
-        color: DynamicIslandService.active
-            ? Theme.surfaceContainerHigh
-            : Theme.pillColor
-        border.color: DynamicIslandService.active ? Theme.accentColor : Theme.glassBorder
+        radius: Theme.barIsSticky ? 0 : height / 2
+        topLeftRadius: Theme.barIsSticky ? 0 : height / 2
+        topRightRadius: Theme.barIsSticky ? 0 : height / 2
+        bottomLeftRadius: Theme.barIsSticky ? Theme.scaled(14) : height / 2
+        bottomRightRadius: Theme.barIsSticky ? Theme.scaled(14) : height / 2
+        color: Theme.pillColor
+        border.width: Theme.barPillBorderWidth
+        border.color: {
+            if (Theme.barIsFilled && !DynamicIslandService.active && !root.islandBatteryActive && !(root.islandNotifActive && root.islandNotifIsCall)) return "transparent";
+            if (DynamicIslandService.active) return Theme.accentColor;
+            if (root.islandBatteryActive) return Qt.rgba(root.islandBatteryColor.r, root.islandBatteryColor.g, root.islandBatteryColor.b, 0.55);
+            if (root.islandNotifActive && root.islandNotifIsCall) return Qt.rgba(root.iosGreen.r, root.iosGreen.g, root.iosGreen.b, 0.55);
+            return Theme.barPillBorderColor;
+        }
         height: Theme.pillHeight
         implicitHeight: Theme.pillHeight
         Layout.preferredHeight: Theme.pillHeight
         Layout.alignment: Qt.AlignVCenter
         width: DynamicIslandService.active
             ? Theme.scaled(480)
-            : (centerContent.implicitWidth + Theme.pillPadding + Theme.extraPillPadding)
+            : (root.islandOsdActive
+                ? Theme.scaled(260)
+                : (root.islandBatteryActive
+                    ? Theme.scaled(250)
+                    : (root.islandNotifActive
+                        ? (root.islandNotifIsCall ? Theme.scaled(410) : Theme.scaled(340))
+                        : (centerContent.implicitWidth + Theme.pillPadding + Theme.extraPillPadding))))
         implicitWidth: width
 
-        scale: DynamicIslandService.active ? 1.0 : ((mprisMouse.pressed || clockMouse.pressed) ? 0.96 : 1.0)
+        transformOrigin: Theme.barIsSticky ? Item.Top : Item.Center
+        scale: (DynamicIslandService.active || root.islandOsdActive || root.islandBatteryActive || root.islandNotifActive) ? 1.0 : ((mprisMouse.pressed || clockMouse.pressed) ? 0.96 : 1.0)
 
-        Behavior on width { NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic } }
-        Behavior on scale { NumberAnimation { duration: Theme.animInstant; easing.type: Easing.OutCubic } }
-        Behavior on color { ColorAnimation { duration: Theme.animInstant } }
-        Behavior on border.color { ColorAnimation { duration: Theme.animInstant } }
+        Behavior on width { NumberAnimation { duration: 340; easing.type: Easing.OutBack; easing.overshoot: 0.65 } }
+        Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 1.1 } }
+        Behavior on color { ColorAnimation { duration: 180 } }
+        Behavior on border.color { ColorAnimation { duration: 180 } }
 
         // --- DEFAULT CENTER CONTENT (Clock/Media/Weather) ---
         RowLayout {
             id: centerContent
             anchors.centerIn: parent
             spacing: Theme.pillGap
-            opacity: DynamicIslandService.active ? 0.0 : 1.0
+            opacity: (DynamicIslandService.active || root.islandOsdActive || root.islandBatteryActive || root.islandNotifActive) ? 0.0 : 1.0
             visible: opacity > 0.01
             Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
 
@@ -216,7 +338,7 @@ RowLayout {
                         color: mprisMouse.containsMouse ? Theme.subtext1 : Theme.text
                         font.pixelSize: Theme.fontSize
                         font.family: Theme.fontFamily
-                        font.weight: Font.Bold
+                        font.weight: Font.DemiBold
                         Layout.alignment: Qt.AlignVCenter
                         Behavior on color { ColorAnimation { duration: Theme.animFast } }
                     }
@@ -616,6 +738,280 @@ RowLayout {
             }
         }
 
+        // --- DYNAMIC ISLAND OSD CONTENT ---
+        RowLayout {
+            id: dynamicIslandOsdContent
+            anchors.fill: parent
+            anchors.leftMargin: Theme.scaled(12)
+            anchors.rightMargin: Theme.scaled(12)
+            spacing: Theme.scaled(8)
+            opacity: root.islandOsdActive ? 1.0 : 0.0
+            visible: opacity > 0.01
+            Behavior on opacity { NumberAnimation { duration: 120; easing.type: Easing.OutQuad } }
+
+            Text {
+                font.family: Theme.iconFont
+                font.pixelSize: Theme.scaled(15)
+                color: (root.islandOsdValue <= 0) ? root.iosRed : "#ffffff"
+                Layout.alignment: Qt.AlignVCenter
+                text: {
+                    if (root.islandOsdType === "brightness") {
+                        if (root.islandOsdValue <= 0.33) return "󰃞";
+                        if (root.islandOsdValue <= 0.66) return "󰃟";
+                        return "󰃠";
+                    }
+                    if (root.islandOsdType === "volume") {
+                        if (root.islandOsdValue <= 0) return "󰝟";
+                        if (root.islandOsdValue <= 0.33) return "󰕿";
+                        if (root.islandOsdValue <= 0.66) return "󰖀";
+                        return "󰕾";
+                    }
+                    if (root.islandOsdType === "mic") {
+                        return root.islandOsdValue <= 0 ? "󰍭" : "󰍬";
+                    }
+                    return "󰋽";
+                }
+            }
+
+            Rectangle {
+                id: islandOsdTrack
+                Layout.fillWidth: true
+                Layout.alignment: Qt.AlignVCenter
+                height: Theme.scaled(18)
+                color: "transparent"
+
+                function setFromX(mouseX) {
+                    let clamped = Math.max(0, Math.min(1.0, mouseX / Math.max(1, width)));
+                    let val = clamped;
+                    if (root.islandOsdType === "volume") {
+                        val = clamped <= 0.75 ? (clamped / 0.75) * 1.0 : 1.0 + ((clamped - 0.75) / 0.25) * 0.5;
+                    }
+                    root.islandOsdValue = val;
+                    NotificationService.updateOSDValue(root.islandOsdType, val);
+                    islandOsdTimer.restart();
+                }
+
+                readonly property real visualPos: {
+                    if (root.islandOsdType === "volume") {
+                        if (root.islandOsdValue <= 1.0) return (root.islandOsdValue / 1.0) * 0.75;
+                        return 0.75 + Math.min(0.25, ((root.islandOsdValue - 1.0) / 0.5) * 0.25);
+                    }
+                    return Math.max(0, Math.min(1.0, root.islandOsdValue));
+                }
+
+                Rectangle {
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    height: Theme.scaled(5)
+                    radius: height / 2
+                    color: Qt.rgba(255, 255, 255, 0.16)
+                    clip: true
+
+                    Rectangle {
+                        anchors.left: parent.left
+                        anchors.top: parent.top
+                        anchors.bottom: parent.bottom
+                        width: Math.max(0, Math.min(parent.width, islandOsdTrack.visualPos * parent.width))
+                        radius: parent.radius
+                        color: (root.islandOsdValue <= 0) ? root.iosRed : "#ffffff"
+                        Behavior on width { enabled: !islandOsdMouse.pressed; NumberAnimation { duration: 60; easing.type: Easing.OutQuad } }
+                    }
+                }
+
+                MouseArea {
+                    id: islandOsdMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onEntered: islandOsdTimer.stop()
+                    onExited: islandOsdTimer.restart()
+                    onPressed: (mouse) => islandOsdTrack.setFromX(mouse.x)
+                    onPositionChanged: (mouse) => { if (pressed) islandOsdTrack.setFromX(mouse.x); }
+                    onWheel: (wheel) => {
+                        let step = wheel.angleDelta.y > 0 ? 0.03 : -0.03;
+                        let next = Math.max(0, Math.min(root.islandOsdType === "volume" ? 1.5 : 1.0, root.islandOsdValue + step));
+                        root.islandOsdValue = next;
+                        NotificationService.updateOSDValue(root.islandOsdType, next);
+                        islandOsdTimer.restart();
+                    }
+                }
+            }
+
+            Text {
+                text: (root.islandOsdType === "mic" && root.islandOsdValue <= 0) ? "MUTE" : (Math.round(root.islandOsdValue * 100) + "%")
+                color: (root.islandOsdValue <= 0) ? root.iosRed : "#ffffff"
+                font.family: "JetBrains Mono"
+                font.weight: Font.DemiBold
+                font.pixelSize: Theme.scaled(11)
+                Layout.alignment: Qt.AlignVCenter
+                Layout.preferredWidth: Theme.scaled(36)
+                horizontalAlignment: Text.AlignRight
+            }
+        }
+
+        // --- DYNAMIC ISLAND BATTERY CONTENT (macOS / iOS style) ---
+        RowLayout {
+            id: dynamicIslandBatteryContent
+            anchors.fill: parent
+            anchors.leftMargin: Theme.scaled(12)
+            anchors.rightMargin: Theme.scaled(12)
+            spacing: Theme.scaled(8)
+            opacity: root.islandBatteryActive ? 1.0 : 0.0
+            visible: opacity > 0.01
+            Behavior on opacity { NumberAnimation { duration: 140; easing.type: Easing.OutQuad } }
+
+            Text {
+                font.family: Theme.iconFont
+                font.pixelSize: Theme.scaled(15)
+                color: root.islandBatteryColor
+                Layout.alignment: Qt.AlignVCenter
+                text: {
+                    if (root.islandBatteryKind === "charging") return "󰂄";
+                    if (root.islandBatteryKind === "full" || root.islandBatteryKind === "conservative") return "󰁹";
+                    if (root.islandBatteryKind === "low") return "󰂃";
+                    return "󰁿";
+                }
+            }
+
+            Text {
+                Layout.fillWidth: true
+                Layout.alignment: Qt.AlignVCenter
+                elide: Text.ElideRight
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.scaled(12)
+                font.weight: Font.DemiBold
+                color: "#ffffff"
+                text: root.islandBatteryLabel
+            }
+
+            Text {
+                Layout.alignment: Qt.AlignVCenter
+                font.family: "JetBrains Mono"
+                font.pixelSize: Theme.scaled(11)
+                font.weight: Font.DemiBold
+                color: root.islandBatteryColor
+                text: root.islandBatteryPct + "%"
+            }
+        }
+
+        // --- DYNAMIC ISLAND NOTIFICATION / CALL CONTENT ---
+        RowLayout {
+            id: dynamicIslandNotifContent
+            anchors.fill: parent
+            anchors.leftMargin: Theme.scaled(12)
+            anchors.rightMargin: Theme.scaled(10)
+            spacing: Theme.scaled(8)
+            opacity: (root.islandNotifActive && !root.islandBatteryActive) ? 1.0 : 0.0
+            visible: opacity > 0.01
+            Behavior on opacity { NumberAnimation { duration: 140; easing.type: Easing.OutQuad } }
+
+            Text {
+                font.family: Theme.iconFont
+                font.pixelSize: Theme.scaled(14)
+                color: root.islandNotifIsCall ? root.iosGreen : "#ffffff"
+                Layout.alignment: Qt.AlignVCenter
+                text: root.islandNotifIsCall ? "󰏲" : "󰂚"
+            }
+
+            Text {
+                Layout.fillWidth: true
+                Layout.alignment: Qt.AlignVCenter
+                elide: Text.ElideRight
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.scaled(12)
+                font.weight: Font.DemiBold
+                color: "#ffffff"
+                text: {
+                    if (!root.islandNotif) return "";
+                    let src = root._callSourceName(root.islandNotif);
+                    let sum = root.islandNotif.summary || "";
+                    return (src && sum && sum.toLowerCase() !== src.toLowerCase()) ? (src + " • " + sum) : (sum || src);
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        if (root.islandNotif) {
+                            NotificationService.invokeDefault(root.islandNotif.id, root.islandNotif);
+                        }
+                        root.islandNotif = null;
+                    }
+                }
+            }
+
+            // Inline Call Accept / Decline buttons inside Dynamic Island (iOS green/red pills)
+            Rectangle {
+                visible: root.islandNotifIsCall
+                height: Theme.scaled(22)
+                implicitWidth: Theme.scaled(28)
+                radius: height / 2
+                color: islandAcceptMouse.containsMouse ? Qt.rgba(0.20, 0.78, 0.35, 0.95) : root.iosGreen
+                Layout.alignment: Qt.AlignVCenter
+
+                Text {
+                    anchors.centerIn: parent
+                    text: "󰏲"
+                    font.family: Theme.iconFont
+                    font.pixelSize: Theme.scaled(12)
+                    color: "#ffffff"
+                }
+
+                MouseArea {
+                    id: islandAcceptMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        if (root.islandNotif) {
+                            let acceptedNotif = root.islandNotif;
+                            if (root.islandAcceptAction) {
+                                NotificationService.invokeAction(acceptedNotif.id, root.islandAcceptAction.identifier, acceptedNotif);
+                            } else {
+                                NotificationService.invokeDefault(acceptedNotif.id, acceptedNotif);
+                            }
+                        }
+                        root.islandNotif = null;
+                    }
+                }
+            }
+
+            Rectangle {
+                visible: root.islandNotifIsCall
+                height: Theme.scaled(22)
+                implicitWidth: Theme.scaled(28)
+                radius: height / 2
+                color: islandDeclineMouse.containsMouse ? Qt.rgba(1.0, 0.23, 0.19, 0.95) : root.iosRed
+                Layout.alignment: Qt.AlignVCenter
+
+                Text {
+                    anchors.centerIn: parent
+                    text: "󰏳"
+                    font.family: Theme.iconFont
+                    font.pixelSize: Theme.scaled(12)
+                    color: "#ffffff"
+                }
+
+                MouseArea {
+                    id: islandDeclineMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        if (root.islandNotif) {
+                            if (root.islandDeclineAction) {
+                                NotificationService.invokeAction(root.islandNotif.id, root.islandDeclineAction.identifier, root.islandNotif);
+                            } else {
+                                NotificationService.dismissNotification(root.islandNotif.id);
+                            }
+                        }
+                        root.islandNotif = null;
+                    }
+                }
+            }
+        }
+
         SystemClock {
             id: systemClock
             precision: ClockSettings.precision
@@ -625,7 +1021,8 @@ RowLayout {
         Item {
             id: pillMouseAreaContainer
             anchors.fill: parent
-            enabled: !DynamicIslandService.active
+            visible: !DynamicIslandService.active && !root.islandOsdActive && !root.islandBatteryActive && !root.islandNotifActive
+            enabled: visible
 
             // Left side: MPRIS / Media hover area
             MouseArea {

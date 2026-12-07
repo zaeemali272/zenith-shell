@@ -194,14 +194,14 @@ MenuWindow {
                             Text {
                                 text: "‹"
                                 font.pixelSize: Theme.scaled(18)
-                                font.weight: Font.Black
+                                font.weight: Font.DemiBold
                                 color: Theme.accentColor
                             }
 
                             Text {
                                 text: "Back"
                                 font.pixelSize: Theme.scaled(11)
-                                font.weight: Font.Bold
+                                font.weight: Font.DemiBold
                                 color: Theme.text
                             }
                         }
@@ -219,7 +219,7 @@ MenuWindow {
                     Text {
                         text: root.getSubmenuTitle(QuickSettingsService.activeTab)
                         font.pixelSize: Theme.scaled(12)
-                        font.weight: Font.Black
+                        font.weight: Font.DemiBold
                         font.letterSpacing: 1.5
                         color: Theme.text
                         Layout.alignment: Qt.AlignVCenter

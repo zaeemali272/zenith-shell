@@ -60,16 +60,16 @@ ColumnLayout {
                 spacing: Theme.scaled(4); Layout.fillWidth: true
                 RowLayout {
                     spacing: Theme.scaled(12)
-                    Text { text: BatteryService.percentage + "%"; font.pixelSize: Theme.scaled(34); font.weight: Font.Black; color: Theme.text }
+                    Text { text: BatteryService.percentage + "%"; font.pixelSize: Theme.scaled(34); font.weight: Font.DemiBold; color: Theme.text }
                     Rectangle {
                         height: Theme.scaled(22); width: pillText.implicitWidth + Theme.scaled(20); radius: Theme.scaled(11)
                         color: BatteryService.acOnline ? Theme.accentColor : Theme.menuDarkHover
                         border.width: 0
                         antialiasing: true
-                        Text { id: pillText; anchors.centerIn: parent; text: BatteryService.acOnline ? (BatteryService.status === "charging" ? "CHARGING" : "PLUGGED") : "DISCHARGING"; color: BatteryService.acOnline ? Colors.on_primary : Theme.text; font.weight: Font.Black; font.pixelSize: Theme.scaled(9) }
+                        Text { id: pillText; anchors.centerIn: parent; text: BatteryService.acOnline ? (BatteryService.status === "charging" ? "CHARGING" : "PLUGGED") : "DISCHARGING"; color: BatteryService.acOnline ? Colors.on_primary : Theme.text; font.weight: Font.DemiBold; font.pixelSize: Theme.scaled(9) }
                     }
                 }
-                Text { text: (root.isLimitActive ? "Conservative" : BatteryService.status).toUpperCase(); font.pixelSize: Theme.scaled(10); font.weight: Font.Black; color: Theme.subtext0 }
+                Text { text: (root.isLimitActive ? "Conservative" : BatteryService.status).toUpperCase(); font.pixelSize: Theme.scaled(10); font.weight: Font.DemiBold; color: Theme.subtext0 }
                 
                 Rectangle {
                     Layout.fillWidth: true; Layout.topMargin: Theme.scaled(6); height: Theme.scaled(6); radius: Theme.scaled(3); color: Qt.rgba(1,1,1,0.08)
@@ -107,8 +107,8 @@ ColumnLayout {
         ColumnLayout {
             anchors.centerIn: parent; spacing: Theme.scaled(4)
             Text { text: icon; font.family: Theme.iconFont; font.pixelSize: Theme.scaled(24); color: accent; Layout.alignment: Qt.AlignHCenter }
-            Text { text: value; color: Theme.text; font.weight: Font.Black; font.pixelSize: Theme.scaled(13); Layout.alignment: Qt.AlignHCenter }
-            Text { text: label; color: Theme.subtext0; font.pixelSize: Theme.scaled(8); font.weight: Font.Black; Layout.alignment: Qt.AlignHCenter }
+            Text { text: value; color: Theme.text; font.weight: Font.DemiBold; font.pixelSize: Theme.scaled(13); Layout.alignment: Qt.AlignHCenter }
+            Text { text: label; color: Theme.subtext0; font.pixelSize: Theme.scaled(8); font.weight: Font.DemiBold; Layout.alignment: Qt.AlignHCenter }
         }
     }
 
@@ -134,7 +134,7 @@ ColumnLayout {
                 Layout.alignment: Qt.AlignVCenter
                 spacing: Theme.scaled(8)
                 Text { text: "Voltage:"; color: Theme.subtext1; font.pixelSize: Theme.scaled(13) }
-                Text { text: root.displayVoltage.toFixed(1) + "V"; color: Theme.text; font.bold: true; font.pixelSize: Theme.scaled(16) }
+                Text { text: root.displayVoltage.toFixed(1) + "V"; color: Theme.text; font.weight: Font.DemiBold; font.pixelSize: Theme.scaled(16) }
             }
 
             Item { Layout.fillWidth: true }
@@ -143,7 +143,7 @@ ColumnLayout {
                 Layout.alignment: Qt.AlignVCenter
                 spacing: Theme.scaled(8)
                 Text { text: "Wattage:"; color: Theme.subtext1; font.pixelSize: Theme.scaled(13) }
-                Text { text: root.displayWatts.toFixed(1) + "W"; color: Theme.text; font.bold: true; font.pixelSize: Theme.scaled(16) }
+                Text { text: root.displayWatts.toFixed(1) + "W"; color: Theme.text; font.weight: Font.DemiBold; font.pixelSize: Theme.scaled(16) }
             }
 
             Item { Layout.fillWidth: true }
@@ -155,7 +155,7 @@ ColumnLayout {
                 Text { 
                     text: BatteryService.health.toFixed(0) + "%" 
                     color: BatteryService.health > 80 ? Theme.powerGreen : (BatteryService.health > 50 ? Theme.powerYellow : Theme.powerRed)
-                    font.bold: true
+                    font.weight: Font.DemiBold
                     font.pixelSize: Theme.scaled(16) 
                 }
             }
@@ -169,7 +169,7 @@ ColumnLayout {
                 Text { 
                     text: (BatteryService.temp > 0 ? BatteryService.temp.toFixed(1) : "35.0") + "°C"
                     color: BatteryService.temp > 45 ? Theme.powerRed : Theme.text
-                    font.bold: true
+                    font.weight: Font.DemiBold
                     font.pixelSize: Theme.scaled(16) 
                 }
             }

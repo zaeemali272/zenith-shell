@@ -145,7 +145,7 @@ MenuWindow {
                 Text {
                     text: card.category.title
                     font.family: Shell.Theme.fontFamily
-                    font.bold: true
+                    font.weight: Font.DemiBold
                     font.pixelSize: Shell.Theme.scaled(14)
                     color: Shell.Colors.on_surface
                     Layout.fillWidth: true
@@ -220,7 +220,7 @@ MenuWindow {
                                             text: modelData
                                             font.family: Shell.Theme.fontFamily
                                             font.pixelSize: Shell.Theme.scaled(10)
-                                            font.bold: true
+                                            font.weight: Font.DemiBold
                                             color: Shell.Colors.primary
                                         }
                                     }
@@ -269,7 +269,7 @@ MenuWindow {
                         text: "Zenith Keyboard Shortcuts"
                         font.family: Shell.Theme.fontFamily
                         font.pixelSize: Shell.Theme.scaled(20)
-                        font.bold: true
+                        font.weight: Font.DemiBold
                         color: Shell.Colors.on_surface
                     }
 

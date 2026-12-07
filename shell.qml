@@ -26,6 +26,7 @@ Scope {
     readonly property var _powerProfile: PowerProfileService
     readonly property var _media: MediaPlayerService
     readonly property var _productivity: ProductivityService
+    readonly property var _settingsStore: SettingsStore
 
     // --- IPC HANDLER FOR ZENITH:MENU ---
     IpcHandler {
@@ -318,6 +319,10 @@ Scope {
 
     LockScreen {
         id: lockScreen
+    }
+
+    ScreenCorners {
+        id: screenCorners
     }
 
     DynamicIslandOverlay {

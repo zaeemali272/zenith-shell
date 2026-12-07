@@ -81,7 +81,7 @@ ColumnLayout {
                                 text: modelData.label
                                 font.family: Theme.fontFamily
                                 font.pixelSize: Theme.fontSize
-                                font.weight: Font.Bold
+                                font.weight: Font.DemiBold
                                 color: Theme.text
                             }
 
@@ -165,7 +165,7 @@ ColumnLayout {
                               : String(PowerProfileService.conservativeLabel || "Battery Care").toUpperCase()
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.fontSize
-                        font.weight: Font.Bold
+                        font.weight: Font.DemiBold
                         color: PowerProfileService.conservativeError !== ""
                                ? Theme.powerRed : Theme.text
                     }
@@ -185,7 +185,7 @@ ColumnLayout {
                             color: Theme.accentColor
                             font.family: Theme.fontFamily
                             font.pixelSize: Theme.scaled(9)
-                            font.weight: Font.Bold
+                            font.weight: Font.DemiBold
                         }
                     }
                 }
@@ -231,7 +231,7 @@ ColumnLayout {
                         color: PowerProfileService.conservativeActive ? Theme.base : Theme.text
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.fontSize
-                        font.weight: Font.Bold
+                        font.weight: Font.DemiBold
                     }
                 }
 

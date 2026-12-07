@@ -115,7 +115,7 @@ Rectangle {
             
             Label {
                 text: player ? MediaPlayerService.formatMediaTitle(String(player.trackTitle || "Media"), player.identity) : "Idle"
-                color: Theme.text; font.bold: true; font.pixelSize: Theme.scaled(13); elide: Text.ElideRight; Layout.fillWidth: true
+                color: Theme.text; font.weight: Font.DemiBold; font.pixelSize: Theme.scaled(13); elide: Text.ElideRight; Layout.fillWidth: true
             }
 
             ColumnLayout {

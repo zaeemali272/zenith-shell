@@ -56,7 +56,7 @@ Item {
                 text: root.pct + "%"
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.scaled(18)
-                font.weight: Font.Bold
+                font.weight: Font.DemiBold
                 color: Theme.text
                 Layout.alignment: Qt.AlignVCenter
             }
@@ -77,7 +77,7 @@ Item {
                     text: root.statusText
                     font.family: "JetBrains Mono"
                     font.pixelSize: Theme.scaled(9)
-                    font.weight: Font.Bold
+                    font.weight: Font.DemiBold
                     color: root.statusColor
                 }
             }
@@ -127,7 +127,7 @@ Item {
                         text: root.timeSummary
                         font.family: "JetBrains Mono"
                         font.pixelSize: Theme.scaled(11)
-                        font.weight: Font.Bold
+                        font.weight: Font.DemiBold
                         color: Theme.text
                     }
                 }

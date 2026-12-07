@@ -255,7 +255,7 @@ PopupWindow {
                         Text {
                             text: "Back"
                             font.pixelSize: Theme.scaled(11)
-                            font.weight: Font.Bold
+                            font.weight: Font.DemiBold
                             color: Theme.text
                         }
                     }
@@ -335,7 +335,7 @@ PopupWindow {
                                     Layout.fillWidth: true
                                     color: entry.enabled ? (itemMouse.containsMouse ? Theme.accentColor : Theme.text) : Theme.subtext0
                                     font.pixelSize: Theme.scaled(11)
-                                    font.weight: itemMouse.containsMouse ? Font.Bold : Font.Normal
+                                    font.weight: itemMouse.containsMouse ? Font.DemiBold : Font.Normal
                                     elide: Text.ElideRight
                                     Layout.alignment: Qt.AlignVCenter
                                 }

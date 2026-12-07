@@ -489,7 +489,7 @@ ColumnLayout {
                 Text {
                     text: root.viewMode === "topics" ? "Graph" : "Topics"
                     font.pixelSize: Theme.scaled(9.5)
-                    font.weight: Font.Bold
+                    font.weight: Font.DemiBold
                     color: root.viewMode === "topics" ? Colors.on_primary : Theme.subtext1
                 }
             }
@@ -517,7 +517,7 @@ ColumnLayout {
                     text: modelData[0]
                     color: Theme.subtext1
                     font.pixelSize: Theme.scaled(13)
-                    font.weight: Font.Bold
+                    font.weight: Font.DemiBold
                 }
                 MouseArea {
                     id: zoomMouse
@@ -541,7 +541,7 @@ ColumnLayout {
                 text: "fit"
                 color: Theme.subtext1
                 font.pixelSize: Theme.scaled(9)
-                font.weight: Font.Bold
+                font.weight: Font.DemiBold
             }
             MouseArea {
                 id: fitMouse
@@ -591,7 +591,7 @@ ColumnLayout {
                     text: tabItem.title
                     color: tabItem.isActive ? Theme.base : Theme.subtext1
                     font.pixelSize: Theme.scaled(10)
-                    font.weight: tabItem.isActive ? Font.Bold : Font.Medium
+                    font.weight: tabItem.isActive ? Font.DemiBold : Font.Medium
                     anchors.verticalCenter: parent.verticalCenter
                 }
                 // The count is the point: 102 nodes deep into a roadmap should
@@ -604,7 +604,7 @@ ColumnLayout {
                     color: tabItem.isActive ? Theme.base : Theme.accentColor
                     opacity: tabItem.isActive ? 0.75 : 1.0
                     font.pixelSize: Theme.scaled(8)
-                    font.weight: Font.Black
+                    font.weight: Font.DemiBold
                     anchors.verticalCenter: parent.verticalCenter
                 }
             }
@@ -643,7 +643,7 @@ ColumnLayout {
             text: root.activeTitle
             color: Theme.accentColor
             font.pixelSize: Theme.scaled(14)
-            font.weight: Font.Black
+            font.weight: Font.DemiBold
             elide: Text.ElideNone
         }
         Item { Layout.fillWidth: true }
@@ -661,7 +661,7 @@ ColumnLayout {
                 text: "Reset"
                 color: resetRmM.containsMouse ? Theme.powerRed : Theme.subtext2
                 font.pixelSize: Theme.scaled(8.5)
-                font.weight: Font.Bold
+                font.weight: Font.DemiBold
             }
             MouseArea {
                 id: resetRmM
@@ -677,7 +677,7 @@ ColumnLayout {
                   : ""
             color: Theme.subtext0
             font.pixelSize: Theme.scaled(10)
-            font.weight: Font.Bold
+            font.weight: Font.DemiBold
         }
     }
 
@@ -914,7 +914,7 @@ ColumnLayout {
                                     return Math.max(base, 16);
                                 return base;
                             }
-                            font.weight: nodeBox.type === "topic"     ? Font.Bold
+                            font.weight: nodeBox.type === "topic"     ? Font.DemiBold
                                        : nodeBox.type === "label"     ? Font.DemiBold
                                        : nodeBox.type === "paragraph" ? Font.DemiBold
                                                                       : Font.Normal
@@ -940,7 +940,7 @@ ColumnLayout {
                                 text: "\u2713"
                                 color: Theme.base
                                 font.pixelSize: 10
-                                font.weight: Font.Black
+                                font.weight: Font.DemiBold
                             }
                         }
 
@@ -988,7 +988,7 @@ ColumnLayout {
                             anchors.centerIn: parent
                             text: modelData.label
                             font.pixelSize: Theme.scaled(9.5)
-                            font.weight: Font.Bold
+                            font.weight: Font.DemiBold
                             color: active ? Colors.on_primary : Theme.subtext0
                         }
                         MouseArea {
@@ -1096,7 +1096,7 @@ ColumnLayout {
                                 text: model.label
                                 color: model.done ? Theme.subtext0 : Theme.text
                                 font.pixelSize: Theme.scaled(11)
-                                font.weight: model.type === "topic" ? Font.Bold : Font.Normal
+                                font.weight: model.type === "topic" ? Font.DemiBold : Font.Normal
                                 font.strikeout: model.done
                                 elide: Text.ElideRight
                             }
@@ -1169,7 +1169,7 @@ ColumnLayout {
                     text: root.listLoading ? "Loading roadmaps..." : ("Loading " + root.activeTitle + "...")
                     color: Theme.text
                     font.pixelSize: Theme.scaled(12)
-                    font.weight: Font.Bold
+                    font.weight: Font.DemiBold
                 }
             }
 
@@ -1232,7 +1232,7 @@ ColumnLayout {
                     : (root.activeSlug === "" ? "CHOOSE A ROADMAP" : "NO CONTENT PUBLISHED"))
                 color: Theme.text
                 font.pixelSize: Theme.scaled(12)
-                font.weight: Font.Bold
+                font.weight: Font.DemiBold
                 Layout.alignment: Qt.AlignHCenter
             }
 

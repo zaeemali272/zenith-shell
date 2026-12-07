@@ -8,7 +8,7 @@ import "../../../" as Shell
 ColumnLayout {
     spacing: 0
     
-    Text { text: "Power Levels"; font.pixelSize: 18; font.bold: true; color: "white"; Layout.margins: 20; Layout.topMargin: 20 }
+    Text { text: "Power Levels"; font.pixelSize: 18; font.weight: Font.DemiBold; color: Shell.Theme.text; Layout.margins: 20; Layout.topMargin: 20 }
     
     SettingRow {
         label: "High Threshold"

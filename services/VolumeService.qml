@@ -59,6 +59,7 @@ Item {
     }
 
     function toggleMicMute() {
+        micMuted = !micMuted;
         setMicMuteProc.command = ["wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"];
         setMicMuteProc.running = false;
         setMicMuteProc.running = true;
@@ -74,7 +75,7 @@ Item {
     Process { id: setDevProc; onExited: service.update() }
     Process { id: setMuteProc; onExited: service.update() }
     Process { id: setOutVolProc; onExited: service.update() }
-    Process { id: setMicMuteProc; onExited: service.update() }
+    Process { id: setMicMuteProc; onExited: service._performUpdate() }
     Process { id: setMicVolProc; onExited: service.update() }
 
     // Levels and the device list are refreshed on every PipeWire change. The

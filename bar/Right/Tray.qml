@@ -23,9 +23,13 @@ Rectangle {
     width: trayRow.implicitWidth + Theme.pillPadding + Theme.extraPillPadding
     implicitWidth: width
     color: Theme.pillColor
-    radius: Theme.pillRadius
-    border.color: Theme.glassBorder
-    border.width: 1
+    radius: Theme.barIsSticky ? 0 : Theme.pillRadius
+    topLeftRadius: Theme.barIsSticky ? 0 : Theme.pillRadius
+    topRightRadius: Theme.barIsSticky ? 0 : Theme.pillRadius
+    bottomLeftRadius: Theme.barIsSticky ? Theme.scaled(14) : Theme.pillRadius
+    bottomRightRadius: Theme.barIsSticky ? Theme.scaled(14) : Theme.pillRadius
+    border.color: Theme.barPillBorderColor
+    border.width: Theme.barPillBorderWidth
     scale: 1.0
 
     Behavior on width { NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic } }

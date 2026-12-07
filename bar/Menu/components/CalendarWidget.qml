@@ -121,7 +121,7 @@ Rectangle {
                         text: Qt.formatDateTime(root.viewDate, "MMMM yyyy")
                         color: Theme.text
                         font.pixelSize: Theme.scaled(15)
-                        font.weight: Font.Bold
+                        font.weight: Font.DemiBold
                     }
                     Text {
                         text: root.monthPickerOpen ? "󰅃" : "󰅀"
@@ -161,7 +161,7 @@ Rectangle {
                     text: "Today"
                     color: Theme.accentColor
                     font.pixelSize: Theme.scaled(10)
-                    font.weight: Font.Bold
+                    font.weight: Font.DemiBold
                 }
 
                 MouseArea {
@@ -198,7 +198,7 @@ Rectangle {
                     Text {
                         text: root.viewMode === "agenda" ? "Grid" : "Agenda"
                         font.pixelSize: Theme.scaled(10)
-                        font.weight: Font.Bold
+                        font.weight: Font.DemiBold
                         color: root.viewMode === "agenda" ? Colors.on_primary : Theme.text
                     }
                 }
@@ -287,7 +287,7 @@ Rectangle {
                         text: root.viewDate.getFullYear().toString()
                         color: Theme.text
                         font.pixelSize: Theme.scaled(15)
-                        font.weight: Font.Black
+                        font.weight: Font.DemiBold
                     }
                     Rectangle {
                         width: Theme.scaled(28); height: Theme.scaled(28); radius: Theme.scaled(7)
@@ -322,7 +322,7 @@ Rectangle {
                                 anchors.centerIn: parent
                                 text: modelData
                                 font.pixelSize: Theme.scaled(12)
-                                font.weight: isCurrentViewMonth || isRealCurrentMonth ? Font.Bold : Font.Medium
+                                font.weight: isCurrentViewMonth || isRealCurrentMonth ? Font.DemiBold : Font.Medium
                                 color: isCurrentViewMonth ? Colors.on_primary : Theme.text
                             }
 
@@ -370,7 +370,7 @@ Rectangle {
                                 anchors.centerIn: parent
                                 text: modelData.label
                                 font.pixelSize: Theme.scaled(10)
-                                font.weight: Font.Bold
+                                font.weight: Font.DemiBold
                                 color: active ? Colors.on_primary : Theme.subtext0
                             }
                             MouseArea {
@@ -455,7 +455,7 @@ Rectangle {
                                     Text {
                                         text: modelData.name
                                         color: Theme.text
-                                        font.weight: Font.Bold
+                                        font.weight: Font.DemiBold
                                         font.pixelSize: Theme.scaled(11)
                                         elide: Text.ElideRight
                                         Layout.fillWidth: true
@@ -534,7 +534,7 @@ Rectangle {
                                     text: "W"
                                     color: Theme.subtext2
                                     font.pixelSize: Theme.scaled(9)
-                                    font.weight: Font.Bold
+                                    font.weight: Font.DemiBold
                                 }
 
                                 Repeater {
@@ -575,7 +575,7 @@ Rectangle {
                                         verticalAlignment: Text.AlignVCenter
                                         color: Theme.subtext1
                                         font.pixelSize: Theme.scaled(10)
-                                        font.weight: Font.Black
+                                        font.weight: Font.DemiBold
                                     }
                                 }
 
@@ -629,7 +629,7 @@ Rectangle {
                                                 anchors.horizontalCenter: parent.horizontalCenter
                                                 text: dayCell.dateValue.getDate()
                                                 font.pixelSize: Theme.scaled(11)
-                                                font.weight: (dayCell.isToday || dayCell.isSelected || dayCell.hasPersonal || dayCell.hasHoliday) ? Font.Bold : Font.Medium
+                                                font.weight: (dayCell.isToday || dayCell.isSelected || dayCell.hasPersonal || dayCell.hasHoliday) ? Font.DemiBold : Font.Medium
                                                 color: {
                                                     if (dayCell.isToday && dayCell.isSelected) return Colors.on_primary;
                                                     if (!dayCell.isCurrentMonth) return Theme.surface2;
@@ -697,7 +697,7 @@ Rectangle {
                             Text {
                                 text: Qt.formatDate(root.selectedDate, "ddd, MMM d")
                                 color: Theme.text
-                                font.weight: Font.Bold
+                                font.weight: Font.DemiBold
                                 font.pixelSize: Theme.scaled(11)
                             }
 
@@ -712,7 +712,7 @@ Rectangle {
                                     text: Services.CalendarService.daysUntilLabel(root.selectedDateKey)
                                     color: Theme.accentColor
                                     font.pixelSize: Theme.scaled(9)
-                                    font.weight: Font.Bold
+                                    font.weight: Font.DemiBold
                                 }
                             }
 
@@ -832,7 +832,7 @@ Rectangle {
                                             anchors.centerIn: parent
                                             text: modelData.label
                                             font.pixelSize: Theme.scaled(9)
-                                            font.weight: Font.Bold
+                                            font.weight: Font.DemiBold
                                             color: sel ? Colors.on_primary : Theme.subtext0
                                         }
                                         MouseArea {
@@ -855,7 +855,7 @@ Rectangle {
                                         anchors.centerIn: parent
                                         text: "Save"
                                         font.pixelSize: Theme.scaled(10)
-                                        font.weight: Font.Bold
+                                        font.weight: Font.DemiBold
                                         color: Colors.on_primary
                                     }
                                     MouseArea {

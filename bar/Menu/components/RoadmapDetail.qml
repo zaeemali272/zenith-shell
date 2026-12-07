@@ -59,7 +59,7 @@ Rectangle {
                     text: "← Back"
                     color: Theme.text
                     font.pixelSize: Theme.scaled(10)
-                    font.weight: Font.Bold
+                    font.weight: Font.DemiBold
                 }
                 MouseArea {
                     id: backM; anchors.fill: parent; hoverEnabled: true
@@ -86,14 +86,14 @@ Rectangle {
                         font.family: Theme.iconFont
                         color: Colors.on_primary
                         font.pixelSize: Theme.scaled(11)
-                        font.bold: true
+                        font.weight: Font.DemiBold
                     }
                     Text {
                         id: doneLabel
                         text: detail.isDone ? "Done" : "Mark done"
                         color: detail.isDone ? Colors.on_primary : Theme.text
                         font.pixelSize: Theme.scaled(10)
-                        font.weight: Font.Bold
+                        font.weight: Font.DemiBold
                     }
                 }
                 MouseArea {
@@ -109,7 +109,7 @@ Rectangle {
             text: detail.topicTitle
             color: Theme.text
             font.pixelSize: Theme.scaled(16)
-            font.weight: Font.Black
+            font.weight: Font.DemiBold
             wrapMode: Text.WordWrap
         }
 
@@ -161,7 +161,7 @@ Rectangle {
                     text: "RESOURCES"
                     color: Theme.accentColor
                     font.pixelSize: Theme.scaled(10)
-                    font.weight: Font.Black
+                    font.weight: Font.DemiBold
                     font.letterSpacing: 1
                 }
 
@@ -198,7 +198,7 @@ Rectangle {
                                     text: modelData.kind
                                     color: Theme.accentColor
                                     font.pixelSize: Theme.scaled(8.5)
-                                    font.weight: Font.Black
+                                    font.weight: Font.DemiBold
                                 }
                             }
                             Text {

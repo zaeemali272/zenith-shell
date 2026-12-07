@@ -43,7 +43,7 @@ Item {
             anchors.centerIn: parent
             text: (root.appName && root.appName !== "") ? root.appName.charAt(0).toUpperCase() : "?"
             font.pixelSize: parent.height * 0.6
-            font.bold: true
+            font.weight: Font.DemiBold
             color: (Shell.Theme && Shell.Theme.text) ? Shell.Theme.text : "#cba6f7"
         }
     }

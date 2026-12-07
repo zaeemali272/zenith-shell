@@ -52,7 +52,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             text: modelData === "Services" ? "Services" : (modelData === "Todo" ? "Tasks" : (modelData === "Mail" ? "Mail" : modelData))
                             font.pixelSize: Theme.scaled(11)
-                            font.weight: Font.Bold
+                            font.weight: Font.DemiBold
                             color: root.activeTool === modelData ? Colors.on_primary : (toolTabMouse.containsMouse ? Theme.text : Theme.subtext0) 
                         }
                     }

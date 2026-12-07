@@ -10,7 +10,9 @@ Item {
     id: fastWheel
     visible: false
 
-    property var view: parent
+    property var view: (parent && parent.contentItem && parent.contentItem.contentY !== undefined)
+                       ? parent.contentItem
+                       : parent
 
     // Base scroll distance per standard 120-unit wheel notch
     property real baseStep: 180
@@ -32,16 +34,16 @@ Item {
         id: animY
         target: fastWheel.view
         property: "contentY"
-        duration: 170
-        easing.type: Easing.OutCubic
+        duration: 220
+        easing.type: Easing.OutQuart
     }
 
     NumberAnimation {
         id: animX
         target: fastWheel.view
         property: "contentX"
-        duration: 170
-        easing.type: Easing.OutCubic
+        duration: 220
+        easing.type: Easing.OutQuart
     }
 
     // Keep internal target synchronized when content moves from other sources

@@ -19,7 +19,7 @@ ColumnLayout {
             anchors.verticalCenter: parent.verticalCenter
             text: "Appearance"
             font.pixelSize: Shell.Theme.scaled(20)
-            font.weight: Font.Bold
+            font.weight: Font.DemiBold
             color: Shell.Theme.text
         }
     }
@@ -48,7 +48,7 @@ ColumnLayout {
                 Text {
                     text: "Open Studio"
                     font.pixelSize: Shell.Theme.scaled(11)
-                    font.weight: Font.Bold
+                    font.weight: Font.DemiBold
                     color: Shell.Colors.on_primary
                 }
             }
