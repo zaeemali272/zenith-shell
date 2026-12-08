@@ -809,6 +809,38 @@ outl_rgb = hex_to_rgb(outl)
 pri_rgb_tuple = hex_to_rgb_tuple(pri)
 sel_color_rgb_tuple = hex_to_rgb_tuple(sel_color)
 
+# Thunar theme style: "default" (Caelestia card) or "plain" (flat/full)
+thunar_style = "default"
+try:
+    settings_file = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.join(home, ".config")), "zenith-shell", "settings.json")
+    if os.path.isfile(settings_file):
+        with open(settings_file, "r", encoding="utf-8") as sf:
+            thunar_style = json.load(sf).get("appearance", {}).get("thunarTheme", "default") or "default"
+except Exception:
+    thunar_style = "default"
+
+is_plain_thunar = (thunar_style == "plain")
+thunar_header_pad = "4px 8px" if is_plain_thunar else "15px 0 5px 0"
+thunar_close_bg = "transparent" if is_plain_thunar else f"alpha({fg}, 0.08)"
+thunar_close_margin = "1px 2px" if is_plain_thunar else "0 18px 0 6px"
+thunar_close_size = "24px" if is_plain_thunar else "30px"
+thunar_sidebar_pad = "0 10px" if is_plain_thunar else "0 20px"
+thunar_sidebar_sel_bg = sel_color if is_plain_thunar else f"alpha({pri}, 0.15)"
+thunar_sidebar_sel_fg = fg if is_plain_thunar else pri
+thunar_view_bg = bg_dark if is_plain_thunar else surf_elevated
+thunar_view_radius = "0" if is_plain_thunar else "15px"
+thunar_view_margin = "0" if is_plain_thunar else "10px 15px 0 0"
+thunar_view_pad = "0" if is_plain_thunar else "10px"
+thunar_view_inner_bg = bg_dark if is_plain_thunar else "transparent"
+thunar_view_backdrop_bg = bg_dark_backdrop if is_plain_thunar else surf_elevated_backdrop
+thunar_status_bg = bg_dark if is_plain_thunar else surf_elevated
+thunar_status_radius = "0" if is_plain_thunar else "15px"
+thunar_status_margin = "0" if is_plain_thunar else "15px 5px 15px -10px"
+thunar_status_pad = "4px 12px" if is_plain_thunar else "10px 10px"
+thunar_status_backdrop_bg = bg_dark_backdrop if is_plain_thunar else surf_elevated_backdrop
+thunar_path_checked_bg = sel_color if is_plain_thunar else f"alpha({pri}, 0.15)"
+thunar_path_checked_fg = fg if is_plain_thunar else pri
+
 gtk3_css = f"""/* ====================================================================
  * Zenith Shell - Orchis Borderless Material GTK 3 Theme & Thunar Styling
  * Generated automatically from ~/.cache/zenith/colors.json
@@ -1776,7 +1808,7 @@ window.background.csd.thunar headerbar {{
     border-radius: 0;
     border: none;
     box-shadow: none;
-    padding: 6px 0 4px 0;
+    padding: {thunar_header_pad};
 }}
 
 .thunar toolbar,
@@ -1799,12 +1831,12 @@ window.background.csd.thunar headerbar button.titlebutton,
 window.background.csd.thunar headerbar button.close,
 window.background.csd.thunar windowcontrols button,
 window.background.csd.thunar windowcontrols button.close {{
-    margin: 0 18px 0 6px;
-    min-width: 30px;
-    min-height: 30px;
+    margin: {thunar_close_margin};
+    min-width: {thunar_close_size};
+    min-height: {thunar_close_size};
     padding: 4px;
-    background: alpha({fg}, 0.08);
-    background-color: alpha({fg}, 0.08);
+    background: {thunar_close_bg};
+    background-color: {thunar_close_bg};
     border-radius: 9999px;
 }}
 
@@ -1880,7 +1912,7 @@ window.thunar toolbar button:not(.path-bar-button):not(.slider-button):hover,
 .thunar .shortcuts-pane,
 .thunar scrolledwindow.sidebar,
 .thunar scrolledwindow.shortcuts-pane {{
-    padding: 0 20px;
+    padding: {thunar_sidebar_pad};
     background: none;
     background-color: transparent;
     color: {fg};
@@ -1909,8 +1941,8 @@ window.thunar toolbar button:not(.path-bar-button):not(.slider-button):hover,
 .thunar .sidebar treeview:selected,
 .thunar .sidebar treeview.view:selected,
 .thunar .shortcuts-pane treeview:selected {{
-    background: alpha({pri}, 0.15);
-    color: {pri};
+    background: {thunar_sidebar_sel_bg};
+    color: {thunar_sidebar_sel_fg};
     font-weight: 600;
     border-radius: 10px;
 }}
@@ -2003,8 +2035,8 @@ window.thunar .location-bar button arrow,
 .thunar .path-bar-button:checked,
 .thunar .path-bar-button:active {{
     padding: 5px 22px;
-    background: alpha({pri}, 0.15);
-    color: {pri};
+    background: {thunar_path_checked_bg};
+    color: {thunar_path_checked_fg};
     box-shadow: none;
 }}
 
@@ -2025,13 +2057,13 @@ window.thunar .location-bar button arrow,
     padding: 0 25px;
 }}
 
-/* Thunar Main File View Frame (Caelestia rounded card) */
+/* Thunar Main File View Frame */
 .thunar .frame.standard-view,
 .thunar .standard-view.frame {{
-    padding: 10px;
-    margin: 10px 15px 0 0;
-    border-radius: 15px;
-    background-color: {surf_elevated};
+    padding: {thunar_view_pad};
+    margin: {thunar_view_margin};
+    border-radius: {thunar_view_radius};
+    background-color: {thunar_view_bg};
     border: none;
     box-shadow: none;
     outline: none;
@@ -2044,7 +2076,7 @@ window.thunar .location-bar button arrow,
 .thunar treeview.view,
 .thunar scrolledwindow,
 .thunar scrolledwindow > border {{
-    background-color: transparent;
+    background-color: {thunar_view_inner_bg};
     color: {fg};
     border: none;
     box-shadow: none;
@@ -2179,12 +2211,12 @@ rubberband:backdrop,
     box-shadow: none;
 }}
 
-/* Thunar Statusbar - Caelestia Rounded Surface Card */
+/* Thunar Statusbar */
 .thunar statusbar {{
-    background-color: {surf_elevated};
-    border-radius: 15px;
-    padding: 10px 10px;
-    margin: 15px 5px 15px -10px;
+    background-color: {thunar_status_bg};
+    border-radius: {thunar_status_radius};
+    padding: {thunar_status_pad};
+    margin: {thunar_status_margin};
     color: {fg};
     border: none;
     box-shadow: none;
@@ -2238,7 +2270,7 @@ toolbar:backdrop,
 
 .thunar .frame.standard-view:backdrop,
 .thunar .standard-view.frame:backdrop {{
-    background-color: {surf_elevated_backdrop};
+    background-color: {thunar_view_backdrop_bg};
     color: alpha({fg}, 0.85);
 }}
 
@@ -2252,7 +2284,7 @@ button.path-bar-button:backdrop {{
 }}
 
 .thunar statusbar:backdrop {{
-    background-color: {surf_elevated_backdrop};
+    background-color: {thunar_status_backdrop_bg};
     color: alpha({fg}, 0.85);
 }}
 

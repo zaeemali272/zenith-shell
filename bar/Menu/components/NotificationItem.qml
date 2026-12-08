@@ -46,10 +46,11 @@ Rectangle {
         if (!notification) return false;
         const app = (notification.appName || "").toLowerCase();
         const text = ((notification.summary || "") + " " + (notification.body || "")).toLowerCase();
+        if (/\b(missed|ended|declined|cancelled|canceled|busy|no\s+answer|finished)\b/.test(text)) return false;
         const isChatApp = /(discord|vesktop|equibop|telegram|whatsapp|signal|slack|element|teams|zoom|skype|viber|messenger)/.test(app);
         const callText = /(incoming\s*(voice|video)?\s*call|is\s+calling|voice\s*call|video\s*call|started\s+a\s+call|ringing)/.test(text);
         if (callText) return true;
-        if (isChatApp && /\bcall\b/.test(text) && !/\bmissed\b/.test(text)) return true;
+        if (isChatApp && /\bcall\b/.test(text)) return true;
         for (let i = 0; i < actionsCount; i++) {
             const a = actionAt(i);
             if (isAcceptAction(a) || isDeclineAction(a)) return true;

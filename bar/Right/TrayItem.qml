@@ -12,7 +12,9 @@
 // papered over here.
 
 import "../.."
+import "../../Settings"
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Layouts
 import QtQuick.Controls
 import Quickshell
@@ -85,6 +87,12 @@ MouseArea {
             fillMode: Image.PreserveAspectFit
             asynchronous: true
             smooth: true
+            layer.enabled: BarSettings.grayscaleTrayIcons || BarSettings.themedTrayIcons
+            layer.effect: MultiEffect {
+                saturation: BarSettings.grayscaleTrayIcons ? -1.0 : 0.0
+                colorization: BarSettings.themedTrayIcons ? 1.0 : 0.0
+                colorizationColor: Theme.accentColor
+            }
             sourceSize: Qt.size(Math.max(16, Math.round(Theme.iconSize * (Screen.devicePixelRatio || 1))),
                                 Math.max(16, Math.round(Theme.iconSize * (Screen.devicePixelRatio || 1))))
 

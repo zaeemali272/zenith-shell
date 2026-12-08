@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
 import "../../../Settings"
+import "../../../services" as Services
 import "../components"
 import "../../../" as Shell
 
@@ -264,6 +265,25 @@ ColumnLayout {
         TextInputBox {
             text: AppearanceSettings.iconFont
             onAccepted: AppearanceSettings.iconFont = text
+        }
+    }
+
+    SettingRow {
+        label: "Thunar Theme"
+        description: "Choose between the default Caelestia card layout or plain full-width styling"
+        SelectionBox {
+            readonly property var styleIds: ["default", "plain"]
+            model: ["Default (Card)", "Plain (Full)"]
+            currentIndex: AppearanceSettings.thunarTheme === "plain" ? 1 : 0
+            onActivated: (idx) => {
+                AppearanceSettings.thunarTheme = styleIds[idx] || "default";
+                Services.SettingsStore.saveNow();
+                if (Services.ThemeService.themeMode === "preset") {
+                    Services.ThemeService.applyPreset(Services.ThemeService.currentPreset);
+                } else {
+                    Services.ThemeService.applyDynamic("");
+                }
+            }
         }
     }
 

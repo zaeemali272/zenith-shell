@@ -19,7 +19,7 @@ Item {
                 "menuOpacity", "tooltipOpacity", "settingsOpacity", "glassBlur",
                 "fontFamily", "fontSize", "iconSize", "iconFont",
                 "menuRadius", "menuPadding", "menuSpacing", "iconTheme",
-                "themedBarIcons", "barIconsColor", "themeCatColor", "catPermanentColor"
+                "themedBarIcons", "barIconsColor", "themeCatColor", "catPermanentColor", "thunarTheme"
             ]
         },
         {
@@ -27,7 +27,7 @@ Item {
             obj: BarSettings,
             keys: [
                 "backgroundStyle", "height", "radius", "marginLeft", "marginRight", "marginTop",
-                "marginBottom", "opacity", "multiMonitor", "entryAnimation", "animationDuration"
+                "marginBottom", "opacity", "multiMonitor", "entryAnimation", "animationDuration", "grayscaleTrayIcons", "themedTrayIcons"
             ]
         },
         {

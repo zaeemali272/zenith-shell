@@ -21,4 +21,5 @@ QtObject {
     property string barIconsColor: "#ffffff"
     property bool themeCatColor: true
     property string catPermanentColor: "#ffffff"
+    property string thunarTheme: "default" // "default" (Caelestia card) or "plain" (flat/full)
 }

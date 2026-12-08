@@ -181,6 +181,26 @@ ColumnLayout {
                 onToggled: WidgetSettings.enableResources = checked
             }
         }
+
+        SettingRow {
+            label: "Grayscale Systray Icons"
+            description: "Desaturate system tray icons to monochrome grayscale"
+            MaterialSwitch {
+                checked: BarSettings.grayscaleTrayIcons
+                onClicked: BarSettings.grayscaleTrayIcons = checked
+                onToggled: BarSettings.grayscaleTrayIcons = checked
+            }
+        }
+
+        SettingRow {
+            label: "Themed Systray Icons"
+            description: "Tint system tray icons with the active theme accent color"
+            MaterialSwitch {
+                checked: BarSettings.themedTrayIcons
+                onClicked: BarSettings.themedTrayIcons = checked
+                onToggled: BarSettings.themedTrayIcons = checked
+            }
+        }
     }
 
     // 2: Workspaces

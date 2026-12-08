@@ -14,4 +14,6 @@ QtObject {
     property bool multiMonitor: true
     property bool entryAnimation: true
     property int animationDuration: 100
+    property bool grayscaleTrayIcons: false
+    property bool themedTrayIcons: false
 }

@@ -65,12 +65,13 @@ RowLayout {
 
     function _isCallNotif(notif, actionsPair) {
         if (!notif) return false;
-        if (actionsPair.acc || actionsPair.dec) return true;
         let app = (notif.appName || "").toLowerCase();
         let text = ((notif.summary || "") + " " + (notif.body || "")).toLowerCase();
+        if (/\b(missed|ended|declined|cancelled|canceled|busy|no\s+answer|finished)\b/.test(text)) return false;
+        if (actionsPair.acc || actionsPair.dec) return true;
         if (/(incoming\s*(voice|video)?\s*call|is\s+calling|voice\s*call|video\s*call|started\s+a\s+call|ringing)/.test(text)) return true;
         let isChatApp = /(discord|vesktop|equibop|telegram|whatsapp|signal|slack|element|teams|zoom|skype|viber|messenger)/.test(app);
-        return isChatApp && /\bcall\b/.test(text) && !/\bmissed\b/.test(text);
+        return isChatApp && /\bcall\b/.test(text);
     }
 
     Timer {
