@@ -179,7 +179,8 @@ PanelWindow {
             visible: Theme.barIsCombined && Theme.barInnerModules
             anchors.verticalCenter: leftSide.verticalCenter
             x: leftSide.x - Theme.scaled(4)
-            width: leftSide.width + (combinedWithActive ? (activeWindowPill.width + Theme.scaled(12)) : Theme.scaled(8))
+            width: leftSide.width + (combinedWithActive ? (activeWindowPill.width + Theme.scaled(6)) : Theme.scaled(8))
+            Behavior on width { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
             height: Theme.pillHeight
             radius: Theme.pillRadius
             color: Theme.barModuleBg
@@ -220,11 +221,11 @@ PanelWindow {
 
             visible: BarSettings.showActiveWindow && displayTitle !== "" && fitsSpace
             anchors.left: leftSide.right
-            anchors.leftMargin: isInsideLeftWell ? Theme.scaled(4) : (Theme.barIsCombined ? Theme.scaled(10) : Theme.pillSpacing)
+            anchors.leftMargin: isInsideLeftWell ? Theme.scaled(0) : (Theme.barIsCombined ? Theme.scaled(10) : Theme.pillSpacing)
             anchors.verticalCenter: parent.verticalCenter
             height: isInsideLeftWell ? (Theme.pillHeight - Theme.scaled(6)) : (Theme.barIsCombined ? (Theme.pillHeight - Theme.scaled(2)) : Theme.pillHeight)
-            width: Math.min(Theme.scaled(230), activeWinRow.implicitWidth + Theme.scaled(20))
-            radius: Theme.pillRadius
+            width: Math.min(Theme.scaled(220), activeWinRow.implicitWidth + (isInsideLeftWell ? Theme.scaled(22) : Theme.scaled(20)))
+            radius: isInsideLeftWell ? height / 2 : Theme.pillRadius
             color: (activeWinMouse.containsMouse || popupOpen)
                 ? (Theme.barIsCombined ? Theme.barModuleBgHover : Qt.rgba(Theme.accentColor.r, Theme.accentColor.g, Theme.accentColor.b, 0.14))
                 : (isInsideLeftWell
@@ -251,8 +252,10 @@ PanelWindow {
 
             // Subtle divider between Workspaces and Active Window when combined
             Rectangle {
+                id: activeWinDivider
                 visible: activeWindowPill.isInsideLeftWell
                 anchors.left: parent.left
+                anchors.leftMargin: Theme.scaled(2)
                 anchors.verticalCenter: parent.verticalCenter
                 width: 1
                 height: Theme.scaled(12)
@@ -316,8 +319,11 @@ PanelWindow {
 
             Row {
                 id: activeWinRow
-                anchors.centerIn: parent
-                spacing: Theme.scaled(7)
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.horizontalCenter: activeWindowPill.isInsideLeftWell ? undefined : parent.horizontalCenter
+                anchors.left: activeWindowPill.isInsideLeftWell ? parent.left : undefined
+                anchors.leftMargin: activeWindowPill.isInsideLeftWell ? Theme.scaled(11) : 0
+                spacing: Theme.scaled(6)
 
                 Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
