@@ -317,6 +317,10 @@ PopupWindow {
                                     }
                                     Layout.preferredWidth: Theme.scaled(16)
                                     Layout.preferredHeight: Theme.scaled(16)
+                                    asynchronous: true
+                                    cache: true
+                                    sourceSize: Qt.size(Math.max(16, Math.round(Theme.scaled(16) * (Screen.devicePixelRatio || 1))),
+                                                        Math.max(16, Math.round(Theme.scaled(16) * (Screen.devicePixelRatio || 1))))
                                     fillMode: Image.PreserveAspectFit
                                     Layout.alignment: Qt.AlignVCenter
                                 }
