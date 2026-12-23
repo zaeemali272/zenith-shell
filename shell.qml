@@ -279,22 +279,26 @@ Scope {
         }
     }
 
-    // Lazy-warm heavy menu surfaces 1.2s after boot (or immediately on first open)
-    // so initial bar/lockscreen startup is faster while keeping 60/120Hz animations smooth.
-    // Staggered: warming both heavy surfaces in the same frame caused a
-    // visible hitch ~1.2s after boot. QuickSettings first (most-used),
-    // ControlCenter a beat later; either still loads instantly on open.
+    // Lazy-warm heavy menu surfaces well after boot (or immediately on first
+    // open) so initial bar/lockscreen startup is faster while keeping
+    // 60/120Hz animations smooth. Staggered: warming both heavy surfaces in
+    // the same frame caused a visible hitch after boot. QuickSettings first
+    // (most-used), ControlCenter much later; either still loads on open, and
+    // onLoaded latches the warmed flag so a surface opened before its timer
+    // fires is kept alive instead of being destroyed on first close.
+    // The timers also pause behind a fullscreen window / the lockscreen,
+    // where warming would only compete with what is actually on screen.
     property bool _qsWarmed: false
     property bool _ccWarmed: false
     Timer {
-        interval: 800
-        running: true
+        interval: 4000
+        running: !HyprlandService.isFullscreen && !LockService.locked
         repeat: false
         onTriggered: _qsWarmed = true
     }
     Timer {
-        interval: 2000
-        running: true
+        interval: 15000
+        running: !HyprlandService.isFullscreen && !LockService.locked
         repeat: false
         onTriggered: _ccWarmed = true
     }
@@ -302,6 +306,7 @@ Scope {
     Loader {
         id: controlCenterLoader
         active: _ccWarmed || CenterState.qsVisible || Variables.controlCenterOpen
+        onLoaded: _ccWarmed = true
         sourceComponent: Component {
             ControlCenter {}
         }
@@ -310,6 +315,7 @@ Scope {
     Loader {
         id: quickSettingsLoader
         active: _qsWarmed || QuickSettingsService.qsVisible || Variables.quickSettingsOpen
+        onLoaded: _qsWarmed = true
         sourceComponent: Component {
             QuickSettingsMenu {}
         }
@@ -359,12 +365,21 @@ Scope {
         sourceComponent: Component {
             SettingsWindow {
                 targetTab: settingsTargetTab
+                visible: true
+                // Only a hide after the window has actually been shown may
+                // tear the loader down; an initial visible:false during
+                // creation must not cancel the open request.
+                property bool _shown: false
                 Component.onCompleted: {
                     if (targetTab > 0) currentIndex = targetTab;
-                    visible = true;
+                    _shown = visible;
                 }
                 onVisibleChanged: {
-                    if (!visible) settingsVisible = false;
+                    if (visible) {
+                        _shown = true;
+                    } else if (_shown) {
+                        settingsVisible = false;
+                    }
                 }
             }
         }

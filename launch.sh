@@ -89,9 +89,17 @@ send_cmd() {
         sleep 0.8
     fi
 
-    # Native Hyprland global shortcut dispatcher (fastest Wayland protocol IPC)
+    # Native Hyprland global shortcut dispatcher (fastest Wayland protocol
+    # IPC). hyprctl syntax is `dispatch global zenith:<name>`; the
+    # hl.dsp.global(...) form is Lua config syntax, not a dispatcher, and
+    # hyprctl rejects it. Global shortcuts carry no argument, so commands
+    # with one (dashboard:pomodoro, settings:bar, ...) fall through to IPC
+    # below, which passes the full command. `qs` is not a registered
+    # shortcut name, so normalise it to the one that is.
     local base_cmd="${cmd%%:*}"
-    if command -v hyprctl >/dev/null 2>&1 && hyprctl dispatch "hl.dsp.global(\"zenith:$base_cmd\")" >/dev/null 2>&1; then
+    [ "$base_cmd" = "qs" ] && base_cmd="quicksettings"
+    if [[ "$cmd" != *:* ]] && command -v hyprctl >/dev/null 2>&1 \
+        && [ "$(hyprctl dispatch global "zenith:$base_cmd" 2>/dev/null)" = "ok" ]; then
         return 0
     fi
 

@@ -299,7 +299,17 @@ Item {
                             default: return 200;
                         }
                     }
-                    running: !HyprlandService.isFullscreen && !LockService.locked
+                    // Pause when the cat cannot be seen: bar window hidden
+                    // (fullscreen/lock, or any other hide), this cluster or
+                    // the sprite itself hidden, or a menu surface covering
+                    // the bar. Animating a 4-frame sprite every 50-220ms
+                    // forever otherwise keeps waking the shell at idle.
+                    // The visual is unchanged whenever the bar is in front.
+                    running: root.visible && catSubBtn.visible && catSprite.visible
+                             && (!root.QsWindow.window || root.QsWindow.window.visible)
+                             && !HyprlandService.isFullscreen && !LockService.locked
+                             && !QuickSettingsService.qsVisible
+                             && !DynamicIslandService.active
                     repeat: true
                     onTriggered: frameCount++
                 }
