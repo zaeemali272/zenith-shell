@@ -520,7 +520,7 @@ Item {
             // ================= SCREEN TIME (COMPACT, HOVER ONLY) =================
             Item {
                 id: screenTimeItem
-                visible: WidgetSettings.enableResources && root.anyHovered
+                visible: WidgetSettings.enableResources && WidgetSettings.enableScreenTime && root.anyHovered
                 implicitWidth: stBarRow.implicitWidth + Theme.scaled(10)
                 height: Theme.pillHeight - Theme.scaled(6)
                 Layout.alignment: Qt.AlignVCenter

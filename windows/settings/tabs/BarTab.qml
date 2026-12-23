@@ -547,6 +547,16 @@ ColumnLayout {
         }
 
         SettingRow {
+            label: "Enable Screen Time"
+            description: "Show active screen time in the system monitor on hover and on the lock screen"
+            MaterialSwitch {
+                checked: WidgetSettings.enableScreenTime
+                onClicked: WidgetSettings.enableScreenTime = checked
+                onToggled: WidgetSettings.enableScreenTime = checked
+            }
+        }
+
+        SettingRow {
             label: "Grayscale Systray Icons"
             description: "Desaturate system tray icons to monochrome grayscale"
             MaterialSwitch {

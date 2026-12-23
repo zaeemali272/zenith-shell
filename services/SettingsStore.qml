@@ -91,7 +91,7 @@ Item {
         {
             name: "widget",
             obj: WidgetSettings,
-            keys: ["enableMedia", "enableBattery", "enableResources", "enableNetwork", "enablePowerProfiles", "enableWeather"]
+            keys: ["enableMedia", "enableBattery", "enableResources", "enableNetwork", "enablePowerProfiles", "enableWeather", "enableScreenTime"]
         },
         {
             name: "workspace",
