@@ -1000,6 +1000,7 @@ ColumnLayout {
                     clip: true
 
                     SequentialAnimation on opacity {
+                        running: parent.visible
                         loops: Animation.Infinite
                         NumberAnimation { from: 0.35; to: 0.75; duration: 800 + index * 100; easing.type: Easing.InOutSine }
                         NumberAnimation { from: 0.75; to: 0.35; duration: 800 + index * 100; easing.type: Easing.InOutSine }

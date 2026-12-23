@@ -1,5 +1,6 @@
 // bar/Right/Tray.qml
 import "../.."
+import "../../Settings"
 import QtQuick
 import QtQuick.Layouts
 import Quickshell.Services.SystemTray
@@ -14,7 +15,7 @@ Rectangle {
     // `undefined === 0` -- always false -- which is why the empty-state icon
     // below it never appeared and the pill just sat there empty.
     readonly property int itemCount: SystemTray.items.values.length
-    visible: itemCount > 0
+    visible: BarSettings.showTray && itemCount > 0
 
     height: Theme.pillHeight
     implicitHeight: Theme.pillHeight

@@ -45,11 +45,11 @@ Item {
     Rectangle {
         id: mainPill
         anchors.centerIn: parent
-        anchors.leftMargin: Theme.barIsSticky ? 0 : Theme.scaled(WorkspaceSettings.barMargins || 0)
+        anchors.leftMargin: (Theme.barIsSticky || Theme.barIsCombined) ? 0 : Theme.scaled(WorkspaceSettings.barMargins || 0)
         height: Theme.pillHeight
         implicitHeight: Theme.pillHeight
         width: row.implicitWidth + (Theme.barIsSticky ? Theme.scaled(10) : Theme.scaled(20))
-        color: Theme.barIsFilled ? "transparent" : (pillHoverArea.containsMouse ? Theme.pillHoverColor : Theme.pillColor)
+        color: Theme.barIsUnified ? "transparent" : (pillHoverArea.containsMouse ? Theme.pillHoverColor : Theme.pillColor)
         radius: Theme.barIsSticky ? 0 : height / 2
         topLeftRadius: Theme.barIsSticky ? 0 : height / 2
         topRightRadius: Theme.barIsSticky ? 0 : height / 2

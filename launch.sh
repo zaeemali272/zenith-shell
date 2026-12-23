@@ -43,18 +43,28 @@ is_running() {
     [ -n "$(shell_pids)" ]
 }
 
+kill_tree() {
+    local sig="$1" pid="$2" child
+    for child in $(pgrep -P "$pid" 2>/dev/null || true); do
+        kill_tree "$sig" "$child"
+    done
+    kill "-$sig" "$pid" 2>/dev/null || true
+}
+
 stop_shell() {
-    local pids
+    local pids pid
     pids="$(shell_pids)"
     [ -n "$pids" ] || return 0
-    # shellcheck disable=SC2086
-    kill $pids 2>/dev/null
+    for pid in $pids; do
+        kill_tree TERM "$pid"
+    done
     for _ in $(seq 1 20); do
         is_running || return 0
         sleep 0.05
     done
-    # shellcheck disable=SC2086
-    kill -9 $(shell_pids) 2>/dev/null || true
+    for pid in $(shell_pids); do
+        kill_tree KILL "$pid"
+    done
 }
 
 start_shell() {

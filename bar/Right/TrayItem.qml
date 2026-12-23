@@ -49,7 +49,8 @@ MouseArea {
             }
         } else if (mouse.button === Qt.RightButton) {
             if (root.item.hasMenu && menuRef) {
-                menuRef.openFor(root.item, root);
+                let edge = Theme.barIsVertical ? (Theme.barIsLeft ? Edges.Right : Edges.Left) : Edges.Bottom;
+                menuRef.openFor(root.item, root, edge);
             } else {
                 try {
                     if (typeof root.item.contextMenu === "function") {

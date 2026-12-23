@@ -134,6 +134,7 @@ Rectangle {
                     visible: detail.loading
 
                     SequentialAnimation on opacity {
+                        running: parent.visible
                         loops: Animation.Infinite
                         NumberAnimation { from: 0.35; to: 0.75; duration: 800; easing.type: Easing.InOutSine }
                         NumberAnimation { from: 0.75; to: 0.35; duration: 800; easing.type: Easing.InOutSine }

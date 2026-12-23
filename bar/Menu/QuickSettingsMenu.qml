@@ -47,7 +47,11 @@ MenuWindow {
     onDismissed: QuickSettingsService.close()
 
     onShownChanged: {
-        if (shown) Qt.callLater(() => mainContent.forceActiveFocus());
+        if (shown) {
+            Qt.callLater(() => mainContent.forceActiveFocus());
+        } else {
+            QuickSettingsService.menuHovered = false;
+        }
     }
 
     // Outer clicks are dismissed by DismissOverlay; the input mask and the
@@ -57,13 +61,13 @@ MenuWindow {
         id: mainContent
         anchors.top: parent.top
         anchors.right: parent.right
-        anchors.topMargin: Theme.barMarginTop + Theme.scaled(4)
-        anchors.rightMargin: Theme.barMarginRight + (Theme.isSmallScreen ? Theme.scaled(4) : Theme.scaled(8))
+        anchors.topMargin: (Theme.barIsVertical ? Theme.scaled(8) : Theme.barMarginTop) + Theme.scaled(4)
+        anchors.rightMargin: Theme.barMarginRight + (Theme.isSmallScreen ? Theme.scaled(4) : Theme.scaled(8)) + ((Theme.barIsVertical && Theme.barIsRight) ? Theme.verticalBarWidth + Theme.scaled(4) : 0)
 
         // Production-ready dynamic & adaptive dimensions
         readonly property real maxMenuHeight: Math.min(
             Theme.scaled(820),
-            (screen ? screen.height : Theme.screenHeight) - Theme.barHeight - Theme.barMarginTop - Theme.scaled(24)
+            (screen ? screen.height : Theme.screenHeight) - (Theme.barIsVertical ? 0 : Theme.barHeight) - Theme.barMarginTop - Theme.scaled(24)
         )
         readonly property real minMenuHeight: Theme.scaled(240)
 
@@ -96,6 +100,13 @@ MenuWindow {
             NumberAnimation {
                 duration: Theme.animNormal
                 easing.type: Easing.OutCubic
+            }
+        }
+
+        HoverHandler {
+            onHoveredChanged: {
+                QuickSettingsService.menuHovered = hovered;
+                QuickSettingsService.scheduleHoverCheck();
             }
         }
 
