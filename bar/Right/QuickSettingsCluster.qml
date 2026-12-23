@@ -32,7 +32,7 @@ Item {
 
     Timer {
         id: batShowTimer
-            interval: 90
+        interval: 90
         repeat: false
         onTriggered: {
             if (batMouse.containsMouse && !QuickSettingsService.qsVisible && !DynamicIslandService.active
