@@ -513,8 +513,8 @@ cp -f "$PALETTE_STAGE" "$PALETTE"
 rm -f "$PALETTE_STAGE"
 log_ok "Palette written to $PALETTE"
 
-if [[ -p "$HOME/.cache/zenith_fifo" ]]; then
-    printf 'reload_theme\n' > "$HOME/.cache/zenith_fifo" 2>/dev/null || true
+if command -v quickshell >/dev/null 2>&1; then
+    quickshell ipc call zenith:menu reload_theme >/dev/null 2>&1 || true
 fi
 
 # Generate Kitty colors matching the active Zenith palette
@@ -3031,11 +3031,16 @@ EOF
 HOOKS_DIR="$SHELL_DIR/scripts/theme-hooks.d"
 if [[ -d "$HOOKS_DIR" ]]; then
     log_step "Executing app theme hooks"
+    hook_pids=()
     for hook in "$HOOKS_DIR"/*.sh; do
         if [[ -f "$hook" && -x "$hook" ]]; then
             log "Running hook: $(basename "$hook")"
-            "$hook" "$PALETTE" || log_err "Hook failed: $(basename "$hook")"
+            "$hook" "$PALETTE" || log_err "Hook failed: $(basename "$hook")" &
+            hook_pids+=($!)
         fi
+    done
+    for hp in "${hook_pids[@]}"; do
+        wait "$hp" 2>/dev/null || true
     done
 fi
 
@@ -3084,8 +3089,8 @@ if command -v gsettings >/dev/null 2>&1; then
 fi
 
 # Notify Zenith Shell for instant live recoloring
-if [[ -p "$HOME/.cache/zenith_fifo" ]]; then
-    printf 'reload_theme\n' > "$HOME/.cache/zenith_fifo" 2>/dev/null || true
+if command -v quickshell >/dev/null 2>&1; then
+    quickshell ipc call zenith:menu reload_theme >/dev/null 2>&1 || true
 fi
 
 log_ok "Zenith theme updated successfully."

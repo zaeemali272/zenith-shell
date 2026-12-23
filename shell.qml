@@ -63,9 +63,6 @@ Scope {
         function reload_theme(): void { Colors.reloadColors(); }
     }
 
-    // --- INSTANT IPC VIA NAMED PIPE (FIFO) ---
-    property string cmdPath: Quickshell.env("HOME") + "/.cache/zenith_fifo"
-    
     // --- NATIVE HYPRLAND GLOBAL SHORTCUTS ---
     //
     // Hyprland-dots binds keys to these with hl.dsp.global("zenith:<name>"):
@@ -136,21 +133,6 @@ Scope {
         }
     }
     
-    Process {
-        id: ipcReader
-        command: ["sh", "-c", "mkdir -p $HOME/.cache && while true; do rm -f " + cmdPath + " 2>/dev/null; mkfifo " + cmdPath + " 2>/dev/null; cat <> " + cmdPath + "; sleep 0.2; done"]
-        running: true
-        
-        stdout: SplitParser {
-            onRead: (data) => {
-                let cmd = data.trim();
-                if (cmd !== "") {
-                    handleCommand(cmd);
-                }
-            }
-        }
-    }
-
     function handleCommand(cmd) {
         let parts = cmd.split(":");
         let action = parts[0].trim();
@@ -297,16 +279,31 @@ Scope {
         }
     }
 
-    // Each menu binds its own `shown` to its service flag; MenuWindow owns
-    // `visible` so the exit animation can finish before the surface unmaps.
-    // Kept resident in memory like DynamicIslandOverlay to guarantee instant,
-    // buttery-smooth 60/120Hz opening animations without on-demand surface allocation lag.
-    ControlCenter {
-        id: controlCenterMenu
+    // Lazy-warm heavy menu surfaces 1.2s after boot (or immediately on first open)
+    // so initial bar/lockscreen startup is faster while keeping 60/120Hz animations smooth.
+    property bool _menusWarmed: false
+    Timer {
+        id: menuWarmupTimer
+        interval: 1200
+        running: true
+        repeat: false
+        onTriggered: _menusWarmed = true
     }
 
-    QuickSettingsMenu {
-        id: quickSettingsMenu
+    Loader {
+        id: controlCenterLoader
+        active: _menusWarmed || CenterState.qsVisible || Variables.controlCenterOpen
+        sourceComponent: Component {
+            ControlCenter {}
+        }
+    }
+
+    Loader {
+        id: quickSettingsLoader
+        active: _menusWarmed || QuickSettingsService.qsVisible || Variables.quickSettingsOpen
+        sourceComponent: Component {
+            QuickSettingsMenu {}
+        }
     }
 
     NotificationPopup {

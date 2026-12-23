@@ -293,6 +293,8 @@ for s_path in targets:
             data = json.load(f)
         data["workbench.colorCustomizations"] = colors
         data["editor.tokenColorCustomizations"] = tokens
+        if not data.get("terminal.integrated.fontFamily"):
+            data["terminal.integrated.fontFamily"] = "'JetBrainsMono Nerd Font', 'Symbols Nerd Font', monospace"
         data["editor.fontWeight"] = "500"
         data["terminal.integrated.fontWeight"] = "500"
         data["terminal.integrated.fontWeightBold"] = "bold"

@@ -31,8 +31,6 @@ export ZENITH_ROOT="$SHELL_DIR"
 export QML_IMPORT_PATH="$SHELL_DIR"
 export QML2_IMPORT_PATH="$SHELL_DIR"
 
-FIFO_FILE="${XDG_CACHE_HOME:-$HOME/.cache}/zenith_fifo"
-
 # Matched on the command line, not the process name: on NixOS the binary is a
 # wrapper whose comm is ".quickshell-wra", so `pkill -x quickshell` never
 # matched anything and every "restart" started a second shell beside the
@@ -89,10 +87,6 @@ send_cmd() {
     if ! is_running; then
         start_shell
         sleep 0.8
-    fi
-
-    if [ -p "$FIFO_FILE" ] && timeout 0.3 bash -c 'printf "%s\n" "$1" > "$2"' _ "$cmd" "$FIFO_FILE" 2>/dev/null; then
-        return 0
     fi
 
     # Native Hyprland global shortcut dispatcher (fastest Wayland protocol IPC)

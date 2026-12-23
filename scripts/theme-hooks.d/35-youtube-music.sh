@@ -96,10 +96,19 @@ ytmusic-player-queue,
 ytmusic-player-bar,
 ytmusic-miniplayer,
 ytmusic-miniplayer.ytmusic-app,
-#miniplayer {{
+#miniplayer,
+.background-gradient.ytmusic-browse-response,
+#background.ytmusic-browse-response,
+ytmusic-fullbleed-thumbnail-renderer,
+ytmusic-browse-response .immersive-background {{
     background-color: {solid_bg} !important;
     background: {solid_bg} !important;
     background-image: none !important;
+}}
+
+ytmusic-fullbleed-thumbnail-renderer img,
+ytmusic-fullbleed-thumbnail-renderer yt-img-shadow {{
+    opacity: 0 !important;
 }}
 
 /* Transparent Navbar & Sidebar so page/ambient background flows behind them */
@@ -164,54 +173,270 @@ ytmusic-guide-entry-renderer:hover tp-yt-paper-item {{
     background-color: rgba(255, 255, 255, 0.05) !important;
 }}
 
-ytmusic-guide-entry-renderer[active] tp-yt-paper-item {{
+ytmusic-guide-entry-renderer[active] tp-yt-paper-item,
+ytmusic-guide-entry-renderer[is-active] tp-yt-paper-item {{
     background-color: rgba({pri_r}, {pri_g}, {pri_b}, 0.16) !important;
     color: {pri} !important;
 }}
 
-ytmusic-guide-entry-renderer[active] yt-icon {{
+ytmusic-guide-entry-renderer[active] yt-icon,
+ytmusic-guide-entry-renderer[is-active] yt-icon,
+ytmusic-guide-entry-renderer[active] .title,
+ytmusic-guide-entry-renderer[is-active] .title {{
     color: {pri} !important;
 }}
 
 /* ==========================================================================
-   4. SLEEK TOP NAVBAR
+   4. TOP NAVBAR & SEARCH BAR
    ========================================================================== */
 ytmusic-nav-bar {{
     display: flex !important;
-    justify-content: flex-start !important;
+    justify-content: flex-end !important;
     align-items: center !important;
+    padding-right: 12px !important;
     box-shadow: none !important;
     border: none !important;
-    transition: transform 0.3s ease !important;
 }}
 
-ytmusic-nav-bar > *:not(.left-content) {{
-    opacity: 0 !important;
-    pointer-events: none !important;
-    transition: opacity 0.3s ease !important;
+ytmusic-nav-bar > * {{
+    opacity: 1 !important;
+    pointer-events: auto !important;
 }}
 
 ytmusic-nav-bar .left-content {{
+    order: 1 !important;
     display: flex !important;
     align-items: center !important;
     padding-left: 12px !important;
+    margin-right: auto !important;
 }}
 
 ytmusic-nav-bar .left-content > * {{
     margin-right: 0.5rem !important;
 }}
 
-ytmusic-nav-bar:hover > *:not(.left-content) {{
-    opacity: 1 !important;
+ytmusic-nav-bar .center-content,
+ytmusic-nav-bar .center-content.ytmusic-nav-bar {{
+    order: 2 !important;
+    margin: 0 10px 0 0 !important;
+    padding: 0 !important;
+    flex: 0 0 auto !important;
+    width: auto !important;
+    position: static !important;
+    display: flex !important;
+    align-items: center !important;
+    overflow: visible !important;
+}}
+
+ytmusic-nav-bar .right-content,
+ytmusic-nav-bar .right-content.ytmusic-nav-bar {{
+    order: 3 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    flex: 0 0 auto !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+}}
+
+/* Larger profile picture on the far right */
+ytmusic-settings-button,
+ytmusic-settings-button tp-yt-paper-icon-button,
+ytmusic-settings-button yt-icon-button,
+ytmusic-settings-button button,
+#avatar-btn {{
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 38px !important;
+    min-width: 38px !important;
+    max-width: 38px !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    max-height: 38px !important;
+    aspect-ratio: 1 / 1 !important;
+    border-radius: 50% !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    overflow: hidden !important;
+}}
+
+ytmusic-nav-bar .right-content yt-img-shadow,
+ytmusic-nav-bar .right-content img,
+ytmusic-settings-button yt-img-shadow,
+ytmusic-settings-button img,
+#avatar-btn yt-img-shadow,
+#avatar-btn img {{
+    width: 38px !important;
+    min-width: 38px !important;
+    max-width: 38px !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    max-height: 38px !important;
+    aspect-ratio: 1 / 1 !important;
+    border-radius: 50% !important;
+    object-fit: cover !important;
+    display: block !important;
+    overflow: hidden !important;
+}}
+
+/* Search bar: body background, clean centered icon until clicked */
+ytmusic-search-box {{
+    width: 38px !important;
+    min-width: 38px !important;
+    max-width: 38px !important;
+    height: 38px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    position: relative !important;
+    box-sizing: border-box !important;
+    background: transparent !important;
+    border: none !important;
+    outline: none !important;
+    transition: width 0.22s ease, min-width 0.22s ease, max-width 0.22s ease !important;
+}}
+
+ytmusic-search-box .search-container.ytmusic-search-box {{
+    width: 100% !important;
+    height: 38px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-sizing: border-box !important;
+    background: transparent !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+}}
+
+ytmusic-search-box .search-box.ytmusic-search-box {{
+    width: 100% !important;
+    height: 38px !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+    background-color: {solid_bg} !important;
+    background: {solid_bg} !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+}}
+
+ytmusic-search-box:not(:focus-within):not([opened]) .search-box.ytmusic-search-box {{
+    padding: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    border-radius: 999px !important;
+    cursor: pointer !important;
+}}
+
+ytmusic-search-box:not(:focus-within):not([opened]) .search-icon.ytmusic-search-box {{
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 20px !important;
+    height: 20px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    position: static !important;
+}}
+
+/* Keep input clickable over the icon so clicking immediately focuses it */
+ytmusic-search-box:not(:focus-within):not([opened]) input.ytmusic-search-box {{
+    opacity: 0 !important;
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    cursor: pointer !important;
     pointer-events: auto !important;
+    z-index: 2 !important;
+}}
+
+ytmusic-search-box:not(:focus-within):not([opened]) #clear-button {{
+    display: none !important;
+}}
+
+ytmusic-search-box[opened],
+ytmusic-search-box:focus-within {{
+    width: 320px !important;
+    min-width: 320px !important;
+    max-width: 320px !important;
+}}
+
+ytmusic-search-box[opened] .search-box.ytmusic-search-box,
+ytmusic-search-box:focus-within .search-box.ytmusic-search-box {{
+    padding: 0 12px !important;
+    display: flex !important;
+    align-items: center !important;
+    border: 1px solid {pri} !important;
+    border-radius: 12px !important;
+}}
+
+ytmusic-search-box input.ytmusic-search-box {{
+    color: {fg} !important;
+    caret-color: {pri} !important;
+}}
+
+ytmusic-search-box input.ytmusic-search-box::placeholder {{
+    color: {fg_muted} !important;
+}}
+
+ytmusic-search-box .search-icon.ytmusic-search-box,
+ytmusic-search-box:focus-within .search-icon.ytmusic-search-box,
+ytmusic-search-box[opened] .search-icon.ytmusic-search-box {{
+    color: {pri} !important;
+}}
+
+#suggestion-list.ytmusic-search-box:not(:has(ytmusic-search-suggestion)) {{
+    display: none !important;
+}}
+
+#suggestion-list.ytmusic-search-box:has(ytmusic-search-suggestion) {{
+    background-color: {solid_bg} !important;
+    background: {solid_bg} !important;
+    border: 1px solid rgba({pri_r}, {pri_g}, {pri_b}, 0.25) !important;
+    border-radius: 12px !important;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7) !important;
+    overflow: hidden !important;
+}}
+
+ytmusic-search-suggestions-section {{
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+}}
+
+ytmusic-search-suggestion {{
+    color: {fg} !important;
+}}
+
+ytmusic-search-suggestion:hover,
+ytmusic-search-suggestion[aria-selected="true"] {{
+    background-color: rgba({pri_r}, {pri_g}, {pri_b}, 0.14) !important;
+    color: {pri} !important;
 }}
 
 /* ==========================================================================
-   5. PLAYER SLIDER & PROGRESS BAR (FIXED & HIGH VISIBILITY)
+   5. PLAYER BAR, MINIPLAYER HOST, CONTROLS & TIME SLIDER (THEMED)
    ========================================================================== */
-ytmusic-player-bar,
+ytmusic-app ytmusic-player-bar,
+ytmusic-app .ytMusicMiniPlayerHost {{
+    background-color: {solid_bg} !important;
+    background: {solid_bg} !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-radius: 16px !important;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.65) !important;
+    overflow: visible !important;
+}}
+
 #player-bar-background,
 ytmusic-app-layout #player-bar-background {{
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
     overflow: visible !important;
 }}
 
@@ -221,41 +446,168 @@ ytmusic-player-bar .right-controls {{
     background: transparent !important;
 }}
 
-/* Progress bar container variables (inset cleanly inside player bar, below top border) */
-#progress-bar.ytmusic-player-bar,
-ytmusic-player-bar tp-yt-paper-slider,
-ytmusic-player-bar tp-yt-paper-progress {{
-    --paper-slider-height: 3px !important;
+ytmusic-player-bar .title.ytmusic-player-bar,
+.ytMusicMiniPlayerHost .title {{
+    color: {fg} !important;
+}}
+
+ytmusic-player-bar .byline.ytmusic-player-bar,
+ytmusic-player-bar .time-info.ytmusic-player-bar,
+.ytMusicMiniPlayerHost .byline,
+.ytMusicMiniPlayerHost .time-info {{
+    color: {fg_muted} !important;
+}}
+
+/* Play / Pause button */
+ytmusic-app ytmusic-player-bar #play-pause-button,
+ytmusic-app ytmusic-player-bar #play-pause-button tp-yt-paper-icon-button,
+ytmusic-app ytmusic-player-bar #play-pause-button button,
+ytmusic-app .ytMusicMiniPlayerHost #play-pause-button,
+ytmusic-app .ytMusicMiniPlayerHost [aria-label="Play"],
+ytmusic-app .ytMusicMiniPlayerHost [aria-label="Pause"] {{
+    background-color: rgba({pri_r}, {pri_g}, {pri_b}, 0.18) !important;
+    color: {pri} !important;
+    border: 1px solid rgba({pri_r}, {pri_g}, {pri_b}, 0.45) !important;
+    border-radius: 50% !important;
+    transition: background-color 0.15s ease, color 0.15s ease !important;
+}}
+
+ytmusic-app ytmusic-player-bar #play-pause-button:hover,
+ytmusic-app ytmusic-player-bar #play-pause-button:hover tp-yt-paper-icon-button,
+ytmusic-app ytmusic-player-bar #play-pause-button:hover button,
+ytmusic-app .ytMusicMiniPlayerHost #play-pause-button:hover,
+ytmusic-app .ytMusicMiniPlayerHost [aria-label="Play"]:hover,
+ytmusic-app .ytMusicMiniPlayerHost [aria-label="Pause"]:hover {{
+    background-color: {pri} !important;
+    color: {on_pri} !important;
+}}
+
+ytmusic-player-bar yt-icon-button:hover,
+ytmusic-player-bar tp-yt-paper-icon-button:hover,
+.ytMusicMiniPlayerHost yt-icon-button:hover,
+.ytMusicMiniPlayerHost tp-yt-paper-icon-button:hover,
+.ytMusicMiniPlayerHost button:hover {{
+    color: {pri} !important;
+}}
+
+.ytMusicMiniPlayerHost [aria-pressed="true"] {{
+    color: {pri} !important;
+}}
+
+/* Progress bar container variables (pierces Shadow DOM & Cairo MiniPlayer) */
+ytmusic-app ytmusic-player-bar #progress-bar.ytmusic-player-bar,
+ytmusic-app ytmusic-player-bar #progress-bar.ytmusic-player-bar tp-yt-paper-progress,
+ytmusic-app ytmusic-player-bar #progress-bar.ytmusic-player-bar #sliderBar,
+ytmusic-app ytmusic-player-bar tp-yt-paper-slider,
+ytmusic-app ytmusic-player-bar tp-yt-paper-progress,
+ytmusic-app .ytMusicMiniPlayerHost,
+ytmusic-app .ytMusicMiniPlayerProgressBarWrapper,
+ytmusic-app .ytMusicMiniPlayerProgressBarWrapper tp-yt-paper-slider,
+ytmusic-app .ytMusicMiniPlayerProgressBarWrapper tp-yt-paper-progress {{
+    --paper-slider-height: 4px !important;
     --paper-slider-active-color: {pri} !important;
-    --paper-slider-secondary-color: rgba({pri_r}, {pri_g}, {pri_b}, 0.4) !important;
-    --paper-slider-container-color: rgba(255, 255, 255, 0.25) !important;
-    --paper-slider-bar-color: rgba(255, 255, 255, 0.25) !important;
+    --paper-slider-secondary-color: rgba({pri_r}, {pri_g}, {pri_b}, 0.35) !important;
+    --paper-slider-container-color: rgba(255, 255, 255, 0.22) !important;
+    --paper-slider-bar-color: rgba(255, 255, 255, 0.22) !important;
     --paper-slider-knob-color: {pri} !important;
     --paper-slider-knob-start-color: {pri} !important;
     --paper-slider-knob-start-border-color: {pri} !important;
     --paper-slider-pin-color: {pri} !important;
 
     --paper-progress-active-color: {pri} !important;
-    --paper-progress-secondary-color: rgba({pri_r}, {pri_g}, {pri_b}, 0.4) !important;
-    --paper-progress-container-color: rgba(255, 255, 255, 0.25) !important;
+    --paper-progress-secondary-color: rgba({pri_r}, {pri_g}, {pri_b}, 0.35) !important;
+    --paper-progress-container-color: rgba(255, 255, 255, 0.22) !important;
+    --ytmusic-player-bar-progress-color: {pri} !important;
+    --yt-spec-static-brand-red: {pri} !important;
+    --yt-spec-themed-red: {pri} !important;
+    --yt-spec-brand-icon-active: {pri} !important;
+    --yt-spec-call-to-action: {pri} !important;
 }}
 
-#progress-bar.ytmusic-player-bar {{
-    top: -12px !important;
+/* Sit cleanly inside the top of the rounded player bar so top/hover isn't clipped */
+ytmusic-app ytmusic-player-bar #progress-bar.ytmusic-player-bar,
+ytmusic-app .ytMusicMiniPlayerProgressBarWrapper {{
+    top: 2px !important;
     left: 16px !important;
     right: 16px !important;
     width: auto !important;
+    transform: none !important;
+    overflow: visible !important;
+    z-index: 5 !important;
 }}
 
-#progress-bar.ytmusic-player-bar:hover {{
-    --paper-slider-height: 5px !important;
+/* Rounded track + theme ONLY played fill & playhead thumb (never full-width scrubber) */
+.ytMusicMiniPlayerProgressBarWrapper [class*="ProgressBarLine"],
+.ytMusicMiniPlayerProgressBarWrapper [class*="Track"] {{
+    border-radius: 999px !important;
 }}
 
-/* Draggable thumb / knob */
+.ytMusicMiniPlayerProgressBarWrapper [class*="ProgressBarPlayed"],
+.ytMusicMiniPlayerProgressBarWrapper [style*="linear-gradient"] {{
+    background: {pri} !important;
+    background-color: {pri} !important;
+    background-image: none !important;
+    border-radius: 999px !important;
+}}
+
+.ytMusicMiniPlayerProgressBarWrapper [class*="PlayheadDot"],
+.ytMusicMiniPlayerProgressBarWrapper [class*="Playhead"] > div {{
+    background: {pri} !important;
+    background-color: {pri} !important;
+    border-radius: 50% !important;
+    box-shadow: 0 0 8px rgba({pri_r}, {pri_g}, {pri_b}, 0.6) !important;
+}}
+
+ytmusic-app .ytMusicMiniPlayerProgressBarWrapper #progress-bar,
+ytmusic-app .ytMusicMiniPlayerProgressBarWrapper tp-yt-paper-slider {{
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    overflow: visible !important;
+}}
+
+#progress-bar.ytmusic-player-bar #progressContainer.tp-yt-paper-progress,
+#progress-bar.ytmusic-player-bar #sliderBar.tp-yt-paper-slider,
+.ytMusicMiniPlayerProgressBarWrapper #progressContainer.tp-yt-paper-progress,
+.ytMusicMiniPlayerProgressBarWrapper #sliderBar.tp-yt-paper-slider {{
+    background-color: rgba(255, 255, 255, 0.18) !important;
+    border-radius: 999px !important;
+}}
+
+#progress-bar.ytmusic-player-bar #primaryProgress.tp-yt-paper-progress,
+#progress-bar.ytmusic-player-bar #primaryProgress,
+.ytMusicMiniPlayerProgressBarWrapper #primaryProgress.tp-yt-paper-progress,
+.ytMusicMiniPlayerProgressBarWrapper #primaryProgress {{
+    background: {pri} !important;
+    background-color: {pri} !important;
+    background-image: none !important;
+    border-radius: 999px !important;
+}}
+
+#progress-bar.ytmusic-player-bar #secondaryProgress.tp-yt-paper-progress,
+#progress-bar.ytmusic-player-bar #secondaryProgress,
+.ytMusicMiniPlayerProgressBarWrapper #secondaryProgress.tp-yt-paper-progress,
+.ytMusicMiniPlayerProgressBarWrapper #secondaryProgress {{
+    background: rgba({pri_r}, {pri_g}, {pri_b}, 0.35) !important;
+    background-color: rgba({pri_r}, {pri_g}, {pri_b}, 0.35) !important;
+}}
+
+#progress-bar.ytmusic-player-bar:hover,
+.ytMusicMiniPlayerProgressBarWrapper:hover {{
+    --paper-slider-height: 6px !important;
+}}
+
+/* Draggable thumb / knob always crisp & visible */
 #progress-bar.ytmusic-player-bar #sliderKnob.tp-yt-paper-slider .slider-knob-inner,
-#progress-bar.ytmusic-player-bar #sliderKnob.tp-yt-paper-slider {{
+#progress-bar.ytmusic-player-bar #sliderKnob.tp-yt-paper-slider,
+.ytMusicMiniPlayerProgressBarWrapper #sliderKnob.tp-yt-paper-slider .slider-knob-inner,
+.ytMusicMiniPlayerProgressBarWrapper #sliderKnob.tp-yt-paper-slider {{
+    opacity: 1 !important;
+    transform: scale(1) !important;
     background-color: {pri} !important;
     border-color: {pri} !important;
+    box-shadow: 0 0 8px rgba({pri_r}, {pri_g}, {pri_b}, 0.55) !important;
 }}
 
 /* Volume Slider */
@@ -263,6 +615,11 @@ tp-yt-paper-slider#volume-slider {{
     --paper-slider-active-color: {pri} !important;
     --paper-slider-knob-color: {pri} !important;
     --paper-slider-container-color: rgba(255, 255, 255, 0.22) !important;
+}}
+
+tp-yt-paper-slider#volume-slider #primaryProgress {{
+    background: {pri} !important;
+    background-color: {pri} !important;
 }}
 
 /* ==========================================================================
@@ -309,7 +666,17 @@ ytmusic-player-queue-item:hover {{
 }}
 
 ytmusic-player-queue-item[selected] {{
-    background-color: rgba({pri_r}, {pri_g}, {pri_b}, 0.14) !important;
+    background-color: rgba({pri_r}, {pri_g}, {pri_b}, 0.16) !important;
+}}
+
+ytmusic-player-queue-item[selected] .song-title {{
+    color: {pri} !important;
+}}
+
+/* Active player controls (shuffle, repeat, like) */
+ytmusic-player-bar tp-yt-paper-icon-button[aria-pressed="true"],
+ytmusic-player-bar yt-button-shape button[aria-pressed="true"] {{
+    color: {pri} !important;
 }}
 
 /* Tabs (Up Next, Lyrics, Comments, Related) */
@@ -346,6 +713,7 @@ ytmusic-chip-cloud-chip-renderer .gradient-box.ytmusic-chip-cloud-chip-renderer 
 
 ytmusic-chip-cloud-chip-renderer a.ytmusic-chip-cloud-chip-renderer {{
     background: rgba(255, 255, 255, 0.08) !important;
+    color: {fg} !important;
     border: none !important;
     border-radius: 8px !important;
     height: 32px !important;
@@ -355,11 +723,24 @@ ytmusic-chip-cloud-chip-renderer a.ytmusic-chip-cloud-chip-renderer {{
     align-items: center !important;
 }}
 
+ytmusic-chip-cloud-chip-renderer a.ytmusic-chip-cloud-chip-renderer yt-formatted-string {{
+    color: inherit !important;
+}}
+
 ytmusic-chip-cloud-chip-renderer[chip-style="STYLE_PRIMARY"] a.ytmusic-chip-cloud-chip-renderer,
-ytmusic-chip-cloud-chip-renderer[selected] a.ytmusic-chip-cloud-chip-renderer {{
-    background-color: {pri} !important;
-    color: {on_pri} !important;
-    border: none !important;
+ytmusic-chip-cloud-chip-renderer[chip-style="STYLE_LARGE_TRANSLUCENT_AND_SELECTED_WHITE"] a.ytmusic-chip-cloud-chip-renderer,
+ytmusic-chip-cloud-chip-renderer[selected] a.ytmusic-chip-cloud-chip-renderer,
+ytmusic-chip-cloud-chip-renderer[is-selected] a.ytmusic-chip-cloud-chip-renderer {{
+    background-color: rgba({pri_r}, {pri_g}, {pri_b}, 0.16) !important;
+    color: {pri} !important;
+    border: 1px solid {pri} !important;
+}}
+
+/* Fix black text on dark buttons (e.g. Save button) */
+button.yt-spec-button-shape-next--mono.yt-spec-button-shape-next--filled,
+button.yt-spec-button-shape-next--mono.yt-spec-button-shape-next--tonal {{
+    background-color: rgba(255, 255, 255, 0.08) !important;
+    color: {pri} !important;
 }}
 
 /* Minimalist Scrollbar */
