@@ -48,7 +48,7 @@ Item {
 
     Timer {
         id: tooltipShowTimer
-        interval: 180
+        interval: 90
         repeat: false
         onTriggered: {
             if (root.anyHovered && !QuickSettingsService.qsVisible && !DynamicIslandService.active) {

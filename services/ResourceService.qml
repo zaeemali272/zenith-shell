@@ -47,12 +47,14 @@ Item {
                     service.load = data.load ?? 0.0;
                     service.loadPerc = data.load_perc ?? 0;
                     service.fs = data.fs ?? 0;
-                    service.cpuModel = data.cpu_model ?? "";
-                    service.freq = data.freq ?? "";
-                    service.arch = data.arch ?? "";
-                    service.kernel = data.kernel ?? "";
-                    service.ip = data.ip ?? "";
-                    service.netIface = data.net_iface ?? "";
+                    // Static-ish fields: guard so unchanged values don't
+                    // churn bindings every 1.5s sample.
+                    if (service.cpuModel !== (data.cpu_model ?? "")) service.cpuModel = data.cpu_model ?? "";
+                    if (service.freq !== (data.freq ?? "")) service.freq = data.freq ?? "";
+                    if (service.arch !== (data.arch ?? "")) service.arch = data.arch ?? "";
+                    if (service.kernel !== (data.kernel ?? "")) service.kernel = data.kernel ?? "";
+                    if (service.ip !== (data.ip ?? "")) service.ip = data.ip ?? "";
+                    if (service.netIface !== (data.net_iface ?? "")) service.netIface = data.net_iface ?? "";
                     service.netDown = data.net_down ?? 0;
                     service.netUp = data.net_up ?? 0;
 

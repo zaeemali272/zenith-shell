@@ -228,7 +228,7 @@ Item {
 
     Timer {
         id: nmDebounceTimer
-        interval: 1500
+        interval: 450 // was 1500: network changes felt laggy in bar/panel
         repeat: false
         onTriggered: service.listCached()
     }

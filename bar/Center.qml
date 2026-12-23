@@ -1116,7 +1116,7 @@ RowLayout {
         // --- MEDIA / WEATHER TOOLTIP TIMERS ---
         Timer {
             id: mediaShowTimer
-            interval: 180
+            interval: 90
             onTriggered: {
                 if (mprisMouse.containsMouse && !CenterState.qsVisible && !DynamicIslandService.active) {
                     calendarShowTimer.stop();
@@ -1146,7 +1146,7 @@ RowLayout {
         // --- CALENDAR TOOLTIP TIMERS ---
         Timer {
             id: calendarShowTimer
-            interval: 180
+            interval: 90
             onTriggered: {
                 if (clockMouse.containsMouse && !CenterState.qsVisible && !DynamicIslandService.active) {
                     mediaShowTimer.stop();

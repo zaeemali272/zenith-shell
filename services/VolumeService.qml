@@ -46,6 +46,7 @@ Item {
     }
 
     function toggleMute() {
+        muted = !muted; // optimistic: OSD/bar react this frame, wpctl confirms
         setMuteProc.command = ["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"];
         setMuteProc.running = false;
         setMuteProc.running = true;
@@ -53,6 +54,8 @@ Item {
 
     function setOutputVolume(val) {
         let pct = Math.max(0, Math.min(150, val));
+        outputVolume = pct; // optimistic, confirmed by next PipeWire event
+        if (pct > 0) muted = false;
         setOutVolProc.command = ["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", (pct / 100).toFixed(2)];
         setOutVolProc.running = false;
         setOutVolProc.running = true;
@@ -67,6 +70,7 @@ Item {
 
     function setMicVolume(val) {
         let pct = Math.max(0, Math.min(150, val));
+        micVolume = pct;
         setMicVolProc.command = ["wpctl", "set-volume", "@DEFAULT_AUDIO_SOURCE@", (pct / 100).toFixed(2)];
         setMicVolProc.running = false;
         setMicVolProc.running = true;
@@ -84,6 +88,8 @@ Item {
     // later event (a volume key) happened to fire with the panel open.
     // Per-application streams are only needed by the panel itself.
     property bool _pendingDevUpdate: false
+    property string _sinksJson: ""
+    property string _sourcesJson: ""
     function _performUpdate() {
         if (!volExec.running) volExec.running = true;
         if (devExec.running) {
@@ -96,7 +102,9 @@ Item {
 
     Timer {
         id: updateTimer
-        interval: 300
+        // pw-mon is already throttled to 1 line/s by awk; 300ms here only
+        // added perceived lag to volume keys/OSD. 60ms still coalesces bursts.
+        interval: 60
         onTriggered: _performUpdate()
     }
 
@@ -261,8 +269,16 @@ Item {
                 if (!text || text.trim() === "") return;
                 try {
                     let data = JSON.parse(text);
-                    if (data.sinks) service.sinks = data.sinks;
-                    if (data.sources) service.sources = data.sources;
+                    // Only assign on real change: a fresh array every PipeWire
+                    // event rebuilds every device delegate in the panel.
+                    if (data.sinks) {
+                        let s = JSON.stringify(data.sinks);
+                        if (s !== service._sinksJson) { service._sinksJson = s; service.sinks = data.sinks; }
+                    }
+                    if (data.sources) {
+                        let s = JSON.stringify(data.sources);
+                        if (s !== service._sourcesJson) { service._sourcesJson = s; service.sources = data.sources; }
+                    }
                     if (data.activeSinkId !== undefined) service.activeSinkId = data.activeSinkId;
                     if (data.activeSourceId !== undefined) service.activeSourceId = data.activeSourceId;
                 } catch (e) {}
