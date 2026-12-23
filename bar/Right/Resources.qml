@@ -206,7 +206,8 @@ Item {
                 } else if (mouse.button === Qt.MiddleButton) {
                     root.launchBtop();
                 } else {
-                    QuickSettingsService.toggle("main");
+                    root.tooltipOpen = false;
+                    ResourceService.monitorOpen = !ResourceService.monitorOpen;
                 }
             }
         }
@@ -281,7 +282,8 @@ Item {
                         } else if (mouse.button === Qt.MiddleButton) {
                             root.launchBtop();
                         } else {
-                            QuickSettingsService.toggle("network");
+                            root.tooltipOpen = false;
+                            ResourceService.monitorOpen = !ResourceService.monitorOpen;
                         }
                     }
                 }

@@ -272,6 +272,7 @@ Scope {
             QuickSettingsService.close();
             DynamicIslandService.close();
             ScreenTimeService.windowOpen = false;
+            ResourceService.monitorOpen = false;
             cheatsheetVisible = false;
             idleGcTimer.restart();
         }
@@ -413,6 +414,17 @@ Scope {
         active: ScreenshotService.active
         sourceComponent: Component {
             ScreenshotOverlay {}
+        }
+    }
+
+    Loader {
+        id: sysMonLoader
+        active: ResourceService.monitorOpen
+        sourceComponent: Component {
+            SystemMonitorWindow {
+                shown: true
+                onDismissed: ResourceService.monitorOpen = false
+            }
         }
     }
 }

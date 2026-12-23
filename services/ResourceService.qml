@@ -27,7 +27,38 @@ Item {
     property int netUp: 0
     property var cpuHistory: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
 
+    property bool monitorOpen: false
+    property string monitorSortBy: "cpu"
+    property var monitorData: ({})
+
     readonly property string scriptPath: PathSettings.scriptsDir + "/resources.sh"
+    readonly property string monitorScriptPath: PathSettings.scriptsDir + "/system_monitor.py"
+
+    onMonitorOpenChanged: {
+        if (monitorOpen) refreshMonitor();
+    }
+
+    onMonitorSortByChanged: {
+        if (monitorOpen) refreshMonitor();
+    }
+
+    function refreshMonitor() {
+        if (monProc.running) return;
+        monProc.command = ["python3", monitorScriptPath, monitorSortBy];
+        monProc.running = true;
+    }
+
+    function killProcess(pid) {
+        if (!pid) return;
+        killProc.running = false;
+        killProc.command = ["kill", "-TERM", String(pid)];
+        killProc.running = true;
+    }
+
+    function openBtop() {
+        if (btopExec.running) return;
+        btopExec.running = true;
+    }
 
     // Continuous streaming daemon process (pauses automatically while locked)
     Process {
@@ -69,5 +100,36 @@ Item {
         id: restartTimer
         interval: 3000
         onTriggered: proc.running = true
+    }
+
+    Process {
+        id: monProc
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    if (text && text.trim() !== "") {
+                        service.monitorData = JSON.parse(text);
+                    }
+                } catch (e) {}
+            }
+        }
+    }
+
+    Timer {
+        id: monTimer
+        interval: 1500
+        repeat: true
+        running: service.monitorOpen && !LockService.locked
+        onTriggered: service.refreshMonitor()
+    }
+
+    Process {
+        id: killProc
+        onExited: service.refreshMonitor()
+    }
+
+    Process {
+        id: btopExec
+        command: ["kitty", "-e", "btop"]
     }
 }
