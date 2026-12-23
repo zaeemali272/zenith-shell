@@ -24,6 +24,11 @@ Window {
         if (targetTab > 0) {
             view.currentIndex = targetTab;
         }
+        settingsFlickable.forceActiveFocus();
+    }
+
+    onVisibleChanged: {
+        if (visible) settingsFlickable.forceActiveFocus();
     }
 
     Rectangle {
@@ -172,6 +177,7 @@ Window {
 
                 Flickable {
                     id: settingsFlickable
+                    focus: true
                     MenuComponents.FastWheel {}
                     anchors.fill: parent
                     anchors.margins: 10
@@ -179,6 +185,21 @@ Window {
                     boundsBehavior: Flickable.StopAtBounds
                     contentWidth: width
                     contentHeight: (view.children && view.children[view.currentIndex] ? view.children[view.currentIndex].implicitHeight : 0) + 40
+
+                    function scrollBy(delta) {
+                        let maxY = Math.max(0, contentHeight - height);
+                        contentY = Math.max(0, Math.min(maxY, contentY + delta));
+                    }
+
+                    Keys.onDownPressed: (event) => { scrollBy(80); event.accepted = true; }
+                    Keys.onUpPressed: (event) => { scrollBy(-80); event.accepted = true; }
+                    Keys.onPageDownPressed: (event) => { scrollBy(height * 0.8); event.accepted = true; }
+                    Keys.onPageUpPressed: (event) => { scrollBy(-height * 0.8); event.accepted = true; }
+                    Keys.onPressed: (event) => {
+                        if (event.key === Qt.Key_Home) { contentY = 0; event.accepted = true; }
+                        else if (event.key === Qt.Key_End) { contentY = Math.max(0, contentHeight - height); event.accepted = true; }
+                        else if (event.key === Qt.Key_Escape) { win.visible = false; event.accepted = true; }
+                    }
 
                     ScrollBar.vertical: ScrollBar {
                         parent: settingsFlickable
