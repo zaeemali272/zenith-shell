@@ -449,7 +449,7 @@ print(json.dumps(result))
 
     Timer {
         id: debouncedBtRefresh
-        interval: 50
+        interval: 150 // coalesce gdbus bursts; still imperceptible
         repeat: false
         onTriggered: {
             if (!root.isInteracting) {

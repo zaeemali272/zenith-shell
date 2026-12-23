@@ -32,7 +32,7 @@ Item {
 
     Timer {
         id: batShowTimer
-        interval: 180
+            interval: 90
         repeat: false
         onTriggered: {
             if (batMouse.containsMouse && !QuickSettingsService.qsVisible && !DynamicIslandService.active
@@ -274,6 +274,9 @@ Item {
                     width: Theme.scaled(35)
                     height: Theme.scaled(26)
                     fillMode: Image.PreserveAspectFit
+                    cache: true // 4 frames cycle constantly; never re-decode
+                    sourceSize: Qt.size(Math.round(Theme.scaled(35) * (Screen.devicePixelRatio || 1)),
+                                        Math.round(Theme.scaled(26) * (Screen.devicePixelRatio || 1)))
                     opacity: catMouse.containsMouse ? 0.75 : 1.0
                     Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
 
@@ -296,7 +299,7 @@ Item {
                             default: return 200;
                         }
                     }
-                    running: !HyprlandService.isFullscreen
+                    running: !HyprlandService.isFullscreen && !LockService.locked
                     repeat: true
                     onTriggered: frameCount++
                 }
