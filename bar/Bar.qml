@@ -176,27 +176,29 @@ PanelWindow {
         function catDodgeX(itemCenterX) {
             if (!roamingCat.visible) return 0;
             let d = itemCenterX - roamingCat.centerX;
-            let rad = Theme.scaled(48);
+            let rad = Theme.scaled(58);
             if (Math.abs(d) >= rad) return 0;
-            let strength = 1 - (Math.abs(d) / rad);
-            return (d >= 0 ? 1 : -1) * strength * Theme.scaled(8);
+            let t = 1 - (Math.abs(d) / rad);
+            let curve = t * t * (3 - 2 * t);
+            return (d >= 0 ? 1 : -1) * curve * Theme.scaled(11);
         }
 
         function catDodgeY(itemCenterX) {
             if (!roamingCat.visible) return 0;
             let d = Math.abs(itemCenterX - roamingCat.centerX);
-            let rad = Theme.scaled(48);
+            let rad = Theme.scaled(58);
             if (d >= rad) return 0;
-            let strength = 1 - (d / rad);
-            return -strength * Theme.scaled(3.5);
+            let t = 1 - (d / rad);
+            let curve = Math.sin(t * Math.PI * 0.5);
+            return -curve * Theme.scaled(4.5);
         }
 
         // --- ROAMING BAR CAT (continuous one-way rounds; nearby icons nudge aside) ---
         Item {
             id: roamingCat
             visible: BarSettings.showCat && !HyprlandService.isFullscreen && barVisual.width > 100
-            width: Theme.scaled(36)
-            height: Theme.scaled(28)
+            width: Theme.scaled(42)
+            height: Theme.scaled(32)
             anchors.verticalCenter: parent.verticalCenter
             z: 20
 
@@ -239,8 +241,8 @@ PanelWindow {
             Image {
                 id: roamCatSprite
                 anchors.centerIn: parent
-                width: Theme.scaled(35)
-                height: Theme.scaled(26)
+                width: Theme.scaled(40)
+                height: Theme.scaled(30)
                 source: "../assets/cat_f" + Math.floor(roamCatFrameTimer.frameCount % 4) + ".png"
                 fillMode: Image.PreserveAspectFit
                 smooth: false
@@ -308,8 +310,8 @@ PanelWindow {
             transform: Translate {
                 x: barVisual.catDodgeX(leftSide.x + leftSide.width / 2)
                 y: barVisual.catDodgeY(leftSide.x + leftSide.width / 2)
-                Behavior on x { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
-                Behavior on y { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
+                Behavior on x { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                Behavior on y { NumberAnimation { duration: 130; easing.type: Easing.OutBack } }
             }
         }
 
@@ -361,8 +363,8 @@ PanelWindow {
             transform: Translate {
                 x: barVisual.catDodgeX(activeWindowPill.x + activeWindowPill.width / 2)
                 y: barVisual.catDodgeY(activeWindowPill.x + activeWindowPill.width / 2)
-                Behavior on x { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
-                Behavior on y { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
+                Behavior on x { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                Behavior on y { NumberAnimation { duration: 130; easing.type: Easing.OutBack } }
             }
 
             // Subtle divider between Workspaces and Active Window when combined
@@ -632,8 +634,8 @@ PanelWindow {
             transform: Translate {
                 x: barVisual.catDodgeX(centerSide.x + centerSide.width / 2)
                 y: barVisual.catDodgeY(centerSide.x + centerSide.width / 2)
-                Behavior on x { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
-                Behavior on y { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
+                Behavior on x { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                Behavior on y { NumberAnimation { duration: 130; easing.type: Easing.OutBack } }
             }
             
             x: {
