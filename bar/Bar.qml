@@ -194,7 +194,7 @@ PanelWindow {
         // --- ROAMING BAR CAT (patrols full bar width; nearby icons nudge aside) ---
         Item {
             id: roamingCat
-            visible: BarSettings.showCat && !HyprlandService.isFullscreen && mainBar.width > 100
+            visible: BarSettings.showCat && !HyprlandService.isFullscreen && barVisual.width > 100
             width: Theme.scaled(28)
             height: Theme.scaled(24)
             anchors.verticalCenter: parent.verticalCenter
@@ -202,7 +202,7 @@ PanelWindow {
 
             property bool goingRight: true
             property real minX: Theme.scaled(10)
-            property real maxX: Math.max(minX + 10, mainBar.width - width - Theme.scaled(10))
+            property real maxX: Math.max(minX + 10, barVisual.width - width - Theme.scaled(10))
             readonly property real centerX: x + width / 2
             x: minX
 
@@ -212,7 +212,7 @@ PanelWindow {
                 repeat: true
                 running: roamingCat.visible
                 onTriggered: {
-                    let speed = Theme.scaled(1.5);
+                    let speed = Math.max(1.2, Theme.scale * 1.5);
                     if (roamingCat.goingRight) {
                         let nx = roamingCat.x + speed;
                         if (nx >= roamingCat.maxX) {
@@ -260,7 +260,7 @@ PanelWindow {
                 visible: false
                 transform: Scale {
                     origin.x: roamCatSprite.width / 2
-                    xScale: roamingCat.goingRight ? 1 : -1
+                    xScale: roamingCat.goingRight ? -1 : 1
                 }
             }
 
@@ -318,8 +318,8 @@ PanelWindow {
             opacity: BarSettings.entryAnimation ? 0 : 1
             z: 1
             transform: Translate {
-                x: mainBar.catDodgeX(leftSide.x + leftSide.width / 2)
-                y: mainBar.catDodgeY(leftSide.x + leftSide.width / 2)
+                x: barVisual.catDodgeX(leftSide.x + leftSide.width / 2)
+                y: barVisual.catDodgeY(leftSide.x + leftSide.width / 2)
                 Behavior on x { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
                 Behavior on y { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
             }
@@ -371,8 +371,8 @@ PanelWindow {
             opacity: leftSide.opacity
             z: 1
             transform: Translate {
-                x: mainBar.catDodgeX(activeWindowPill.x + activeWindowPill.width / 2)
-                y: mainBar.catDodgeY(activeWindowPill.x + activeWindowPill.width / 2)
+                x: barVisual.catDodgeX(activeWindowPill.x + activeWindowPill.width / 2)
+                y: barVisual.catDodgeY(activeWindowPill.x + activeWindowPill.width / 2)
                 Behavior on x { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
                 Behavior on y { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
             }
@@ -642,8 +642,8 @@ PanelWindow {
             opacity: BarSettings.entryAnimation ? 0 : 1
             z: 1
             transform: Translate {
-                x: mainBar.catDodgeX(centerSide.x + centerSide.width / 2)
-                y: mainBar.catDodgeY(centerSide.x + centerSide.width / 2)
+                x: barVisual.catDodgeX(centerSide.x + centerSide.width / 2)
+                y: barVisual.catDodgeY(centerSide.x + centerSide.width / 2)
                 Behavior on x { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
                 Behavior on y { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
             }
@@ -723,8 +723,8 @@ PanelWindow {
                 id: trayWidget
                 menuRef: trayPopup
                 transform: Translate {
-                    x: mainBar.catDodgeX(rightLayout.x + trayWidget.x + trayWidget.width / 2)
-                    y: mainBar.catDodgeY(rightLayout.x + trayWidget.x + trayWidget.width / 2)
+                    x: barVisual.catDodgeX(rightLayout.x + trayWidget.x + trayWidget.width / 2)
+                    y: barVisual.catDodgeY(rightLayout.x + trayWidget.x + trayWidget.width / 2)
                     Behavior on x { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
                     Behavior on y { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
                 }
@@ -748,8 +748,8 @@ PanelWindow {
                 id: resourcesWidget
                 visible: (WidgetSettings.enableResources || (WidgetSettings.enableNetwork && HardwareService.hasNetworking)) && !Theme.isSmallScreen
                 transform: Translate {
-                    x: mainBar.catDodgeX(rightLayout.x + resourcesWidget.x + resourcesWidget.width / 2)
-                    y: mainBar.catDodgeY(rightLayout.x + resourcesWidget.x + resourcesWidget.width / 2)
+                    x: barVisual.catDodgeX(rightLayout.x + resourcesWidget.x + resourcesWidget.width / 2)
+                    y: barVisual.catDodgeY(rightLayout.x + resourcesWidget.x + resourcesWidget.width / 2)
                     Behavior on x { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
                     Behavior on y { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
                 }
@@ -784,8 +784,8 @@ PanelWindow {
                     radius: height / 2
                     color: volChipMouse.containsMouse ? Theme.barModuleBgHover : "transparent"
                     transform: Translate {
-                        x: mainBar.catDodgeX(rightLayout.x + audioBrightRow.x + barVolChip.x + barVolChip.width / 2)
-                        y: mainBar.catDodgeY(rightLayout.x + audioBrightRow.x + barVolChip.x + barVolChip.width / 2)
+                        x: barVisual.catDodgeX(rightLayout.x + audioBrightRow.x + barVolChip.x + barVolChip.width / 2)
+                        y: barVisual.catDodgeY(rightLayout.x + audioBrightRow.x + barVolChip.x + barVolChip.width / 2)
                         Behavior on x { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
                         Behavior on y { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
                     }
@@ -841,8 +841,8 @@ PanelWindow {
                     radius: height / 2
                     color: brightChipMouse.containsMouse ? Theme.barModuleBgHover : "transparent"
                     transform: Translate {
-                        x: mainBar.catDodgeX(rightLayout.x + audioBrightRow.x + barBrightChip.x + barBrightChip.width / 2)
-                        y: mainBar.catDodgeY(rightLayout.x + audioBrightRow.x + barBrightChip.x + barBrightChip.width / 2)
+                        x: barVisual.catDodgeX(rightLayout.x + audioBrightRow.x + barBrightChip.x + barBrightChip.width / 2)
+                        y: barVisual.catDodgeY(rightLayout.x + audioBrightRow.x + barBrightChip.x + barBrightChip.width / 2)
                         Behavior on x { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
                         Behavior on y { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
                     }
@@ -903,8 +903,8 @@ PanelWindow {
             QuickSettingsCluster {
                 id: quickSettingsCluster
                 transform: Translate {
-                    x: mainBar.catDodgeX(rightLayout.x + quickSettingsCluster.x + quickSettingsCluster.width / 2)
-                    y: mainBar.catDodgeY(rightLayout.x + quickSettingsCluster.x + quickSettingsCluster.width / 2)
+                    x: barVisual.catDodgeX(rightLayout.x + quickSettingsCluster.x + quickSettingsCluster.width / 2)
+                    y: barVisual.catDodgeY(rightLayout.x + quickSettingsCluster.x + quickSettingsCluster.width / 2)
                     Behavior on x { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
                     Behavior on y { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
                 }
