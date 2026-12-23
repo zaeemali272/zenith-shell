@@ -191,8 +191,14 @@ Window {
                         contentY = Math.max(0, Math.min(maxY, contentY + delta));
                     }
 
-                    Keys.onDownPressed: (event) => { scrollBy(80); event.accepted = true; }
-                    Keys.onUpPressed: (event) => { scrollBy(-80); event.accepted = true; }
+                    Keys.onDownPressed: (event) => {
+                        view.currentIndex = Math.min(view.count - 1, view.currentIndex + 1);
+                        event.accepted = true;
+                    }
+                    Keys.onUpPressed: (event) => {
+                        view.currentIndex = Math.max(0, view.currentIndex - 1);
+                        event.accepted = true;
+                    }
                     Keys.onPressed: (event) => {
                         if (event.key === Qt.Key_PageDown) { scrollBy(height * 0.8); event.accepted = true; }
                         else if (event.key === Qt.Key_PageUp) { scrollBy(-height * 0.8); event.accepted = true; }
