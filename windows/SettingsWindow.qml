@@ -193,10 +193,10 @@ Window {
 
                     Keys.onDownPressed: (event) => { scrollBy(80); event.accepted = true; }
                     Keys.onUpPressed: (event) => { scrollBy(-80); event.accepted = true; }
-                    Keys.onPageDownPressed: (event) => { scrollBy(height * 0.8); event.accepted = true; }
-                    Keys.onPageUpPressed: (event) => { scrollBy(-height * 0.8); event.accepted = true; }
                     Keys.onPressed: (event) => {
-                        if (event.key === Qt.Key_Home) { contentY = 0; event.accepted = true; }
+                        if (event.key === Qt.Key_PageDown) { scrollBy(height * 0.8); event.accepted = true; }
+                        else if (event.key === Qt.Key_PageUp) { scrollBy(-height * 0.8); event.accepted = true; }
+                        else if (event.key === Qt.Key_Home) { contentY = 0; event.accepted = true; }
                         else if (event.key === Qt.Key_End) { contentY = Math.max(0, contentHeight - height); event.accepted = true; }
                         else if (event.key === Qt.Key_Escape) { win.visible = false; event.accepted = true; }
                     }
