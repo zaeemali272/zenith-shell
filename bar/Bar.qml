@@ -209,7 +209,7 @@ PanelWindow {
                 id: roamMoveTimer
                 interval: 16
                 repeat: true
-                running: roamingCat.visible
+                running: roamingCat.visible && !roamCatMouse.containsMouse
                 onTriggered: {
                     let speed = Math.max(1.4, Theme.scale * 1.6);
                     let nx = roamingCat.x + speed;
@@ -231,7 +231,7 @@ PanelWindow {
                         default: return 170;
                     }
                 }
-                running: roamingCat.visible
+                running: roamingCat.visible && !roamCatMouse.containsMouse
                 repeat: true
                 onTriggered: frameCount++
             }
