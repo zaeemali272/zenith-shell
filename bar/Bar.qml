@@ -191,20 +191,19 @@ PanelWindow {
             return -strength * Theme.scaled(3.5);
         }
 
-        // --- ROAMING BAR CAT (patrols full bar width; nearby icons nudge aside) ---
+        // --- ROAMING BAR CAT (continuous one-way rounds; nearby icons nudge aside) ---
         Item {
             id: roamingCat
             visible: BarSettings.showCat && !HyprlandService.isFullscreen && barVisual.width > 100
-            width: Theme.scaled(28)
-            height: Theme.scaled(24)
+            width: Theme.scaled(36)
+            height: Theme.scaled(28)
             anchors.verticalCenter: parent.verticalCenter
             z: 20
 
-            property bool goingRight: true
-            property real minX: Theme.scaled(10)
-            property real maxX: Math.max(minX + 10, barVisual.width - width - Theme.scaled(10))
+            readonly property real startX: -width
+            readonly property real endX: barVisual.width
             readonly property real centerX: x + width / 2
-            x: minX
+            x: startX
 
             Timer {
                 id: roamMoveTimer
@@ -212,23 +211,12 @@ PanelWindow {
                 repeat: true
                 running: roamingCat.visible
                 onTriggered: {
-                    let speed = Math.max(1.2, Theme.scale * 1.5);
-                    if (roamingCat.goingRight) {
-                        let nx = roamingCat.x + speed;
-                        if (nx >= roamingCat.maxX) {
-                            roamingCat.x = roamingCat.maxX;
-                            roamingCat.goingRight = false;
-                        } else {
-                            roamingCat.x = nx;
-                        }
+                    let speed = Math.max(1.4, Theme.scale * 1.6);
+                    let nx = roamingCat.x + speed;
+                    if (nx >= roamingCat.endX) {
+                        roamingCat.x = roamingCat.startX;
                     } else {
-                        let nx = roamingCat.x - speed;
-                        if (nx <= roamingCat.minX) {
-                            roamingCat.x = roamingCat.minX;
-                            roamingCat.goingRight = true;
-                        } else {
-                            roamingCat.x = nx;
-                        }
+                        roamingCat.x = nx;
                     }
                 }
             }
@@ -251,8 +239,8 @@ PanelWindow {
             Image {
                 id: roamCatSprite
                 anchors.centerIn: parent
-                width: Theme.scaled(24)
-                height: Theme.scaled(20)
+                width: Theme.scaled(35)
+                height: Theme.scaled(26)
                 source: "../assets/cat_f" + Math.floor(roamCatFrameTimer.frameCount % 4) + ".png"
                 fillMode: Image.PreserveAspectFit
                 smooth: false
@@ -260,7 +248,7 @@ PanelWindow {
                 visible: false
                 transform: Scale {
                     origin.x: roamCatSprite.width / 2
-                    xScale: roamingCat.goingRight ? -1 : 1
+                    xScale: -1
                 }
             }
 
