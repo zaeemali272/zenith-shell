@@ -848,7 +848,7 @@ Item {
                                             font.pixelSize: Theme.scaled(20)
                                             color: Theme.accentColor
                                             rotation: 0
-                                            NumberAnimation on rotation { from: 0; to: 360; duration: 800; loops: Animation.Infinite }
+                                            NumberAnimation on rotation { running: parent.visible; from: 0; to: 360; duration: 800; loops: Animation.Infinite }
                                         }
                                         Text {
                                             Layout.alignment: Qt.AlignHCenter

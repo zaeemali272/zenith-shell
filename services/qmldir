@@ -28,6 +28,8 @@ singleton SystemServicesService SystemServicesService.qml
 singleton DisplayService DisplayService.qml
 singleton CalendarService CalendarService.qml
 singleton SettingsStore SettingsStore.qml
+singleton ScreenTimeService ScreenTimeService.qml
+singleton ScreenshotService ScreenshotService.qml
 
 
 

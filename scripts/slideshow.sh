@@ -12,11 +12,14 @@ INTERVAL="${ZENITH_SLIDESHOW_INTERVAL:-600}"
 awww query >/dev/null 2>&1 || { awww-daemon & sleep 0.5; }
 
 while :; do
+    found=0
     while IFS= read -r wall; do
         [ -f "$wall" ] || continue
+        found=1
         awww img --resize=crop "$wall" --transition-type fade --transition-duration 1 >/dev/null 2>&1
         printf '%s\n' "$wall" > "$HOME/.config/current_wallpaper.txt"
         "$SHELL_DIR/scripts/zenith-theme.sh" --autoselect "$wall" >/dev/null 2>&1
         sleep "$INTERVAL"
     done < "$LIST"
+    [ "$found" -eq 1 ] || sleep "$INTERVAL"
 done

@@ -203,15 +203,19 @@ RowLayout {
     // --- MASTERWORK JOINED CENTER PILL / DYNAMIC ISLAND ---
     Rectangle {
         id: centerPill
-        radius: Theme.barIsSticky ? 0 : height / 2
-        topLeftRadius: Theme.barIsSticky ? 0 : height / 2
-        topRightRadius: Theme.barIsSticky ? 0 : height / 2
-        bottomLeftRadius: Theme.barIsSticky ? Theme.scaled(14) : height / 2
-        bottomRightRadius: Theme.barIsSticky ? Theme.scaled(14) : height / 2
-        color: Theme.pillColor
-        border.width: Theme.barPillBorderWidth
+        radius: Theme.barIsSticky ? 0 : (Theme.barIsCombined ? Theme.pillRadius : height / 2)
+        topLeftRadius: Theme.barIsSticky ? 0 : (Theme.barIsCombined ? Theme.pillRadius : height / 2)
+        topRightRadius: Theme.barIsSticky ? 0 : (Theme.barIsCombined ? Theme.pillRadius : height / 2)
+        bottomLeftRadius: Theme.barIsSticky ? Theme.scaled(14) : (Theme.barIsCombined ? Theme.pillRadius : height / 2)
+        bottomRightRadius: Theme.barIsSticky ? Theme.scaled(14) : (Theme.barIsCombined ? Theme.pillRadius : height / 2)
+        color: (Theme.barIsCombined && (DynamicIslandService.active || root.islandOsdActive || root.islandBatteryActive || root.islandNotifActive))
+            ? Qt.rgba(Colors.surface_container_lowest.r, Colors.surface_container_lowest.g, Colors.surface_container_lowest.b, 0.96)
+            : Theme.pillColor
+        border.width: (DynamicIslandService.active || root.islandBatteryActive || (root.islandNotifActive && root.islandNotifIsCall))
+            ? 1
+            : Theme.barPillBorderWidth
         border.color: {
-            if (Theme.barIsFilled && !DynamicIslandService.active && !root.islandBatteryActive && !(root.islandNotifActive && root.islandNotifIsCall)) return "transparent";
+            if ((Theme.barIsFilled || Theme.barIsCombined) && !DynamicIslandService.active && !root.islandBatteryActive && !(root.islandNotifActive && root.islandNotifIsCall)) return "transparent";
             if (DynamicIslandService.active) return Theme.accentColor;
             if (root.islandBatteryActive) return Qt.rgba(root.islandBatteryColor.r, root.islandBatteryColor.g, root.islandBatteryColor.b, 0.55);
             if (root.islandNotifActive && root.islandNotifIsCall) return Qt.rgba(root.iosGreen.r, root.iosGreen.g, root.iosGreen.b, 0.55);
@@ -271,12 +275,13 @@ RowLayout {
 
                         Repeater {
                             model: [
-                                { minH: 4, maxH: 13, d1: 340, d2: 420 },
-                                { minH: 3, maxH: 15, d1: 220, d2: 310 },
-                                { minH: 5, maxH: 12, d1: 390, d2: 270 },
-                                { minH: 3, maxH: 14, d1: 280, d2: 360 }
+                                { minH: 4, maxH: 12, dur: 260, pause: 40 },
+                                { minH: 3, maxH: 14, dur: 320, pause: 0 },
+                                { minH: 5, maxH: 11, dur: 220, pause: 70 },
+                                { minH: 3, maxH: 13, dur: 290, pause: 20 }
                             ]
                             delegate: Rectangle {
+                                required property var modelData
                                 width: Theme.scaled(2.8)
                                 height: Theme.scaled(modelData.minH)
                                 radius: width / 2
@@ -287,10 +292,21 @@ RowLayout {
                                 Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
                                 SequentialAnimation on height {
-                                    running: MediaPlayerService.isActuallyPlaying
                                     loops: Animation.Infinite
-                                    NumberAnimation { to: Theme.scaled(modelData.maxH); duration: modelData.d1; easing.type: Easing.InOutQuad }
-                                    NumberAnimation { to: Theme.scaled(modelData.minH); duration: modelData.d2; easing.type: Easing.InOutQuad }
+                                    running: eqBars.visible && MediaPlayerService.isActuallyPlaying
+                                    PauseAnimation { duration: modelData.pause }
+                                    NumberAnimation {
+                                        from: Theme.scaled(modelData.minH)
+                                        to: Theme.scaled(modelData.maxH)
+                                        duration: modelData.dur
+                                        easing.type: Easing.InOutSine
+                                    }
+                                    NumberAnimation {
+                                        from: Theme.scaled(modelData.maxH)
+                                        to: Theme.scaled(modelData.minH)
+                                        duration: modelData.dur
+                                        easing.type: Easing.InOutSine
+                                    }
                                 }
                             }
                         }

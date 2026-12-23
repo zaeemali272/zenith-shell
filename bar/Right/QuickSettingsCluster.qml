@@ -124,6 +124,32 @@ Item {
             onClicked: QuickSettingsService.toggle("main")
         }
 
+        Timer {
+            id: qsHoverOpenTimer
+            interval: 240
+            repeat: false
+            onTriggered: {
+                if (BarSettings.hoverOpenMenus && qsClusterHover.hovered && !batMouse.containsMouse
+                    && !QuickSettingsService.qsVisible && !DynamicIslandService.active) {
+                    QuickSettingsService.hoverOpen("main");
+                }
+            }
+        }
+
+        HoverHandler {
+            id: qsClusterHover
+            onHoveredChanged: {
+                let effectiveHover = hovered && !batMouse.containsMouse;
+                QuickSettingsService.barTriggerHovered = effectiveHover;
+                if (effectiveHover && BarSettings.hoverOpenMenus && !QuickSettingsService.qsVisible && !DynamicIslandService.active) {
+                    qsHoverOpenTimer.restart();
+                } else {
+                    qsHoverOpenTimer.stop();
+                    QuickSettingsService.scheduleHoverCheck();
+                }
+            }
+        }
+
         RowLayout {
             id: clusterRow
             anchors.verticalCenter: parent.verticalCenter
@@ -205,13 +231,6 @@ Item {
                         font.pixelSize: Theme.scaled(18)
                         color: root.batteryColor(root.batPercent, root.batState, root.acOnline)
                         Layout.alignment: Qt.AlignVCenter
-
-                        SequentialAnimation on opacity {
-                            running: root.batState === "charging"
-                            loops: Animation.Infinite
-                            NumberAnimation { from: 1.0; to: 0.4; duration: 500; easing.type: Easing.InOutQuad }
-                            NumberAnimation { from: 0.4; to: 1.0; duration: 500; easing.type: Easing.InOutQuad }
-                        }
                     }
 
                     // Percentage Text (Only shown when battery goes below 20%)
@@ -257,9 +276,10 @@ Item {
             // ================= CAT WIDGET =================
             Item {
                 id: catSubBtn
+                visible: BarSettings.showCat
                 height: Theme.scaled(28)
                 implicitHeight: Theme.scaled(28)
-                implicitWidth: Theme.scaled(35)
+                implicitWidth: visible ? Theme.scaled(35) : 0
                 Layout.preferredWidth: implicitWidth
                 Layout.preferredHeight: implicitHeight
                 Layout.alignment: Qt.AlignVCenter

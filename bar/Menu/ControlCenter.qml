@@ -35,10 +35,10 @@ MenuWindow {
         id: mainContent
         anchors.top: parent.top
         anchors.horizontalCenter: parent.horizontalCenter
-        anchors.topMargin: Theme.barMarginTop + Theme.scaled(4)
+        anchors.topMargin: (Theme.barIsVertical ? Theme.scaled(8) : Theme.barMarginTop) + Theme.scaled(4)
 
         // Masterwork Adaptive Sizing
-        readonly property real maxScreenHeight: (screen ? screen.height : Theme.screenHeight) - Theme.barHeight - Theme.barMarginTop - Theme.scaled(24)
+        readonly property real maxScreenHeight: (screen ? screen.height : Theme.screenHeight) - (Theme.barIsVertical ? 0 : Theme.barHeight) - Theme.barMarginTop - Theme.scaled(24)
         readonly property real targetHeight: Math.min(Theme.scaled(680), maxScreenHeight)
 
         width: Math.min(Theme.scaled(840), (screen ? screen.width : Theme.screenWidth) - Theme.scaled(24))

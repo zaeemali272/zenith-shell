@@ -118,22 +118,56 @@ QtObject {
     readonly property string barBackgroundStyle: BarSettings.backgroundStyle || "default"
     readonly property bool barIsFilled: barBackgroundStyle === "filled"
     readonly property bool barIsSticky: barBackgroundStyle === "sticky"
-    readonly property int barHeight: scaled(BarSettings.height)
-    readonly property int barRadius: barIsSticky ? 0 : scaled(BarSettings.radius)
-    readonly property int barMarginLeft: barIsSticky ? 0 : scaled(BarSettings.marginLeft)
-    readonly property int barMarginRight: barIsSticky ? 0 : scaled(BarSettings.marginRight)
-    readonly property int barMarginTop: barIsSticky ? 0 : scaled(BarSettings.marginTop)
-    readonly property int barMarginBottom: barIsSticky ? 0 : scaled(BarSettings.marginBottom)
+    readonly property bool barIsCombined: barBackgroundStyle === "combined"
+    readonly property bool barIsVertical: barBackgroundStyle === "vertical"
+    readonly property bool barIsUnified: barIsFilled || barIsCombined || barIsVertical
+    readonly property bool barIsLeft: (BarSettings.verticalSide || "left") === "left"
+    readonly property bool barIsRight: (BarSettings.verticalSide || "left") === "right"
+    readonly property bool barIsEdgeDocked: BarSettings.edgeDocked
+    readonly property bool barInnerModules: BarSettings.innerModules
+    readonly property bool barShowDividers: BarSettings.showDividers
+    readonly property bool barShowBorder: BarSettings.showBorder
+    readonly property int combinedBarHeight: scaled(BarSettings.combinedHeight || 54)
+    readonly property int verticalBarWidth: scaled(BarSettings.verticalWidth || 60)
+    readonly property int barHeight: barIsCombined ? combinedBarHeight : scaled(BarSettings.height)
+    readonly property int barRadius: (barIsSticky || ((barIsCombined || barIsVertical) && barIsEdgeDocked))
+        ? 0
+        : (barIsCombined
+            ? scaled(Math.min(BarSettings.radius, Math.round((BarSettings.combinedHeight || 54) / 2)))
+            : scaled(BarSettings.radius))
+    readonly property int barMarginLeft: (barIsSticky || (barIsCombined && barIsEdgeDocked) || (barIsVertical && barIsLeft && barIsEdgeDocked)) ? 0 : scaled(BarSettings.marginLeft)
+    readonly property int barMarginRight: (barIsSticky || (barIsCombined && barIsEdgeDocked) || (barIsVertical && barIsRight && barIsEdgeDocked)) ? 0 : scaled(BarSettings.marginRight)
+    readonly property int barMarginTop: (barIsSticky || ((barIsCombined || barIsVertical) && barIsEdgeDocked)) ? 0 : scaled(BarSettings.marginTop)
+    readonly property int barMarginBottom: (barIsVertical && barIsEdgeDocked) ? 0 : scaled(BarSettings.marginBottom)
     readonly property color barColor: barIsFilled
         ? (isLight
             ? Qt.rgba(1.0, 1.0, 1.0, Math.min(0.65, Math.max(0.35, BarSettings.opacity * 0.58)))
             : Qt.rgba(Colors.background.r, Colors.background.g, Colors.background.b, Math.max(0.05, Math.min(1.0, BarSettings.opacity))))
-        : "#00000000"
+        : ((barIsCombined || barIsVertical)
+            ? (isLight
+                ? Qt.rgba(1.0, 1.0, 1.0, Math.min(0.80, Math.max(0.42, BarSettings.opacity * 0.72)))
+                : Qt.rgba(Colors.surface_container_lowest.r, Colors.surface_container_lowest.g, Colors.surface_container_lowest.b, Math.max(0.18, Math.min(1.0, BarSettings.opacity))))
+            : "#00000000")
+    readonly property color barModuleBg: isLight
+        ? Qt.rgba(0.0, 0.0, 0.0, 0.045)
+        : Qt.rgba(255, 255, 255, 0.048)
+    readonly property color barModuleBgHover: isLight
+        ? Qt.rgba(0.0, 0.0, 0.0, 0.085)
+        : Qt.rgba(255, 255, 255, 0.09)
+    readonly property color barModuleBorder: isLight
+        ? Qt.rgba(0.0, 0.0, 0.0, 0.09)
+        : Qt.rgba(255, 255, 255, 0.075)
+    readonly property color barDividerColor: isLight
+        ? Qt.rgba(0.0, 0.0, 0.0, 0.14)
+        : Qt.rgba(255, 255, 255, 0.16)
+    readonly property color barRimBorderColor: isLight
+        ? Qt.rgba(0.0, 0.0, 0.0, 0.16)
+        : Qt.rgba(255, 255, 255, 0.10)
     readonly property color backgroundColor: Colors.surface_container
     readonly property color borderColor: Colors.surface_variant
     readonly property real barOpacity: BarSettings.opacity
-    readonly property color barPillBorderColor: (barIsFilled || barIsSticky) ? "transparent" : glassBorder
-    readonly property int barPillBorderWidth: (barIsFilled || barIsSticky) ? 0 : 1
+    readonly property color barPillBorderColor: (barIsUnified || barIsSticky) ? "transparent" : glassBorder
+    readonly property int barPillBorderWidth: (barIsUnified || barIsSticky) ? 0 : 1
 
     // ===== Workspaces =====
     readonly property string workspaceBackgroundStyle: WorkspaceSettings.backgroundStyle
@@ -147,15 +181,21 @@ QtObject {
     readonly property color wsEmptyColor: pillColor
 
     // ===== Pills =====
-    readonly property int pillHeight: scaled(BarSettings.height ? BarSettings.height : PillSettings.height)
-    readonly property int pillRadius: scaled(BarSettings.radius ? BarSettings.radius : PillSettings.radius)
+    readonly property int pillHeight: barIsCombined
+        ? Math.max(scaled(28), barHeight - scaled(12))
+        : scaled(BarSettings.height ? BarSettings.height : PillSettings.height)
+    readonly property int pillRadius: barIsCombined
+        ? (barIsEdgeDocked ? scaled(10) : Math.round(pillHeight / 2))
+        : scaled(BarSettings.radius ? BarSettings.radius : PillSettings.radius)
     readonly property int pillPadding: scaled(PillSettings.padding)
     readonly property int extraPillPadding: scaled(PillSettings.extraPadding)
     readonly property color pillColor: barIsFilled
         ? "transparent"
-        : (isLight
-            ? Qt.rgba(1.0, 1.0, 1.0, Math.min(0.65, Math.max(0.35, BarSettings.opacity * 0.58)))
-            : Qt.rgba(Colors.background.r, Colors.background.g, Colors.background.b, Math.max(0.05, Math.min(1.0, BarSettings.opacity))))
+        : ((barIsCombined || barIsVertical)
+            ? "transparent"
+            : (isLight
+                ? Qt.rgba(1.0, 1.0, 1.0, Math.min(0.65, Math.max(0.35, BarSettings.opacity * 0.58)))
+                : Qt.rgba(Colors.background.r, Colors.background.g, Colors.background.b, Math.max(0.05, Math.min(1.0, BarSettings.opacity)))))
     readonly property int pillSpacing: scaled(PillSettings.spacing)
     readonly property int pillGap: scaled(PillSettings.gap)
     readonly property color pillBorderColor: Colors.outline

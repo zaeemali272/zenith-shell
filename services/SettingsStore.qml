@@ -26,7 +26,9 @@ Item {
             name: "bar",
             obj: BarSettings,
             keys: [
-                "backgroundStyle", "height", "radius", "marginLeft", "marginRight", "marginTop",
+                "backgroundStyle", "height", "combinedHeight", "verticalWidth", "verticalSide",
+                "edgeDocked", "innerModules", "showDividers", "showBorder", "showTray", "showCat", "showLauncherButton", "showActiveWindow", "showAudioBrightness", "hoverOpenMenus",
+                "radius", "marginLeft", "marginRight", "marginTop",
                 "marginBottom", "opacity", "multiMonitor", "entryAnimation", "animationDuration", "grayscaleTrayIcons", "themedTrayIcons"
             ]
         },
