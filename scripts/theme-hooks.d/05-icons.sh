@@ -51,13 +51,24 @@ store_base = os.path.join(os.path.dirname(store_theme), "Reversal")
 if not os.path.isdir(store_base):
     sys.exit(0)
 
-# Ensure ~/.local/share/icons/Reversal symlink exists so relative symlinks resolve properly
-os.makedirs(dest_icons, exist_ok=True)
-if not os.path.exists(dest_base) and not os.path.islink(dest_base):
+def ensure_symlink(src, dst):
+    if os.path.islink(dst):
+        if os.path.exists(dst) and os.readlink(dst) == src:
+            return
+        try:
+            os.unlink(dst)
+        except OSError:
+            return
+    elif os.path.exists(dst):
+        return
     try:
-        os.symlink(store_base, dest_base)
+        os.symlink(src, dst)
     except OSError:
         pass
+
+# Ensure ~/.local/share/icons/Reversal symlink exists and stays valid across Nix GC
+os.makedirs(dest_icons, exist_ok=True)
+ensure_symlink(store_base, dest_base)
 
 # Ensure target theme directory structure
 os.makedirs(dest_theme, exist_ok=True)
@@ -66,25 +77,13 @@ os.makedirs(dest_theme, exist_ok=True)
 for item in os.listdir(store_theme):
     if item in ["places", "icon-theme.cache"]:
         continue
-    src = os.path.join(store_theme, item)
-    dst = os.path.join(dest_theme, item)
-    if not os.path.exists(dst) and not os.path.islink(dst):
-        try:
-            os.symlink(src, dst)
-        except OSError:
-            pass
+    ensure_symlink(os.path.join(store_theme, item), os.path.join(dest_theme, item))
 
 # Setup places structure
 dest_places = os.path.join(dest_theme, "places")
 os.makedirs(dest_places, exist_ok=True)
 for sub in ["16", "22", "24", "symbolic"]:
-    src = os.path.join(store_theme, "places", sub)
-    dst = os.path.join(dest_places, sub)
-    if not os.path.exists(dst) and not os.path.islink(dst):
-        try:
-            os.symlink(src, dst)
-        except OSError:
-            pass
+    ensure_symlink(os.path.join(store_theme, "places", sub), os.path.join(dest_places, sub))
 
 dest_scalable = os.path.join(dest_places, "scalable")
 os.makedirs(dest_scalable, exist_ok=True)
