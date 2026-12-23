@@ -16,6 +16,7 @@ QtObject {
     property bool showCat: true
     property bool showLauncherButton: true
     property bool showActiveWindow: true
+    property bool combineActiveWindow: true
     property bool showAudioBrightness: true
     property bool hoverOpenMenus: true
     property int radius: 18

@@ -457,6 +457,16 @@ ColumnLayout {
         }
 
         SettingRow {
+            label: "Combine Active Window"
+            description: "Place the focused window title inside the Workspaces capsule"
+            MaterialSwitch {
+                checked: BarSettings.combineActiveWindow
+                onClicked: BarSettings.combineActiveWindow = checked
+                onToggled: BarSettings.combineActiveWindow = checked
+            }
+        }
+
+        SettingRow {
             label: "Show Volume & Brightness"
             description: "Display interactive volume and brightness percentage chips (scroll to adjust)"
             MaterialSwitch {

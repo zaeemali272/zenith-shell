@@ -172,13 +172,14 @@ PanelWindow {
             easing.type: Easing.OutCubic
         }
 
-        // --- LEFT WELL (Combined mode tonal capsule behind Workspaces) ---
+        // --- LEFT WELL (Combined mode tonal capsule behind Workspaces + optional Active Window) ---
         Rectangle {
             id: leftWell
+            readonly property bool combinedWithActive: BarSettings.combineActiveWindow && activeWindowPill.visible
             visible: Theme.barIsCombined && Theme.barInnerModules
             anchors.verticalCenter: leftSide.verticalCenter
             x: leftSide.x - Theme.scaled(4)
-            width: leftSide.width + Theme.scaled(8)
+            width: leftSide.width + (combinedWithActive ? (activeWindowPill.width + Theme.scaled(12)) : Theme.scaled(8))
             height: Theme.pillHeight
             radius: Theme.pillRadius
             color: Theme.barModuleBg
@@ -202,9 +203,10 @@ PanelWindow {
             z: 1
         }
 
-        // Active Window Title pill (works in all horizontal bar modes: combined, filled, sticky, floating)
+        // Active Window Title pill (can sit inside leftWell with Workspaces or as a separate pill)
         Rectangle {
             id: activeWindowPill
+            readonly property bool isInsideLeftWell: BarSettings.combineActiveWindow && Theme.barIsCombined && Theme.barInnerModules
             readonly property var activeTl: Hyprland.activeToplevel
             readonly property var activeIpc: (activeTl && activeTl.lastIpcObject) ? activeTl.lastIpcObject : null
             readonly property string rawTitle: activeTl ? (activeTl.title || "") : ""
@@ -218,28 +220,44 @@ PanelWindow {
 
             visible: BarSettings.showActiveWindow && displayTitle !== "" && fitsSpace
             anchors.left: leftSide.right
-            anchors.leftMargin: Theme.barIsCombined ? Theme.scaled(10) : Theme.pillSpacing
+            anchors.leftMargin: isInsideLeftWell ? Theme.scaled(4) : (Theme.barIsCombined ? Theme.scaled(10) : Theme.pillSpacing)
             anchors.verticalCenter: parent.verticalCenter
-            height: Theme.barIsCombined ? (Theme.pillHeight - Theme.scaled(2)) : Theme.pillHeight
+            height: isInsideLeftWell ? (Theme.pillHeight - Theme.scaled(6)) : (Theme.barIsCombined ? (Theme.pillHeight - Theme.scaled(2)) : Theme.pillHeight)
             width: Math.min(Theme.scaled(230), activeWinRow.implicitWidth + Theme.scaled(20))
             radius: Theme.pillRadius
             color: (activeWinMouse.containsMouse || popupOpen)
                 ? (Theme.barIsCombined ? Theme.barModuleBgHover : Qt.rgba(Theme.accentColor.r, Theme.accentColor.g, Theme.accentColor.b, 0.14))
-                : (Theme.barIsCombined
-                    ? (Theme.barInnerModules ? Theme.barModuleBg : "transparent")
-                    : Theme.pillColor)
+                : (isInsideLeftWell
+                    ? "transparent"
+                    : (Theme.barIsCombined
+                        ? (Theme.barInnerModules ? Theme.barModuleBg : "transparent")
+                        : Theme.pillColor))
             border.color: (activeWinMouse.containsMouse || popupOpen)
                 ? Qt.rgba(Theme.accentColor.r, Theme.accentColor.g, Theme.accentColor.b, 0.45)
-                : (Theme.barIsCombined
-                    ? (Theme.barInnerModules ? Theme.barModuleBorder : "transparent")
-                    : Theme.barPillBorderColor)
+                : (isInsideLeftWell
+                    ? "transparent"
+                    : (Theme.barIsCombined
+                        ? (Theme.barInnerModules ? Theme.barModuleBorder : "transparent")
+                        : Theme.barPillBorderColor))
             border.width: (activeWinMouse.containsMouse || popupOpen)
                 ? 1
-                : (Theme.barIsCombined
-                    ? (Theme.barInnerModules ? 1 : 0)
-                    : Theme.barPillBorderWidth)
+                : (isInsideLeftWell
+                    ? 0
+                    : (Theme.barIsCombined
+                        ? (Theme.barInnerModules ? 1 : 0)
+                        : Theme.barPillBorderWidth))
             opacity: leftSide.opacity
             z: 1
+
+            // Subtle divider between Workspaces and Active Window when combined
+            Rectangle {
+                visible: activeWindowPill.isInsideLeftWell
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+                width: 1
+                height: Theme.scaled(12)
+                color: Theme.glassBorder
+            }
 
             onVisibleChanged: {
                 if (!visible) {

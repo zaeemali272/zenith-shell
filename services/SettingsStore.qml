@@ -27,7 +27,7 @@ Item {
             obj: BarSettings,
             keys: [
                 "backgroundStyle", "height", "combinedHeight", "verticalWidth", "verticalSide",
-                "edgeDocked", "innerModules", "showDividers", "showBorder", "showTray", "showCat", "showLauncherButton", "showActiveWindow", "showAudioBrightness", "hoverOpenMenus",
+                "edgeDocked", "innerModules", "showDividers", "showBorder", "showTray", "showCat", "showLauncherButton", "showActiveWindow", "combineActiveWindow", "showAudioBrightness", "hoverOpenMenus",
                 "radius", "marginLeft", "marginRight", "marginTop",
                 "marginBottom", "opacity", "multiMonitor", "entryAnimation", "animationDuration", "grayscaleTrayIcons", "themedTrayIcons"
             ]
