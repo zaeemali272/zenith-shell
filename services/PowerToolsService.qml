@@ -209,11 +209,11 @@ QtObject {
     // Mic state is event-driven via VolumeService (PipeWire); night-light
     // only changes through this service or externally while a menu is open.
     // Polling two shells every 3s forever was pure idle cost.
-    Connections {
+    property Connections micConnections: Connections {
         target: VolumeService
         function onMicMutedChanged() { root.micMuted = VolumeService.micMuted; }
     }
-    Connections {
+    property Connections menuConnections: Connections {
         target: Variables
         function onActiveMenuOpenChanged() {
             if (Variables.activeMenuOpen) root.refreshMicState();
