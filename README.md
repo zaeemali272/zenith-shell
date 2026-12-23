@@ -256,4 +256,4 @@ Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, che
 
 ## License
 
-Released into the public domain under the [Unlicense](LICENSE).
+Released under the [MIT License](LICENSE).
