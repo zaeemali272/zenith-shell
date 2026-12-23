@@ -206,25 +206,31 @@ PanelWindow {
             readonly property real centerX: x + width / 2
             x: minX
 
-            SequentialAnimation on x {
-                loops: Animation.Infinite
+            Timer {
+                id: roamMoveTimer
+                interval: 16
+                repeat: true
                 running: roamingCat.visible
-                NumberAnimation {
-                    from: roamingCat.minX
-                    to: roamingCat.maxX
-                    duration: 16000
-                    easing.type: Easing.InOutSine
+                onTriggered: {
+                    let speed = Theme.scaled(1.5);
+                    if (roamingCat.goingRight) {
+                        let nx = roamingCat.x + speed;
+                        if (nx >= roamingCat.maxX) {
+                            roamingCat.x = roamingCat.maxX;
+                            roamingCat.goingRight = false;
+                        } else {
+                            roamingCat.x = nx;
+                        }
+                    } else {
+                        let nx = roamingCat.x - speed;
+                        if (nx <= roamingCat.minX) {
+                            roamingCat.x = roamingCat.minX;
+                            roamingCat.goingRight = true;
+                        } else {
+                            roamingCat.x = nx;
+                        }
+                    }
                 }
-                ScriptAction { script: roamingCat.goingRight = false }
-                PauseAnimation { duration: 350 }
-                NumberAnimation {
-                    from: roamingCat.maxX
-                    to: roamingCat.minX
-                    duration: 16000
-                    easing.type: Easing.InOutSine
-                }
-                ScriptAction { script: roamingCat.goingRight = true }
-                PauseAnimation { duration: 350 }
             }
 
             Timer {
