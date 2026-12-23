@@ -193,7 +193,7 @@ Every surface is a Hyprland **global shortcut** named `zenith:<action>`, so a ke
 
 ### Recommended Hyprland Keybindings
 
-[Hyprland-dots](https://github.com/zaeemali272/Hyprland-dots) already binds everything (see its `variables.lua`), including a Super-tap launcher. On a plain `hyprland.conf` use the `global` dispatcher:
+[zenith](https://github.com/zaeemali272/zenith) already binds everything (see `dots/hypr/`), including a Super-tap launcher. On a plain `hyprland.conf` use the `global` dispatcher:
 
 ```ini
 # Zenith Shell Keybindings -- no script in between
@@ -238,7 +238,7 @@ tests/run.sh          # shell/python syntax, glyphs, helper scripts, todoist syn
 tests/run.sh --all    # plus a headless smoke test: loads the shell, opens every menu, fails on a QML error
 ```
 
-`tests/README.md` explains what each check exists to catch. The matching check for the compositor side is `Hyprland-dots/check.sh --live`.
+`tests/README.md` explains what each check exists to catch. 
 
 ---
 
@@ -247,3 +247,13 @@ tests/run.sh --all    # plus a headless smoke test: loads the shell, opens every
 - [Axenide/Ax-Shell](https://github.com/Axenide/Ax-Shell)
 - [caelestia-dots/shell](https://github.com/caelestia-dots/shell)
 - [end-4/dots-hyprland](https://github.com/end-4/dots-hyprland)
+
+---
+
+## Contributing
+
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, checks, and how to open a pull request, and please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+## License
+
+Released into the public domain under the [Unlicense](LICENSE).
