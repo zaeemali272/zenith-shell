@@ -1395,6 +1395,170 @@ Item {
 
         Item { Layout.fillHeight: true }
 
+        // Screen Time & Usage Card (opposite Pixel Snake, below SYSTEM)
+        Rectangle {
+            id: screenTimeCard
+            Layout.fillWidth: true
+            implicitHeight: stCol.implicitHeight + Theme.scaled(26)
+            radius: root.panelRadius
+            color: root.panelColor
+            border.color: Theme.glassBorder
+            border.width: 1
+            clip: true
+
+            ColumnLayout {
+                id: stCol
+                anchors.fill: parent
+                anchors.margins: Theme.scaled(14)
+                spacing: Theme.scaled(10)
+
+                // Header Row
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Theme.scaled(6)
+
+                    Text {
+                        text: "󰥔"
+                        font.family: Theme.iconFont
+                        font.pixelSize: Theme.scaled(14)
+                        color: Colors.primary
+                    }
+
+                    Text {
+                        text: "SCREEN TIME"
+                        color: Theme.subtext0
+                        font.pixelSize: Theme.scaled(10)
+                        font.weight: Font.DemiBold
+                        font.letterSpacing: 1
+                    }
+
+                    Item { Layout.fillWidth: true }
+
+                    Rectangle {
+                        implicitWidth: todayPillLbl.implicitWidth + Theme.scaled(12)
+                        implicitHeight: Theme.scaled(18)
+                        radius: height / 2
+                        color: Qt.rgba(Colors.primary.r, Colors.primary.g, Colors.primary.b, 0.16)
+                        border.color: Qt.rgba(Colors.primary.r, Colors.primary.g, Colors.primary.b, 0.32)
+                        border.width: 1
+
+                        Text {
+                            id: todayPillLbl
+                            anchors.centerIn: parent
+                            text: "TODAY"
+                            font.pixelSize: Theme.scaled(8.5)
+                            font.weight: Font.Bold
+                            font.letterSpacing: 0.6
+                            color: Colors.primary
+                        }
+                    }
+                }
+
+                // Hero Usage + Daily Progress Bar
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: Theme.scaled(6)
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Theme.scaled(6)
+
+                        Text {
+                            text: ScreenTimeService.todayFormatted
+                            color: Theme.text
+                            font.pixelSize: Theme.scaled(21)
+                            font.weight: Font.Bold
+                        }
+
+                        Item { Layout.fillWidth: true }
+
+                        Text {
+                            text: "/ 24h  (" + Math.round(ScreenTimeService.dailyProgress * 100) + "%)"
+                            color: Theme.subtext0
+                            font.pixelSize: Theme.scaled(10)
+                            font.weight: Font.Medium
+                            Layout.alignment: Qt.AlignBottom
+                            Layout.bottomMargin: Theme.scaled(3)
+                        }
+                    }
+
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: Theme.scaled(5)
+                        radius: 999
+                        color: Qt.rgba(255, 255, 255, 0.1)
+
+                        Rectangle {
+                            width: parent.width * ScreenTimeService.dailyProgress
+                            height: parent.height
+                            radius: 999
+                            gradient: Gradient {
+                                orientation: Gradient.Horizontal
+                                GradientStop { position: 0.0; color: Colors.primary }
+                                GradientStop { position: 1.0; color: Colors.secondary }
+                            }
+                            Behavior on width { NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic } }
+                        }
+                    }
+                }
+
+                // 2-Column Mini Stat Tiles: Uptime & Session
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Theme.scaled(8)
+
+                    Repeater {
+                        model: [
+                            { icon: "󰔟", label: "Uptime",  val: ScreenTimeService.uptimeFormatted,  col: Theme.blue },
+                            { icon: "󰍹", label: "Session", val: ScreenTimeService.sessionFormatted, col: Theme.lavender }
+                        ]
+
+                        Rectangle {
+                            required property var modelData
+                            Layout.fillWidth: true
+                            implicitHeight: tileCol.implicitHeight + Theme.scaled(12)
+                            radius: Theme.scaled(10)
+                            color: Qt.rgba(255, 255, 255, 0.05)
+                            border.color: Qt.rgba(255, 255, 255, 0.08)
+                            border.width: 1
+
+                            ColumnLayout {
+                                id: tileCol
+                                anchors.fill: parent
+                                anchors.margins: Theme.scaled(8)
+                                spacing: Theme.scaled(2)
+
+                                RowLayout {
+                                    spacing: Theme.scaled(4)
+                                    Text {
+                                        text: modelData.icon
+                                        font.family: Theme.iconFont
+                                        font.pixelSize: Theme.scaled(11)
+                                        color: modelData.col
+                                    }
+                                    Text {
+                                        text: modelData.label
+                                        color: Theme.subtext0
+                                        font.pixelSize: Theme.scaled(9.5)
+                                        font.weight: Font.Medium
+                                    }
+                                }
+
+                                Text {
+                                    text: modelData.val
+                                    color: Theme.text
+                                    font.pixelSize: Theme.scaled(12.5)
+                                    font.weight: Font.DemiBold
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Item { Layout.fillHeight: true }
+
         Rectangle {
             id: notifCard
             Layout.fillWidth: true

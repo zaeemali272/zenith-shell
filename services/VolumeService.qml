@@ -21,8 +21,29 @@ Item {
 
     readonly property alias appsModel: appModel
 
+    property int _pendingOutVol: -1
+    property int _pendingMicVol: -1
+    property double _outVolHoldUntil: 0
+    property double _micVolHoldUntil: 0
+
     function update() {
         updateTimer.restart();
+    }
+
+    function _flushOutVol() {
+        if (_pendingOutVol < 0 || setOutVolProc.running) return;
+        let pct = _pendingOutVol;
+        _pendingOutVol = -1;
+        setOutVolProc.command = ["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", (pct / 100).toFixed(2)];
+        setOutVolProc.running = true;
+    }
+
+    function _flushMicVol() {
+        if (_pendingMicVol < 0 || setMicVolProc.running) return;
+        let pct = _pendingMicVol;
+        _pendingMicVol = -1;
+        setMicVolProc.command = ["wpctl", "set-volume", "@DEFAULT_AUDIO_SOURCE@", (pct / 100).toFixed(2)];
+        setMicVolProc.running = true;
     }
 
     function setDefaultDevice(devId) {
@@ -46,16 +67,18 @@ Item {
     }
 
     function toggleMute() {
+        muted = !muted;
         setMuteProc.command = ["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"];
         setMuteProc.running = false;
         setMuteProc.running = true;
     }
 
     function setOutputVolume(val) {
-        let pct = Math.max(0, Math.min(150, val));
-        setOutVolProc.command = ["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", (pct / 100).toFixed(2)];
-        setOutVolProc.running = false;
-        setOutVolProc.running = true;
+        let pct = Math.round(Math.max(0, Math.min(150, val)));
+        outputVolume = pct;
+        _outVolHoldUntil = Date.now() + 700;
+        _pendingOutVol = pct;
+        _flushOutVol();
     }
 
     function toggleMicMute() {
@@ -66,17 +89,40 @@ Item {
     }
 
     function setMicVolume(val) {
-        let pct = Math.max(0, Math.min(150, val));
-        setMicVolProc.command = ["wpctl", "set-volume", "@DEFAULT_AUDIO_SOURCE@", (pct / 100).toFixed(2)];
-        setMicVolProc.running = false;
-        setMicVolProc.running = true;
+        let pct = Math.round(Math.max(0, Math.min(150, val)));
+        micVolume = pct;
+        _micVolHoldUntil = Date.now() + 700;
+        _pendingMicVol = pct;
+        _flushMicVol();
     }
 
     Process { id: setDevProc; onExited: service.update() }
-    Process { id: setMuteProc; onExited: service.update() }
-    Process { id: setOutVolProc; onExited: service.update() }
-    Process { id: setMicMuteProc; onExited: service._performUpdate() }
-    Process { id: setMicVolProc; onExited: service.update() }
+    Process { id: setMuteProc; onExited: service._refreshLevelsOnly() }
+    Process {
+        id: setOutVolProc
+        onExited: {
+            if (service._pendingOutVol >= 0) service._flushOutVol();
+            else levelSyncTimer.restart();
+        }
+    }
+    Process { id: setMicMuteProc; onExited: service._refreshLevelsOnly() }
+    Process {
+        id: setMicVolProc
+        onExited: {
+            if (service._pendingMicVol >= 0) service._flushMicVol();
+            else levelSyncTimer.restart();
+        }
+    }
+
+    function _refreshLevelsOnly() {
+        if (!volExec.running) volExec.running = true;
+    }
+
+    Timer {
+        id: levelSyncTimer
+        interval: 250
+        onTriggered: service._refreshLevelsOnly()
+    }
 
     // Levels and the device list are refreshed on every PipeWire change. The
     // device list used to be read only while a menu was open, so a headset
@@ -96,7 +142,7 @@ Item {
 
     Timer {
         id: updateTimer
-        interval: 300
+        interval: 80
         onTriggered: _performUpdate()
     }
 
@@ -202,20 +248,26 @@ Item {
 
     Process {
         id: volListener
-        // pw-mon is not a trickle of change events: it dumps the entire
-        // PipeWire graph on connect -- measured at 10,237 lines in the first
-        // second, then silence. Fed straight into SplitParser that became
-        // 10,237 JS callbacks, each restarting the debounce timer, every time
-        // the listener (re)connected.
+        // pw-mon dumps the entire PipeWire graph on connect and emits
+        // added/changed/removed events for EVERY object, including the
+        // transient PipeWire:Interface:Client created each time our own
+        // wpctl / pw-cli scripts run. Without filtering Client events,
+        // those queries trigger volListener in an infinite 1-second loop.
         //
-        // awk collapses any burst to at most one line per second, so a
-        // reconnect costs one update instead of ten thousand callbacks. The
-        // pactl fallback is kept only for machines without pw-mon; it emits
-        // nothing on this one, verified by subscribing across a real volume
-        // change.
+        // Track only Node / Device / Metadata object IDs, skip the initial
+        // connect burst (Component.onCompleted already runs _performUpdate),
+        // and collapse bursts to at most one update per second.
         command: ["sh", "-c",
-            "{ pw-mon 2>/dev/null || pactl subscribe; } | " +
-            "awk 'systime() != t { t = systime(); print \"change\"; fflush() }'"]
+            "if command -v pw-mon >/dev/null 2>&1; then " +
+                "pw-mon 2>/dev/null | awk '" +
+                    "BEGIN { t0 = systime() } " +
+                    "/^(added|changed|removed):$/ { op = substr($1, 1, length($1)-1); id = \"\"; next } " +
+                    "/^\\tid: [0-9]+$/ { id = $2; if (op == \"removed\" && (id in audio)) { delete audio[id]; if (systime() > t0 && systime() != last) { last = systime(); print \"change\"; fflush() } } next } " +
+                    "/^\\ttype: PipeWire:Interface:/ { if (id != \"\") { if ($2 ~ /^PipeWire:Interface:(Node|Device|Metadata)$/) { audio[id] = 1; if (systime() > t0 && systime() != last) { last = systime(); print \"change\"; fflush() } } else { delete audio[id] } } }" +
+                "'; " +
+            "else " +
+                "pactl subscribe | awk 'systime() != t { t = systime(); print \"change\"; fflush() }'; " +
+            "fi"]
         running: true
         stdout: SplitParser {
             onRead: (data) => {
@@ -242,9 +294,14 @@ Item {
                 if (!text || text.trim() === "") return;
                 try {
                     const data = JSON.parse(text);
-                    if (data.outputVolume !== undefined) service.outputVolume = data.outputVolume;
+                    const now = Date.now();
+                    if (data.outputVolume !== undefined && now >= service._outVolHoldUntil && service._pendingOutVol < 0 && !setOutVolProc.running) {
+                        service.outputVolume = data.outputVolume;
+                    }
                     if (data.muted !== undefined) service.muted = data.muted;
-                    if (data.micVolume !== undefined) service.micVolume = data.micVolume;
+                    if (data.micVolume !== undefined && now >= service._micVolHoldUntil && service._pendingMicVol < 0 && !setMicVolProc.running) {
+                        service.micVolume = data.micVolume;
+                    }
                     if (data.micMuted !== undefined) service.micMuted = data.micMuted;
                     if (data.micActive !== undefined) service.micActive = data.micActive;
                     if (data.btActive !== undefined) service.btActive = data.btActive;

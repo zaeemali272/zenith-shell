@@ -208,6 +208,7 @@ ColumnLayout {
                     color: Theme.accentColor
 
                     SequentialAnimation on opacity {
+                        running: parent.visible
                         loops: Animation.Infinite
                         NumberAnimation { from: 1.0; to: 0.4; duration: 1000 }
                         NumberAnimation { from: 0.4; to: 1.0; duration: 1000 }

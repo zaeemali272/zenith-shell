@@ -16,7 +16,7 @@ QtObject {
     readonly property string nlStateEnabledPath: nlCacheDir + "/nightlight_enabled.txt"
 
     property bool dnd: false
-    property bool micMuted: false
+    readonly property bool micMuted: VolumeService.micMuted
 
     readonly property bool caffeineActive: CaffeineService.active
 
@@ -92,28 +92,22 @@ QtObject {
     }
 
     function toggleMicMute() {
-        micProc.command = ["wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"];
-        micProc.running = true;
-        Qt.callLater(() => refreshMicState());
+        VolumeService.toggleMicMute();
     }
 
     function refreshMicState() {
-        checkMicProc.command = ["sh", "-c", "wpctl get-volume @DEFAULT_AUDIO_SOURCE@ 2>/dev/null || true"];
-        checkMicProc.running = true;
+        VolumeService.update();
         checkNlProc.command = ["sh", "-c", "if [ -f " + nlStateEnabledPath + " ]; then [ \"$(cat " + nlStateEnabledPath + " 2>/dev/null)\" = '1' ] && echo 'RUNNING' || echo 'STOPPED'; elif pidof .gammastep-wrapped gammastep >/dev/null 2>&1; then echo 'RUNNING'; else echo 'STOPPED'; fi"];
         checkNlProc.running = true;
     }
 
     function triggerScreenshot(mode) {
-        MenuService.closeAll();
-        let m = mode || "region";
-        let script = PathSettings.home + "/.config/hypr/hyprland/scripts/screenshot.sh";
-        // Give 250ms for menus to dismiss cleanly
-        delayTimer.callback = () => {
-            toolProc.command = ["sh", "-c", "if [ -x \"" + script + "\" ]; then \"" + script + "\" " + m + "; else grim -g \"$(slurp)\" - | wl-copy; fi"];
-            toolProc.running = true;
-        };
-        delayTimer.restart();
+        let m = (mode || "region").toLowerCase();
+        if (m === "ocr") {
+            ScreenshotService.open("region", "ocr");
+        } else {
+            ScreenshotService.open(m, "copy_save");
+        }
     }
 
     function triggerColorPicker() {
@@ -164,7 +158,6 @@ QtObject {
     property Process toolProc: Process { id: toolProc }
     property Process notifyProc: Process { id: notifyProc }
     property Process nlProc: Process { id: nlProc }
-    property Process micProc: Process { id: micProc }
     property Process saveNlProc: Process { id: saveNlProc }
     property Process loadNlProc: Process {
         id: loadNlProc
@@ -188,15 +181,6 @@ QtObject {
         }
     }
 
-    property Process checkMicProc: Process {
-        id: checkMicProc
-        stdout: StdioCollector {
-            onStreamFinished: {
-                root.micMuted = text.includes("[MUTED]");
-            }
-        }
-    }
-
     property Process checkNlProc: Process {
         id: checkNlProc
         stdout: StdioCollector {
@@ -204,14 +188,6 @@ QtObject {
                 root.nightLight = text.trim() === "RUNNING";
             }
         }
-    }
-
-    property Timer pollTimer: Timer {
-        interval: 3000
-        running: true
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: root.refreshMicState()
     }
 
     Component.onCompleted: {

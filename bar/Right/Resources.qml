@@ -30,6 +30,7 @@ Item {
                                        || (cpuItem.visible && cpuMouse.containsMouse)
                                        || (memItem.visible && memMouse.containsMouse)
                                        || (tempItem.visible && tempMouse.containsMouse)
+                                       || stMouse.containsMouse
     property bool tooltipOpen: false
     property bool tooltipHovered: false
     property var lockedTooltipRect: Qt.rect(0, 0, 0, 0)
@@ -503,6 +504,67 @@ Item {
                         } else {
                             QuickSettingsService.toggle("powerprofile");
                         }
+                    }
+                }
+            }
+
+            // Divider before Screen Time
+            Rectangle {
+                visible: screenTimeItem.visible && (netItem.visible || cpuItem.visible || memItem.visible || tempItem.visible)
+                width: 1
+                height: Theme.scaled(12)
+                color: Theme.glassBorder
+                Layout.alignment: Qt.AlignVCenter
+            }
+
+            // ================= SCREEN TIME (COMPACT, HOVER ONLY) =================
+            Item {
+                id: screenTimeItem
+                visible: WidgetSettings.enableResources && root.anyHovered
+                implicitWidth: stBarRow.implicitWidth + Theme.scaled(10)
+                height: Theme.pillHeight - Theme.scaled(6)
+                Layout.alignment: Qt.AlignVCenter
+                scale: stMouse.pressed ? 0.94 : 1.0
+                Behavior on scale { NumberAnimation { duration: Theme.animInstant; easing.type: Easing.OutCubic } }
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: height / 2
+                    color: stMouse.containsMouse ? Theme.cardBackgroundHover : "transparent"
+                    Behavior on color { ColorAnimation { duration: Theme.animInstant } }
+                }
+
+                Row {
+                    id: stBarRow
+                    anchors.centerIn: parent
+                    spacing: Theme.scaled(4)
+
+                    Text {
+                        text: "󰥔"
+                        font.family: Theme.iconFont
+                        font.pixelSize: Theme.scaled(12.5)
+                        color: Colors.primary
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+
+                    Text {
+                        text: ScreenTimeService.todayFormatted
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.scaled(11)
+                        font.weight: Font.Medium
+                        color: Theme.text
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                }
+
+                MouseArea {
+                    id: stMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        root.tooltipOpen = false;
+                        ScreenTimeService.windowOpen = !ScreenTimeService.windowOpen;
                     }
                 }
             }

@@ -25,8 +25,8 @@ PanelWindow {
         }
         return count;
     }
-    readonly property int adaptiveSideInset: Theme.barIsSticky ? 0 : (activeTiledCount > 1 ? Math.max(Theme.scaled(4), Math.round(Theme.barMarginLeft * 0.5)) : Theme.barMarginLeft)
-    readonly property int adaptiveRightInset: Theme.barIsSticky ? 0 : (activeTiledCount > 1 ? Math.max(Theme.scaled(4), Math.round(Theme.barMarginRight * 0.5)) : Theme.barMarginRight)
+    readonly property int adaptiveSideInset: (Theme.barIsSticky || (Theme.barIsCombined && Theme.barIsEdgeDocked)) ? 0 : (activeTiledCount > 1 ? Math.max(Theme.scaled(4), Math.round(Theme.barMarginLeft * 0.5)) : Theme.barMarginLeft)
+    readonly property int adaptiveRightInset: (Theme.barIsSticky || (Theme.barIsCombined && Theme.barIsEdgeDocked)) ? 0 : (activeTiledCount > 1 ? Math.max(Theme.scaled(4), Math.round(Theme.barMarginRight * 0.5)) : Theme.barMarginRight)
 
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     WlrLayershell.layer: WlrLayer.Top
@@ -56,9 +56,74 @@ PanelWindow {
 
         color: Theme.barColor
         radius: Theme.barRadius || 0
+        border.width: (Theme.barIsCombined && Theme.barShowBorder && !Theme.barIsEdgeDocked) ? 1 : 0
+        border.color: Theme.barRimBorderColor
         antialiasing: true
         opacity: BarSettings.entryAnimation ? 0 : BarSettings.opacity
         y: BarSettings.entryAnimation ? -Theme.barHeight : 0
+
+        // Subtle vertical glass sheen for depth in Combined mode
+        Rectangle {
+            visible: Theme.barIsCombined
+            anchors.fill: parent
+            radius: parent.radius
+            gradient: Gradient {
+                orientation: Gradient.Vertical
+                GradientStop { position: 0.0; color: Qt.rgba(255, 255, 255, Theme.isLight ? 0.22 : 0.045) }
+                GradientStop { position: 0.45; color: "transparent" }
+                GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, Theme.isLight ? 0.03 : 0.14) }
+            }
+            z: 0
+        }
+
+        // Unique bottom hairline rim + subtle centered accent sheen for edge-docked combined bar
+        Rectangle {
+            visible: Theme.barIsCombined && Theme.barIsEdgeDocked && Theme.barShowBorder
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            height: 1
+            color: Theme.barRimBorderColor
+            z: 5
+        }
+
+        // Subtle unique accent shimmer bar along bottom edge under center module
+        Rectangle {
+            visible: Theme.barIsCombined && Theme.barShowBorder && centerSide.visible
+            x: centerSide.x + Theme.scaled(18)
+            width: Math.max(Theme.scaled(24), centerSide.width - Theme.scaled(36))
+            height: 2
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 0
+            radius: 1
+            opacity: DynamicIslandService.active ? 0.95 : 0.45
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0.0; color: "transparent" }
+                GradientStop { position: 0.5; color: Theme.accentColor }
+                GradientStop { position: 1.0; color: "transparent" }
+            }
+            z: 6
+            Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
+        }
+
+        // Subtle inner top highlight for floating combined bar
+        Rectangle {
+            visible: Theme.barIsCombined && !Theme.barIsEdgeDocked && Theme.barShowBorder
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.leftMargin: Theme.barRadius
+            anchors.rightMargin: Theme.barRadius
+            height: 1
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0.0; color: "transparent" }
+                GradientStop { position: 0.5; color: Qt.rgba(255, 255, 255, Theme.isLight ? 0.45 : 0.14) }
+                GradientStop { position: 1.0; color: "transparent" }
+            }
+            z: 5
+        }
 
         ParallelAnimation {
             id: barEntryAnim
@@ -107,14 +172,315 @@ PanelWindow {
             easing.type: Easing.OutCubic
         }
 
+        // --- LEFT WELL (Combined mode tonal capsule behind Workspaces) ---
+        Rectangle {
+            id: leftWell
+            visible: Theme.barIsCombined && Theme.barInnerModules
+            anchors.verticalCenter: leftSide.verticalCenter
+            x: leftSide.x - Theme.scaled(4)
+            width: leftSide.width + Theme.scaled(8)
+            height: Theme.pillHeight
+            radius: Theme.pillRadius
+            color: Theme.barModuleBg
+            border.color: Theme.barModuleBorder
+            border.width: 1
+            antialiasing: true
+            opacity: leftSide.opacity
+            z: 0
+        }
+
         // --- LEFT SIDE ---
         Left {
             id: leftSide
             anchors.left: parent.left
-            anchors.leftMargin: Theme.barIsFilled ? Theme.scaled(8) : 0
+            anchors.leftMargin: Theme.barIsCombined
+                ? (Theme.barIsEdgeDocked ? Theme.scaled(10) : Theme.scaled(6))
+                : (Theme.barIsFilled ? Theme.scaled(8) : 0)
             anchors.verticalCenter: parent.verticalCenter
             height: Theme.pillHeight
             opacity: BarSettings.entryAnimation ? 0 : 1
+            z: 1
+        }
+
+        // Active Window Title pill (works in all horizontal bar modes: combined, filled, sticky, floating)
+        Rectangle {
+            id: activeWindowPill
+            readonly property var activeTl: Hyprland.activeToplevel
+            readonly property var activeIpc: (activeTl && activeTl.lastIpcObject) ? activeTl.lastIpcObject : null
+            readonly property string rawTitle: activeTl ? (activeTl.title || "") : ""
+            readonly property string rawClass: activeTl ? ((activeIpc && (activeIpc.initialClass || activeIpc.class)) || (activeTl.wayland && activeTl.wayland.appId) || activeTl.appId || "") : ""
+            readonly property string displayTitle: rawTitle !== "" ? rawTitle : rawClass
+            readonly property bool fitsSpace: (leftSide.x + leftSide.width + Theme.scaled(16) + width) < (centerSide.x - Theme.scaled(12))
+
+            property bool popupOpen: false
+            property bool popupHovered: false
+            property rect lockedPopupRect: Qt.rect(0, 0, 0, 0)
+
+            visible: BarSettings.showActiveWindow && displayTitle !== "" && fitsSpace
+            anchors.left: leftSide.right
+            anchors.leftMargin: Theme.barIsCombined ? Theme.scaled(10) : Theme.pillSpacing
+            anchors.verticalCenter: parent.verticalCenter
+            height: Theme.barIsCombined ? (Theme.pillHeight - Theme.scaled(2)) : Theme.pillHeight
+            width: Math.min(Theme.scaled(230), activeWinRow.implicitWidth + Theme.scaled(20))
+            radius: Theme.pillRadius
+            color: (activeWinMouse.containsMouse || popupOpen)
+                ? (Theme.barIsCombined ? Theme.barModuleBgHover : Qt.rgba(Theme.accentColor.r, Theme.accentColor.g, Theme.accentColor.b, 0.14))
+                : (Theme.barIsCombined
+                    ? (Theme.barInnerModules ? Theme.barModuleBg : "transparent")
+                    : Theme.pillColor)
+            border.color: (activeWinMouse.containsMouse || popupOpen)
+                ? Qt.rgba(Theme.accentColor.r, Theme.accentColor.g, Theme.accentColor.b, 0.45)
+                : (Theme.barIsCombined
+                    ? (Theme.barInnerModules ? Theme.barModuleBorder : "transparent")
+                    : Theme.barPillBorderColor)
+            border.width: (activeWinMouse.containsMouse || popupOpen)
+                ? 1
+                : (Theme.barIsCombined
+                    ? (Theme.barInnerModules ? 1 : 0)
+                    : Theme.barPillBorderWidth)
+            opacity: leftSide.opacity
+            z: 1
+
+            onVisibleChanged: {
+                if (!visible) {
+                    activeWinShowTimer.stop();
+                    activeWinHideTimer.stop();
+                    popupOpen = false;
+                }
+            }
+
+            Timer {
+                id: activeWinShowTimer
+                interval: 180
+                repeat: false
+                onTriggered: {
+                    if (activeWinMouse.containsMouse && activeWindowPill.visible
+                        && !QuickSettingsService.qsVisible && !DynamicIslandService.active) {
+                        activeWinHideTimer.stop();
+                        let rect = activeWindowPill.mapToItem(null, 0, 0, activeWindowPill.width, activeWindowPill.height);
+                        activeWindowPill.lockedPopupRect = Qt.rect(rect.x, rect.y, rect.width, rect.height);
+                        activeWindowPill.popupOpen = true;
+                    }
+                }
+            }
+
+            Timer {
+                id: activeWinHideTimer
+                interval: 300
+                repeat: false
+                onTriggered: {
+                    if (!activeWinMouse.containsMouse && !activeWindowPill.popupHovered) {
+                        activeWindowPill.popupOpen = false;
+                        activeWindowPill.lockedPopupRect = Qt.rect(0, 0, 0, 0);
+                    }
+                }
+            }
+
+            Connections {
+                target: QuickSettingsService
+                function onQsVisibleChanged() {
+                    if (QuickSettingsService.qsVisible) {
+                        activeWinShowTimer.stop();
+                        activeWindowPill.popupOpen = false;
+                    }
+                }
+            }
+
+            Connections {
+                target: DynamicIslandService
+                function onActiveChanged() {
+                    if (DynamicIslandService.active) {
+                        activeWinShowTimer.stop();
+                        activeWindowPill.popupOpen = false;
+                    }
+                }
+            }
+
+            Row {
+                id: activeWinRow
+                anchors.centerIn: parent
+                spacing: Theme.scaled(7)
+
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Theme.scaled(6)
+                    height: Theme.scaled(6)
+                    radius: 3
+                    color: Theme.accentColor
+                    opacity: (activeWinMouse.containsMouse || activeWindowPill.popupOpen) ? 1.0 : 0.8
+                }
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Math.min(implicitWidth, Theme.scaled(185))
+                    text: activeWindowPill.displayTitle
+                    elide: Text.ElideRight
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.scaled(11.5)
+                    font.weight: Font.Medium
+                    color: Theme.text
+                }
+            }
+
+            MouseArea {
+                id: activeWinMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                onEntered: {
+                    activeWinHideTimer.stop();
+                    activeWinShowTimer.restart();
+                }
+                onExited: {
+                    activeWinShowTimer.stop();
+                    activeWinHideTimer.restart();
+                }
+                onClicked: (mouse) => {
+                    activeWinShowTimer.stop();
+                    activeWindowPill.popupOpen = false;
+                    if (mouse.button === Qt.RightButton) Hyprland.dispatch("togglefloating", "");
+                    else if (mouse.button === Qt.MiddleButton) Hyprland.dispatch("killactive", "");
+                    else DynamicIslandService.toggle("launcher");
+                }
+            }
+
+            // Caelestia-style Active Window hover popup
+            Loader {
+                id: activeWinPopupLoader
+                active: activeWindowPill.popupOpen && activeWindowPill.visible
+                        && !QuickSettingsService.qsVisible && !DynamicIslandService.active
+
+                sourceComponent: PopupWindow {
+                    id: activeWinPopup
+
+                    visible: true
+                    color: "transparent"
+
+                    function updateHoverState() {
+                        let isHov = activeWinPopupHover && activeWinPopupHover.containsMouse;
+                        activeWindowPill.popupHovered = isHov;
+                        if (isHov) {
+                            activeWinHideTimer.stop();
+                        } else {
+                            activeWinHideTimer.restart();
+                        }
+                    }
+
+                    Component.onCompleted: {
+                        activeWinPopup.updateHoverState();
+                        activeWinOpenAnim.restart();
+                    }
+                    Component.onDestruction: {
+                        activeWindowPill.popupHovered = false;
+                    }
+
+                    anchor.window: activeWindowPill.QsWindow.window
+                    anchor.rect: activeWindowPill.lockedPopupRect.width > 0
+                        ? activeWindowPill.lockedPopupRect
+                        : activeWindowPill.mapToItem(null, 0, 0, activeWindowPill.width, activeWindowPill.height)
+                    anchor.edges: Edges.Bottom | Edges.Left
+                    anchor.gravity: Edges.Bottom | Edges.Right
+
+                    implicitWidth: activeWinContent.implicitWidth
+                    implicitHeight: activeWinContent.implicitHeight + Theme.scaled(14)
+
+                    Shortcut {
+                        sequences: ["Escape"]
+                        onActivated: activeWindowPill.popupOpen = false
+                    }
+
+                    ParallelAnimation {
+                        id: activeWinOpenAnim
+                        NumberAnimation {
+                            target: activeWinAnimWrap
+                            property: "opacity"
+                            from: 0
+                            to: 1
+                            duration: 210
+                            easing.type: Easing.OutCubic
+                        }
+                        NumberAnimation {
+                            target: activeWinAnimWrap
+                            property: "scale"
+                            from: 0.94
+                            to: 1.0
+                            duration: 230
+                            easing.type: Easing.OutCubic
+                        }
+                        NumberAnimation {
+                            target: activeWinPopTranslate
+                            property: "y"
+                            from: -8
+                            to: 0
+                            duration: 230
+                            easing.type: Easing.OutCubic
+                        }
+                    }
+
+                    Item {
+                        anchors.fill: parent
+
+                        Item {
+                            id: activeWinAnimWrap
+                            y: Theme.scaled(7)
+                            width: activeWinContent.implicitWidth
+                            height: activeWinContent.implicitHeight
+                            transformOrigin: Item.TopLeft
+                            transform: Translate { id: activeWinPopTranslate; y: -8 }
+
+                            ActiveWindowPopup {
+                                id: activeWinContent
+                                hovered: activeWindowPill.popupHovered
+                                onRequestClose: activeWindowPill.popupOpen = false
+                            }
+                        }
+
+                        // Full-window transparent hover detection overlay
+                        MouseArea {
+                            id: activeWinPopupHover
+                            anchors.fill: parent
+                            z: 99
+                            hoverEnabled: true
+                            acceptedButtons: Qt.NoButton
+                            onContainsMouseChanged: activeWinPopup.updateHoverState()
+                        }
+                    }
+                }
+            }
+        }
+
+        // Subtle divider after left zone in combined mode (flat / no inner modules or subtle accent cue)
+        Rectangle {
+            visible: Theme.barIsCombined && Theme.barShowDividers && !Theme.barInnerModules
+            anchors.left: leftSide.right
+            anchors.leftMargin: Theme.scaled(10)
+            anchors.verticalCenter: parent.verticalCenter
+            width: 1
+            height: Math.round(Theme.barHeight * 0.48)
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: "transparent" }
+                GradientStop { position: 0.5; color: Theme.barDividerColor }
+                GradientStop { position: 1.0; color: "transparent" }
+            }
+            z: 1
+        }
+
+        // --- CENTER WELL (Combined mode tonal capsule behind Clock / Media / Weather) ---
+        Rectangle {
+            id: centerWell
+            visible: Theme.barIsCombined && Theme.barInnerModules && centerSide.visible && !DynamicIslandService.active
+            anchors.verticalCenter: centerSide.verticalCenter
+            x: centerSide.x - Theme.scaled(5)
+            width: centerSide.width + Theme.scaled(10)
+            height: Theme.pillHeight
+            radius: Theme.pillRadius
+            color: Theme.barModuleBg
+            border.color: Theme.barModuleBorder
+            border.width: 1
+            antialiasing: true
+            opacity: centerSide.opacity
+            z: 0
         }
 
         // --- PERFECT CENTER ---
@@ -123,17 +489,18 @@ PanelWindow {
             anchors.verticalCenter: parent.verticalCenter
             height: Theme.pillHeight
             opacity: BarSettings.entryAnimation ? 0 : 1
+            z: 1
             
             x: {
                 let screenW = (screen ? screen.width : Theme.screenWidth);
                 let absoluteCenter = screenW / 2;
-                let marginLeft = Theme.barMarginLeft;
+                let marginLeft = bar.adaptiveSideInset;
                 
                 // Calculate position relative to the bar window
                 let preferredX = (absoluteCenter - marginLeft) - (width / 2);
                 
-                let leftBound = leftSide.x + leftSide.width + Theme.pillGap;
-                let rightBound = rightLayout.x - width - Theme.pillGap;
+                let leftBound = leftSide.x + leftSide.width + Theme.pillGap + (Theme.barIsCombined ? Theme.scaled(8) : 0);
+                let rightBound = rightLayout.x - width - Theme.pillGap - (Theme.barIsCombined ? Theme.scaled(8) : 0);
                 
                 // If it can fit in the absolute center, put it there.
                 // If the right side is pushing it, move it left.
@@ -143,26 +510,213 @@ PanelWindow {
 
             // Hide only if the available space is smaller than the widget itself
             visible: {
-                let availableSpace = rightLayout.x - (leftSide.x + leftSide.width) - (Theme.pillGap * 2);
+                let extra = Theme.barIsCombined ? Theme.scaled(16) : 0;
+                let availableSpace = rightLayout.x - (leftSide.x + leftSide.width) - (Theme.pillGap * 2) - extra;
                 return width <= availableSpace;
             }
+        }
+
+        // Subtle divider before right zone in combined mode (flat mode)
+        Rectangle {
+            visible: Theme.barIsCombined && Theme.barShowDividers && !Theme.barInnerModules
+            anchors.right: rightLayout.left
+            anchors.rightMargin: Theme.scaled(10)
+            anchors.verticalCenter: parent.verticalCenter
+            width: 1
+            height: Math.round(Theme.barHeight * 0.48)
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: "transparent" }
+                GradientStop { position: 0.5; color: Theme.barDividerColor }
+                GradientStop { position: 1.0; color: "transparent" }
+            }
+            z: 1
+        }
+
+        // --- RIGHT UNIFIED WELL (Combined mode tonal capsule wrapping Tray + Resources + Cluster) ---
+        Rectangle {
+            id: rightWell
+            visible: Theme.barIsCombined && Theme.barInnerModules
+            anchors.verticalCenter: rightLayout.verticalCenter
+            x: rightLayout.x - Theme.scaled(5)
+            width: rightLayout.width + Theme.scaled(10)
+            height: Theme.pillHeight
+            radius: Theme.pillRadius
+            color: Theme.barModuleBg
+            border.color: Theme.barModuleBorder
+            border.width: 1
+            antialiasing: true
+            opacity: rightLayout.opacity
+            z: 0
         }
 
         // --- RIGHT SIDE ---
         RowLayout {
             id: rightLayout
             anchors.right: parent.right
-            anchors.rightMargin: Theme.barIsFilled ? Theme.scaled(8) : 0
+            anchors.rightMargin: Theme.barIsCombined
+                ? (Theme.barIsEdgeDocked ? Theme.scaled(12) : Theme.scaled(8))
+                : (Theme.barIsFilled ? Theme.scaled(8) : 0)
             anchors.verticalCenter: parent.verticalCenter
             height: Theme.pillHeight
-            spacing: Theme.pillSpacing
+            spacing: Theme.barIsCombined ? Theme.scaled(5) : Theme.pillSpacing
             opacity: BarSettings.entryAnimation ? 0 : 1
+            z: 1
 
-            Tray { menuRef: trayPopup }
+            Tray {
+                id: trayWidget
+                menuRef: trayPopup
+            }
+
+            // Combined divider: Tray | Resources
+            Rectangle {
+                visible: Theme.barIsCombined && Theme.barShowDividers && trayWidget.visible && resourcesWidget.visible
+                width: 1
+                Layout.preferredWidth: 1
+                Layout.preferredHeight: Math.round(Theme.pillHeight * 0.52)
+                Layout.alignment: Qt.AlignVCenter
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: "transparent" }
+                    GradientStop { position: 0.5; color: Theme.barDividerColor }
+                    GradientStop { position: 1.0; color: "transparent" }
+                }
+            }
             
             Resources { 
                 id: resourcesWidget
                 visible: (WidgetSettings.enableResources || (WidgetSettings.enableNetwork && HardwareService.hasNetworking)) && !Theme.isSmallScreen
+            }
+
+            // Combined divider: (Resources) | Audio & Brightness
+            Rectangle {
+                visible: Theme.barIsCombined && Theme.barShowDividers && BarSettings.showAudioBrightness && (trayWidget.visible || resourcesWidget.visible)
+                width: 1
+                Layout.preferredWidth: 1
+                Layout.preferredHeight: Math.round(Theme.pillHeight * 0.52)
+                Layout.alignment: Qt.AlignVCenter
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: "transparent" }
+                    GradientStop { position: 0.5; color: Theme.barDividerColor }
+                    GradientStop { position: 1.0; color: "transparent" }
+                }
+            }
+
+            // End-4 style interactive Volume & Brightness chips
+            Row {
+                id: audioBrightRow
+                visible: Theme.barIsCombined && BarSettings.showAudioBrightness
+                Layout.alignment: Qt.AlignVCenter
+                spacing: Theme.scaled(6)
+
+                // Volume readout (click -> volume tab, middle/right -> mute, scroll -> adjust)
+                Rectangle {
+                    id: barVolChip
+                    height: Theme.pillHeight - Theme.scaled(6)
+                    width: volChipRow.implicitWidth + Theme.scaled(12)
+                    radius: height / 2
+                    color: volChipMouse.containsMouse ? Theme.barModuleBgHover : "transparent"
+
+                    Row {
+                        id: volChipRow
+                        anchors.centerIn: parent
+                        spacing: Theme.scaled(4)
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: VolumeService.muted ? "󰝟" : (VolumeService.outputVolume > 50 ? "󰕾" : (VolumeService.outputVolume > 0 ? "󰖀" : "󰕿"))
+                            font.family: Theme.iconFont
+                            font.pixelSize: Theme.scaled(13)
+                            color: VolumeService.muted ? Theme.red : Theme.barIconColor
+                        }
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: VolumeService.muted ? "MUTE" : (VolumeService.outputVolume + "%")
+                            font.family: "JetBrains Mono"
+                            font.pixelSize: Theme.scaled(10.5)
+                            font.weight: Font.DemiBold
+                            color: VolumeService.muted ? Theme.red : Theme.text
+                        }
+                    }
+
+                    MouseArea {
+                        id: volChipMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                        onClicked: (mouse) => {
+                            if (mouse.button === Qt.MiddleButton || mouse.button === Qt.RightButton) VolumeService.toggleMute();
+                            else QuickSettingsService.toggle("volume");
+                        }
+                    }
+
+                    WheelHandler {
+                        onWheel: (event) => {
+                            let step = event.angleDelta.y > 0 ? 5 : -5;
+                            VolumeService.setOutputVolume(VolumeService.outputVolume + step);
+                        }
+                        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                    }
+                }
+
+                // Brightness readout (click -> quick settings, scroll -> adjust)
+                Rectangle {
+                    id: barBrightChip
+                    visible: BrightnessService.maxBrightness > 0
+                    height: Theme.pillHeight - Theme.scaled(6)
+                    width: brightChipRow.implicitWidth + Theme.scaled(12)
+                    radius: height / 2
+                    color: brightChipMouse.containsMouse ? Theme.barModuleBgHover : "transparent"
+
+                    Row {
+                        id: brightChipRow
+                        anchors.centerIn: parent
+                        spacing: Theme.scaled(4)
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: BrightnessService.percentage >= 70 ? "󰃠" : (BrightnessService.percentage >= 35 ? "󰃟" : "󰃞")
+                            font.family: Theme.iconFont
+                            font.pixelSize: Theme.scaled(13)
+                            color: Theme.barIconColor
+                        }
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: BrightnessService.percentage + "%"
+                            font.family: "JetBrains Mono"
+                            font.pixelSize: Theme.scaled(10.5)
+                            font.weight: Font.DemiBold
+                            color: Theme.text
+                        }
+                    }
+
+                    MouseArea {
+                        id: brightChipMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: QuickSettingsService.toggle("main")
+                    }
+
+                    WheelHandler {
+                        onWheel: (event) => {
+                            let step = event.angleDelta.y > 0 ? 5 : -5;
+                            BrightnessService.setBrightness(BrightnessService.percentage + step);
+                        }
+                        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                    }
+                }
+            }
+
+            // Combined divider: (Tray or Resources or Audio) | QuickSettingsCluster
+            Rectangle {
+                visible: Theme.barIsCombined && Theme.barShowDividers && (trayWidget.visible || resourcesWidget.visible || audioBrightRow.visible)
+                width: 1
+                Layout.preferredWidth: 1
+                Layout.preferredHeight: Math.round(Theme.pillHeight * 0.52)
+                Layout.alignment: Qt.AlignVCenter
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: "transparent" }
+                    GradientStop { position: 0.5; color: Theme.barDividerColor }
+                    GradientStop { position: 1.0; color: "transparent" }
+                }
             }
             
             QuickSettingsCluster {

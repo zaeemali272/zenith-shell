@@ -404,7 +404,7 @@ Rectangle {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: Theme.scaled(6)
-                visible: !root.isReplying && (root.actionsCount > 0 || root.isCallNotification || (notification && notification.hasInlineReply))
+                visible: !root.isReplying && (root.actionsCount > 0 || root.isCallNotification || Boolean(notification && notification.hasInlineReply))
 
                 // Reply Action Button
                 Rectangle {

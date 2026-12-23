@@ -27,6 +27,7 @@ Scope {
     readonly property var _media: MediaPlayerService
     readonly property var _productivity: ProductivityService
     readonly property var _settingsStore: SettingsStore
+    readonly property var _screenTime: ScreenTimeService
 
     // --- IPC HANDLER FOR ZENITH:MENU ---
     IpcHandler {
@@ -270,6 +271,7 @@ Scope {
             CenterState.close();
             QuickSettingsService.close();
             DynamicIslandService.close();
+            ScreenTimeService.windowOpen = false;
             cheatsheetVisible = false;
             idleGcTimer.restart();
         }
@@ -282,17 +284,37 @@ Scope {
         }
     }
 
-    Bar {
+    Loader {
         id: bar
-        screen: Quickshell.screens.length > 0 ? Quickshell.screens[0] : null
+        readonly property var screenRef: Quickshell.screens.length > 0 ? Quickshell.screens[0] : null
+        active: true
+        sourceComponent: Theme.barIsVertical ? verticalBarComp : horizontalBarComp
+        onLoaded: {
+            if (item) item.screen = bar.screenRef;
+        }
+    }
+
+    Component {
+        id: horizontalBarComp
+        Bar {}
+    }
+
+    Component {
+        id: verticalBarComp
+        VerticalBar {}
     }
 
     Variants {
         model: (BarSettings.multiMonitor && Quickshell.screens.length > 1) ? Quickshell.screens.slice(1) : []
         delegate: Component {
-            Bar {
+            Loader {
+                id: extraBarLoader
                 required property var modelData
-                screen: modelData
+                active: true
+                sourceComponent: Theme.barIsVertical ? verticalBarComp : horizontalBarComp
+                onLoaded: {
+                    if (item) item.screen = extraBarLoader.modelData;
+                }
             }
         }
     }
@@ -332,7 +354,7 @@ Scope {
     HyprlandFocusGrab {
         id: dynamicIslandGrab
         active: DynamicIslandService.active
-        windows: [bar, dynamicIslandOverlay]
+        windows: bar.item ? [bar.item, dynamicIslandOverlay] : [dynamicIslandOverlay]
         onCleared: {
             if (DynamicIslandService.active) {
                 DynamicIslandService.close();
@@ -347,15 +369,15 @@ Scope {
         }
     }
 
-    Loader {
+    LazyLoader {
         id: settingsLoader
         active: settingsVisible
-        sourceComponent: Component {
+        component: Component {
             SettingsWindow {
+                visible: true
                 targetTab: settingsTargetTab
                 Component.onCompleted: {
                     if (targetTab > 0) currentIndex = targetTab;
-                    visible = true;
                 }
                 onVisibleChanged: {
                     if (!visible) settingsVisible = false;
@@ -372,6 +394,25 @@ Scope {
                 shown: true
                 onDismissed: cheatsheetVisible = false
             }
+        }
+    }
+
+    Loader {
+        id: screenTimeLoader
+        active: ScreenTimeService.windowOpen
+        sourceComponent: Component {
+            ScreenTimeWindow {
+                shown: true
+                onDismissed: ScreenTimeService.windowOpen = false
+            }
+        }
+    }
+
+    Loader {
+        id: screenshotLoader
+        active: ScreenshotService.active
+        sourceComponent: Component {
+            ScreenshotOverlay {}
         }
     }
 }

@@ -34,11 +34,41 @@ QtObject {
     readonly property string jsonPath: (Quickshell.env("ZENITH_ROOT") || (Quickshell.env("HOME") + "/.config/quickshell")) + "/assets/emojis.json"
     readonly property string desktopAppsScriptPath: (Quickshell.env("ZENITH_ROOT") || (Quickshell.env("HOME") + "/.config/quickshell")) + "/scripts/desktop_apps.py"
     readonly property var emojiCategories: ["All", "Smileys", "People", "Animals", "Food", "Activities", "Travel", "Objects", "Symbols", "Flags"]
+    readonly property var launcherCategories: ["All", "Apps", "Actions"]
+    property string launcherCategory: "All"
+
+    readonly property var systemActions: [
+        { id: "act_settings", name: "Zenith Settings", genericName: "Configure Zenith shell, bar, and theme", glyph: "󰒓", keywords: "settings config preferences zenith", actionId: "settings_general" },
+        { id: "act_bar", name: "Bar & Layout Settings", genericName: "Switch Default, Combined, or Vertical rail", glyph: "󰇄", keywords: "bar layout vertical combined caelestia end4", actionId: "settings_bar" },
+        { id: "act_appearance", name: "Appearance & Theme", genericName: "Colors, glassmorphism, icons, and fonts", glyph: "󰏘", keywords: "appearance colors font icons", actionId: "settings_appearance" },
+        { id: "act_wallpaper", name: "Wallpaper Picker", genericName: "Browse and apply desktop wallpapers", glyph: "󰸉", keywords: "wallpaper background image", actionId: "wallpaper" },
+        { id: "act_night", name: "Theme: Night Mode", genericName: "Switch to dark appearance", glyph: "󰖔", keywords: "dark night theme mode", actionId: "theme_night" },
+        { id: "act_day", name: "Theme: Day (Liquid Glass)", genericName: "Switch to bright frosted glass appearance", glyph: "󰖙", keywords: "light day glass theme mode", actionId: "theme_day" },
+        { id: "act_wall_theme", name: "Theme: Match Wallpaper", genericName: "Auto-adapt light/dark mode to wallpaper", glyph: "󰔎", keywords: "wallpaper dynamic auto theme", actionId: "theme_wall" },
+        { id: "act_wifi", name: "Wi-Fi & Network", genericName: "Manage wireless connections", glyph: "󰤨", keywords: "wifi network internet", actionId: "qs_network" },
+        { id: "act_bt", name: "Bluetooth Devices", genericName: "Pair and connect Bluetooth devices", glyph: "󰂯", keywords: "bluetooth bt audio", actionId: "qs_bluetooth" },
+        { id: "act_vol", name: "Sound & Volume", genericName: "Adjust output devices and app volumes", glyph: "󰕾", keywords: "sound volume audio mixer", actionId: "qs_volume" },
+        { id: "act_pomo", name: "Pomodoro Focus Timer", genericName: "Open focus timer in Control Center", glyph: "󰔟", keywords: "pomodoro timer focus", actionId: "pomodoro" },
+        { id: "act_lock", name: "Lock Screen", genericName: "Lock the current Wayland session", glyph: "󰌾", keywords: "lock screen security", actionId: "lock" },
+        { id: "act_suspend", name: "Suspend System", genericName: "Put the computer to sleep", glyph: "󰤄", keywords: "sleep suspend power", actionId: "suspend" },
+        { id: "act_reboot", name: "Reboot System", genericName: "Restart the computer", glyph: "󰜉", keywords: "reboot restart power", actionId: "reboot" },
+        { id: "act_poweroff", name: "Power Off", genericName: "Shut down the computer", glyph: "󰐥", keywords: "shutdown poweroff halt", actionId: "poweroff" }
+    ]
     property var diskAppsCache: []
     property real _lastDiskScanMs: 0
 
     // --- HELPER PROCESSES ---
     property var shellProc: Process { id: execProc }
+    property string _pendingActionId: ""
+    property var _actionTimer: Timer {
+        interval: 60
+        repeat: false
+        onTriggered: {
+            let act = root._pendingActionId;
+            root._pendingActionId = "";
+            if (act !== "") root.executeAction(act);
+        }
+    }
 
     function refreshAppsFromDisk(force) {
         let now = Date.now();
@@ -372,25 +402,101 @@ QtObject {
         return null;
     }
 
-    function rebuildLauncherFiltered() {
-        let q = query.toLowerCase().trim();
+    function setLauncherCategory(cat) {
+        launcherCategory = cat;
+        selectedIndex = 0;
+        if (activeMode === "launcher") rebuildLauncherFiltered();
+    }
 
+    function fuzzySubseqScore(text, pat) {
+        if (!text || !pat || pat.length < 2) return 0;
+        let ti = 0, pi = 0, consecutive = 0, bonus = 0;
+        while (ti < text.length && pi < pat.length) {
+            if (text[ti] === pat[pi]) {
+                consecutive++;
+                bonus += consecutive * 12;
+                if (ti === 0 || text[ti - 1] === " " || text[ti - 1] === "-" || text[ti - 1] === "_") {
+                    bonus += 25;
+                }
+                pi++;
+            } else {
+                consecutive = 0;
+            }
+            ti++;
+        }
+        return pi === pat.length ? (120 + bonus - (text.length - pat.length)) : 0;
+    }
+
+    function rebuildLauncherFiltered() {
+        let raw = query.trim();
+        let q = raw.toLowerCase();
+        let isActionPrefix = q.startsWith(">");
+        let actionQuery = isActionPrefix ? q.slice(1).trim() : q;
+
+        // Empty query: show Actions if Actions tab selected, otherwise top apps
         if (q === "") {
-            displayedApps = topAppsCache;
+            if (launcherCategory === "Actions") {
+                displayedApps = systemActions.map(a => ({
+                    isAction: true,
+                    actionId: a.actionId,
+                    glyph: a.glyph,
+                    name: a.name,
+                    genericName: a.genericName,
+                    badge: "ACTION",
+                    id: a.id
+                }));
+            } else {
+                displayedApps = topAppsCache;
+            }
             return;
         }
 
         let results = [];
 
-        // Math calculation - only evaluate if query starts with a number or math operator
-        if (/^[\d\(\.\-\+]/.test(q)) {
+        // 1. Direct URL or Web Search prefixes (? query, g:query, yt:query, gh:query, nix:query)
+        let webMatch = null;
+        if (/^https?:\/\/\S+/i.test(raw)) {
+            webMatch = { title: "Open URL: " + raw, sub: "Open link in default browser", url: raw, badge: "URL" };
+        } else if (q.startsWith("?")) {
+            let term = raw.slice(1).trim();
+            if (term) webMatch = { title: "Search Google for \"" + term + "\"", sub: "Open search in default browser", url: "https://www.google.com/search?q=" + encodeURIComponent(term), badge: "GOOGLE" };
+        } else if (q.startsWith("g:")) {
+            let term = raw.slice(2).trim();
+            if (term) webMatch = { title: "Search Google for \"" + term + "\"", sub: "Open search in default browser", url: "https://www.google.com/search?q=" + encodeURIComponent(term), badge: "GOOGLE" };
+        } else if (q.startsWith("yt:")) {
+            let term = raw.slice(3).trim();
+            if (term) webMatch = { title: "Search YouTube for \"" + term + "\"", sub: "Open video search in browser", url: "https://www.youtube.com/results?search_query=" + encodeURIComponent(term), badge: "YOUTUBE" };
+        } else if (q.startsWith("gh:")) {
+            let term = raw.slice(3).trim();
+            if (term) webMatch = { title: "Search GitHub for \"" + term + "\"", sub: "Find repositories on GitHub", url: "https://github.com/search?q=" + encodeURIComponent(term), badge: "GITHUB" };
+        } else if (q.startsWith("nix:")) {
+            let term = raw.slice(4).trim();
+            if (term) webMatch = { title: "Search NixOS Packages for \"" + term + "\"", sub: "Browse nixpkgs on search.nixos.org", url: "https://search.nixos.org/packages?query=" + encodeURIComponent(term), badge: "NIXPKGS" };
+        }
+
+        if (webMatch) {
+            results.push({
+                isWeb: true,
+                url: webMatch.url,
+                name: webMatch.title,
+                genericName: webMatch.sub,
+                badge: webMatch.badge,
+                glyph: "󰖟",
+                id: "web_search",
+                score: 95000
+            });
+        }
+
+        // 2. Math calculation
+        if (!isActionPrefix && /^[\d\(\.\-\+]/.test(q)) {
             let mathRes = evalMath(query);
             if (mathRes !== null) {
                 results.push({
                     isMath: true,
                     result: mathRes,
-                    name: query.trim() + " = " + mathRes,
+                    name: raw + " = " + mathRes,
                     genericName: "Calculation Result (Press Enter to copy)",
+                    badge: "= " + mathRes,
                     icon: "",
                     id: "math_calc",
                     score: 100000
@@ -398,59 +504,105 @@ QtObject {
             }
         }
 
-        // Filter pre-indexed apps
-        for (let i = 0; i < allAppsCache.length; i++) {
-            let app = allAppsCache[i];
-            let nameLower = app.nameLower;
-            let idLower = app.idLower;
+        // 3. System & Zenith Actions (on '>' prefix, Actions tab, or matching All search)
+        if (isActionPrefix || launcherCategory === "Actions" || launcherCategory === "All") {
+            for (let i = 0; i < systemActions.length; i++) {
+                let act = systemActions[i];
+                let nameL = act.name.toLowerCase();
+                let keyL = (act.name + " " + act.keywords).toLowerCase();
+                let score = 0;
+                if (actionQuery === "") {
+                    score = 1000 - i;
+                } else if (nameL.startsWith(actionQuery)) {
+                    score = isActionPrefix ? 9000 : 1800;
+                } else if (keyL.includes(actionQuery)) {
+                    score = isActionPrefix ? 7000 : 900;
+                }
+                if (score > 0) {
+                    results.push({
+                        isAction: true,
+                        actionId: act.actionId,
+                        glyph: act.glyph,
+                        name: act.name,
+                        nameLower: nameL,
+                        genericName: act.genericName,
+                        badge: "ACTION",
+                        id: act.id,
+                        score: score
+                    });
+                }
+            }
+        }
 
-            if (app.searchKey.includes(q)) {
+        // 4. Applications (substring + fuzzy subsequence)
+        if (!isActionPrefix && launcherCategory !== "Actions") {
+            for (let i = 0; i < allAppsCache.length; i++) {
+                let app = allAppsCache[i];
+                let nameLower = app.nameLower;
+                let idLower = app.idLower;
                 let usage = usageMap[app.id] || 0;
-                let score = usage * 1000;
+                let matchScore = 0;
 
-                if (nameLower === q) score += 5000;
-                else if (nameLower.startsWith(q)) score += 2000;
-                else if (nameLower.includes(q)) score += 1000;
-                else if (idLower.includes(q)) score += 500;
+                if (app.searchKey.includes(q)) {
+                    if (nameLower === q) matchScore = 5000;
+                    else if (nameLower.startsWith(q)) matchScore = 2400;
+                    else if (nameLower.includes(q)) matchScore = 1200;
+                    else if (idLower.includes(q)) matchScore = 600;
+                    else matchScore = 300;
+                } else {
+                    let fScore = fuzzySubseqScore(nameLower, q);
+                    if (fScore > 0) matchScore = fScore;
+                }
 
-                results.push({
-                    isMath: false,
-                    entry: app.entry,
-                    id: app.id,
-                    name: app.name,
-                    nameLower: nameLower,
-                    icon: app.icon,
-                    genericName: app.genericName,
-                    comment: app.comment,
-                    score: score
-                });
+                if (matchScore > 0) {
+                    results.push({
+                        isMath: false,
+                        entry: app.entry,
+                        id: app.id,
+                        name: app.name,
+                        nameLower: nameLower,
+                        icon: app.icon,
+                        genericName: app.genericName,
+                        comment: app.comment,
+                        badge: usage >= 3 ? "TOP" : "",
+                        score: matchScore + (usage * 1000)
+                    });
+                }
             }
         }
 
         results.sort((a, b) => {
             if (b.score !== a.score) return b.score - a.score;
-            let an = a.nameLower;
-            let bn = b.nameLower;
+            let an = a.nameLower || a.name.toLowerCase();
+            let bn = b.nameLower || b.name.toLowerCase();
             return an < bn ? -1 : (an > bn ? 1 : 0);
         });
 
-        // Terminal command fallback if no application matches
-        if (results.length === 0) {
-            let trimmed = query.trim();
-            if (trimmed !== "") {
-                results.push({
-                    isTerminal: true,
-                    queryText: trimmed,
-                    name: "Run \"" + trimmed + "\" in terminal",
-                    genericName: "Execute command in Kitty (Enter or click)",
-                    icon: "utilities-terminal",
-                    id: "terminal_run",
-                    score: 90
-                });
-            }
+        // 5. Terminal & Web fallbacks if nothing matched
+        if (results.length === 0 && raw !== "" && !isActionPrefix) {
+            results.push({
+                isTerminal: true,
+                queryText: raw,
+                name: "Run \"" + raw + "\" in terminal",
+                genericName: "Execute command in Kitty (Enter or Shift+Enter)",
+                badge: "TERM",
+                icon: "utilities-terminal",
+                id: "terminal_run",
+                score: 90
+            });
+            results.push({
+                isWeb: true,
+                url: "https://www.google.com/search?q=" + encodeURIComponent(raw),
+                name: "Search Google for \"" + raw + "\"",
+                genericName: "Open web search in default browser",
+                badge: "WEB",
+                glyph: "󰖟",
+                id: "web_fallback",
+                score: 80
+            });
         }
 
-        displayedApps = results.slice(0, 7);
+        displayedApps = results.slice(0, 10);
     }
 
     function runInTerminal(cmdText) {
@@ -479,13 +631,50 @@ QtObject {
         saveAppUsage();
     }
 
+    function executeAction(act) {
+        if (act === "settings_general") DisplayService.requestOpenSettings(0);
+        else if (act === "settings_bar") DisplayService.requestOpenSettings(1);
+        else if (act === "settings_appearance") DisplayService.requestOpenSettings(2);
+        else if (act === "wallpaper") CenterState.open("Wallpaper");
+        else if (act === "pomodoro") CenterState.open("Pomodoro");
+        else if (act === "theme_night") ThemeService.setAppearanceMode("night");
+        else if (act === "theme_day") ThemeService.setAppearanceMode("day");
+        else if (act === "theme_wall") ThemeService.setAppearanceMode("wall");
+        else if (act === "qs_network") QuickSettingsService.open("network");
+        else if (act === "qs_bluetooth") QuickSettingsService.open("bluetooth");
+        else if (act === "qs_volume") QuickSettingsService.open("volume");
+        else if (act === "lock") LockService.lock();
+        else if (act === "suspend") { execProc.running = false; execProc.command = ["systemctl", "suspend"]; execProc.running = true; }
+        else if (act === "reboot") { execProc.running = false; execProc.command = ["systemctl", "reboot"]; execProc.running = true; }
+        else if (act === "poweroff") { execProc.running = false; execProc.command = ["systemctl", "poweroff"]; execProc.running = true; }
+    }
+
     function launchApp(appItem) {
         if (!appItem) return;
         
         if (appItem.isMath) {
+            execProc.running = false;
             execProc.command = ["sh", "-c", "echo -n '" + appItem.result + "' | wl-copy 2>/dev/null || true"];
             execProc.running = true;
             close();
+            return;
+        }
+
+        if (appItem.isWeb && appItem.url) {
+            execProc.running = false;
+            execProc.command = ["sh", "-c", "xdg-open \"$1\" >/dev/null 2>&1 &", "_", appItem.url];
+            execProc.running = true;
+            close();
+            return;
+        }
+
+        if (appItem.isAction && appItem.actionId) {
+            let act = appItem.actionId;
+            close();
+            // Defer execution until HyprlandFocusGrab finishes releasing so
+            // newly opened menus/dialogs are not immediately dismissed.
+            _pendingActionId = act;
+            _actionTimer.restart();
             return;
         }
 

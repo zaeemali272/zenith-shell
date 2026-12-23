@@ -3,8 +3,21 @@ import "."
 import QtQuick
 
 QtObject {
-    property string backgroundStyle: "default"
+    property string backgroundStyle: "default" // "default" | "filled" | "sticky" | "combined" | "vertical"
     property int height: 30
+    property int combinedHeight: 54
+    property int verticalWidth: 60
+    property string verticalSide: "left" // "left" | "right"
+    property bool edgeDocked: true
+    property bool innerModules: true
+    property bool showDividers: true
+    property bool showBorder: true
+    property bool showTray: true
+    property bool showCat: true
+    property bool showLauncherButton: true
+    property bool showActiveWindow: true
+    property bool showAudioBrightness: true
+    property bool hoverOpenMenus: true
     property int radius: 18
     property int marginLeft: 5
     property int marginRight: 5

@@ -16,7 +16,7 @@ PanelWindow {
     color: "transparent"
 
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: (Shell.Theme.barIsVertical && DynamicIslandService.active) ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     WlrLayershell.namespace: "zenith-dynamic-island-overlay"
 
     anchors {
@@ -74,7 +74,7 @@ PanelWindow {
             hideAnim.stop();
             mainCard.opacity = 0;
             mainCard.scale = 0.96;
-            mainCard.y = -Shell.Theme.scaled(8);
+            slideTranslate.y = Shell.Theme.barIsVertical ? Shell.Theme.scaled(14) : -Shell.Theme.scaled(14);
             visible = true;
             showAnim.restart();
         } else if (visible) {
@@ -111,10 +111,10 @@ PanelWindow {
             easing.type: Easing.OutQuint
         }
         NumberAnimation {
-            target: mainCard
+            target: slideTranslate
             property: "y"
-            from: -Shell.Theme.scaled(8)
-            to: Shell.Theme.scaled(6)
+            from: Shell.Theme.barIsVertical ? Shell.Theme.scaled(14) : -Shell.Theme.scaled(14)
+            to: 0
             duration: Shell.Theme.animNormal
             easing.type: Easing.OutQuint
         }
@@ -142,9 +142,9 @@ PanelWindow {
                 easing.type: Easing.InCubic
             }
             NumberAnimation {
-                target: mainCard
+                target: slideTranslate
                 property: "y"
-                to: -Shell.Theme.scaled(8)
+                to: Shell.Theme.barIsVertical ? Shell.Theme.scaled(14) : -Shell.Theme.scaled(14)
                 duration: Shell.Theme.animNormal
                 easing.type: Easing.InCubic
             }
@@ -159,6 +159,15 @@ PanelWindow {
         }
     }
 
+    // Subtle dimmed scrim when centered in Vertical mode
+    Rectangle {
+        anchors.fill: parent
+        visible: Shell.Theme.barIsVertical
+        color: Qt.rgba(0, 0, 0, 0.28)
+        opacity: mainCard.opacity
+        z: -2
+    }
+
     // Dismiss overlay backdrop click
     MouseArea {
         id: backdropMouseArea
@@ -167,9 +176,14 @@ PanelWindow {
     }
 
 
-    // Centered Results Container below the Top Bar Center Widget
+    // Centered Results Container (middle of screen in Vertical mode, below Top Bar in Horizontal mode)
     Item {
         id: mainCard
+
+        transform: Translate {
+            id: slideTranslate
+            y: 0
+        }
 
         // Swallows clicks that land on the card padding but miss a control.
         // With z: -1 it sits underneath child controls so it never blocks them.
@@ -181,13 +195,16 @@ PanelWindow {
         }
 
         anchors.horizontalCenter: parent.horizontalCenter
-        y: Shell.Theme.scaled(6)
-        width: DynamicIslandService.activeMode === "launcher" ? Shell.Theme.scaled(480) : Shell.Theme.scaled(593)
+        anchors.verticalCenter: Shell.Theme.barIsVertical ? parent.verticalCenter : undefined
+        anchors.top: Shell.Theme.barIsVertical ? undefined : parent.top
+        anchors.topMargin: Shell.Theme.barIsVertical ? 0 : Shell.Theme.scaled(6)
+        width: DynamicIslandService.activeMode === "launcher" ? Shell.Theme.scaled(560) : Shell.Theme.scaled(593)
         Behavior on width { NumberAnimation { duration: Shell.Theme.animFast; easing.type: Easing.OutCubic } }
         height: {
-            if (DynamicIslandService.activeMode === "launcher") return launcherResultsView.height;
-            if (DynamicIslandService.activeMode === "clipboard") return clipboardResultsView.height;
-            if (DynamicIslandService.activeMode === "emoji") return emojiResultsView.height;
+            let headerH = Shell.Theme.barIsVertical ? (islandSearchHeader.height + cardColumn.spacing) : 0;
+            if (DynamicIslandService.activeMode === "launcher") return headerH + launcherResultsView.height;
+            if (DynamicIslandService.activeMode === "clipboard") return headerH + clipboardResultsView.height;
+            if (DynamicIslandService.activeMode === "emoji") return headerH + emojiResultsView.height;
             return 0;
         }
         opacity: 0
@@ -199,153 +216,515 @@ PanelWindow {
             height: parent.height
             spacing: Shell.Theme.scaled(8)
 
+            // Dedicated Search Bar Header when Vertical Rail is active (replaces Center.qml island)
+            Rectangle {
+                id: islandSearchHeader
+                visible: Shell.Theme.barIsVertical
+                width: parent.width
+                height: Shell.Theme.scaled(46)
+                radius: Shell.Theme.scaled(14)
+                color: Shell.Theme.glassBackground
+                border.color: Shell.Theme.accentColor
+                border.width: 1
+                antialiasing: true
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: Shell.Theme.scaled(10)
+                    anchors.rightMargin: Shell.Theme.scaled(12)
+                    spacing: Shell.Theme.scaled(8)
+
+                    // Mode Switcher Pills
+                    Row {
+                        spacing: Shell.Theme.scaled(4)
+                        Repeater {
+                            model: [
+                                { id: "launcher", icon: "󰀻" },
+                                { id: "clipboard", icon: "󰅌" },
+                                { id: "emoji", icon: "󰞅" }
+                            ]
+                            delegate: Rectangle {
+                                readonly property bool isActiveMode: DynamicIslandService.activeMode === modelData.id
+                                width: Shell.Theme.scaled(30)
+                                height: Shell.Theme.scaled(30)
+                                radius: Shell.Theme.scaled(9)
+                                color: isActiveMode ? Shell.Theme.accentColor : (mTabMouse.containsMouse ? Shell.Theme.cardBackgroundHover : "transparent")
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: modelData.icon
+                                    font.family: Shell.Theme.iconFont
+                                    font.pixelSize: Shell.Theme.scaled(14)
+                                    color: isActiveMode ? Shell.Colors.on_primary : Shell.Theme.subtext1
+                                }
+                                MouseArea {
+                                    id: mTabMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        DynamicIslandService.setMode(modelData.id);
+                                        overlaySearchInput.forceActiveFocus();
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        width: 1
+                        Layout.preferredHeight: Shell.Theme.scaled(18)
+                        color: Shell.Theme.glassBorder
+                    }
+
+                    Item {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+
+                        Timer {
+                            id: overlaySearchDebounce
+                            interval: 15
+                            repeat: false
+                            onTriggered: {
+                                DynamicIslandService.query = overlaySearchInput.text;
+                                DynamicIslandService.rebuildFiltered();
+                            }
+                        }
+
+                        TextInput {
+                            id: overlaySearchInput
+                            anchors.fill: parent
+                            verticalAlignment: TextInput.AlignVCenter
+                            font.pixelSize: Shell.Theme.scaled(13.5)
+                            color: Shell.Theme.text
+                            selectByMouse: true
+                            focus: Shell.Theme.barIsVertical && DynamicIslandService.active
+
+                            Connections {
+                                target: DynamicIslandService
+                                function onActiveChanged() {
+                                    if (Shell.Theme.barIsVertical && DynamicIslandService.active) {
+                                        overlaySearchDebounce.stop();
+                                        overlaySearchInput.text = DynamicIslandService.query;
+                                        Qt.callLater(() => overlaySearchInput.forceActiveFocus());
+                                    } else {
+                                        overlaySearchDebounce.stop();
+                                        overlaySearchInput.text = "";
+                                    }
+                                }
+                                function onActiveModeChanged() {
+                                    if (Shell.Theme.barIsVertical && DynamicIslandService.active) {
+                                        overlaySearchDebounce.stop();
+                                        overlaySearchInput.text = "";
+                                        Qt.callLater(() => overlaySearchInput.forceActiveFocus());
+                                    }
+                                }
+                            }
+
+                            onTextChanged: {
+                                if (!Shell.Theme.barIsVertical || !DynamicIslandService.active) return;
+                                if (text === "") {
+                                    overlaySearchDebounce.stop();
+                                    DynamicIslandService.query = "";
+                                    DynamicIslandService.rebuildFiltered();
+                                } else {
+                                    overlaySearchDebounce.restart();
+                                }
+                            }
+
+                            Keys.onEscapePressed: DynamicIslandService.close()
+                            Keys.onUpPressed: {
+                                if (DynamicIslandService.activeMode === "launcher") {
+                                    let maxLen = DynamicIslandService.displayedApps.length;
+                                    if (maxLen > 0) DynamicIslandService.selectedIndex = (DynamicIslandService.selectedIndex - 1 + maxLen) % maxLen;
+                                } else if (DynamicIslandService.activeMode === "clipboard") {
+                                    let maxLen = DynamicIslandService.displayedClips.length;
+                                    if (maxLen > 0) DynamicIslandService.selectedIndex = (DynamicIslandService.selectedIndex - 1 + maxLen) % maxLen;
+                                }
+                            }
+                            Keys.onDownPressed: {
+                                if (DynamicIslandService.activeMode === "launcher") {
+                                    let maxLen = DynamicIslandService.displayedApps.length;
+                                    if (maxLen > 0) DynamicIslandService.selectedIndex = (DynamicIslandService.selectedIndex + 1) % maxLen;
+                                } else if (DynamicIslandService.activeMode === "clipboard") {
+                                    let maxLen = DynamicIslandService.displayedClips.length;
+                                    if (maxLen > 0) DynamicIslandService.selectedIndex = (DynamicIslandService.selectedIndex + 1) % maxLen;
+                                }
+                            }
+                            Keys.onTabPressed: (event) => {
+                                DynamicIslandService.cycleMode();
+                                event.accepted = true;
+                            }
+                            Keys.onReturnPressed: (event) => {
+                                overlaySearchDebounce.stop();
+                                if (DynamicIslandService.query !== overlaySearchInput.text) {
+                                    DynamicIslandService.query = overlaySearchInput.text;
+                                    DynamicIslandService.rebuildFiltered();
+                                }
+                                if ((event.modifiers & Qt.ShiftModifier) && DynamicIslandService.activeMode === "launcher") {
+                                    DynamicIslandService.runInTerminal(overlaySearchInput.text);
+                                    DynamicIslandService.close();
+                                    return;
+                                }
+                                if (DynamicIslandService.activeMode === "launcher") {
+                                    let list = DynamicIslandService.displayedApps;
+                                    if (list.length > 0 && DynamicIslandService.selectedIndex < list.length) {
+                                        DynamicIslandService.launchApp(list[DynamicIslandService.selectedIndex]);
+                                    }
+                                } else if (DynamicIslandService.activeMode === "clipboard") {
+                                    let list = DynamicIslandService.displayedClips;
+                                    if (list.length > 0 && DynamicIslandService.selectedIndex < list.length) {
+                                        DynamicIslandService.copyClipItem(list[DynamicIslandService.selectedIndex]);
+                                    }
+                                } else if (DynamicIslandService.activeMode === "emoji") {
+                                    let list = DynamicIslandService.displayedEmojis;
+                                    if (list.length > 0 && DynamicIslandService.selectedIndex < list.length) {
+                                        DynamicIslandService.copyEmoji(list[DynamicIslandService.selectedIndex].char);
+                                    }
+                                }
+                            }
+
+                            Text {
+                                anchors.fill: parent
+                                verticalAlignment: Text.AlignVCenter
+                                text: {
+                                    if (DynamicIslandService.activeMode === "launcher") return "Search apps, >actions, ?web, or calc...";
+                                    if (DynamicIslandService.activeMode === "clipboard") return "Search clipboard history...";
+                                    if (DynamicIslandService.activeMode === "emoji") return "Search emojis...";
+                                    return "";
+                                }
+                                font.pixelSize: Shell.Theme.scaled(13)
+                                color: Shell.Theme.subtext0
+                                visible: overlaySearchInput.text.length === 0
+                            }
+                        }
+                    }
+
+                    Text {
+                        visible: overlaySearchInput.text.length > 0
+                        text: "󰅖"
+                        font.family: Shell.Theme.iconFont
+                        font.pixelSize: Shell.Theme.scaled(14)
+                        color: Shell.Theme.subtext0
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                overlaySearchInput.text = "";
+                                overlaySearchInput.forceActiveFocus();
+                            }
+                        }
+                    }
+                }
+            }
+
             // --- LAUNCHER RESULTS VIEW ---
             Rectangle {
                 id: launcherResultsView
                 width: parent.width
-                height: Math.max(54, DynamicIslandService.displayedApps.length * 52 + 12)
+                readonly property int listDesiredHeight: Math.min(Shell.Theme.scaled(368), Math.max(Shell.Theme.scaled(64), DynamicIslandService.displayedApps.length * Shell.Theme.scaled(54) + Shell.Theme.scaled(8)))
+                height: listDesiredHeight + Shell.Theme.scaled(74)
                 implicitHeight: height
-                radius: Shell.Theme.scaled(14)
+                radius: Shell.Theme.scaled(16)
                 visible: DynamicIslandService.activeMode === "launcher"
                 color: Shell.Theme.glassBackground
                 border.color: Shell.Theme.glassBorder
                 border.width: 1
                 antialiasing: true
 
-                ListView {
-                    id: appListView
-                    reuseItems: true
-                    FastWheel {}
-                    anchors.fill: parent
-                    anchors.margins: 6
-                    clip: true
-                    model: DynamicIslandService.displayedApps
-                    spacing: 4
-                    boundsBehavior: Flickable.StopAtBounds
-                    currentIndex: DynamicIslandService.selectedIndex
-
-                    ScrollBar.vertical: ScrollBar {
-                        parent: appListView
-                        anchors.top: appListView.top
-                        anchors.bottom: appListView.bottom
-                        anchors.right: appListView.right
-                        anchors.rightMargin: 1
-                        policy: ScrollBar.AsNeeded
-                        width: 3
-                        contentItem: Rectangle { radius: 999; color: Shell.Theme.accentColor; opacity: 0.6 }
+                // Top centered accent shimmer rim
+                Rectangle {
+                    anchors.top: parent.top
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: Math.min(parent.width * 0.55, Shell.Theme.scaled(280))
+                    height: 2
+                    radius: 1
+                    opacity: 0.75
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0.0; color: "transparent" }
+                        GradientStop { position: 0.5; color: Shell.Theme.accentColor }
+                        GradientStop { position: 1.0; color: "transparent" }
                     }
-
-                    visible: DynamicIslandService.displayedApps.length > 0
-
-                    delegate: Rectangle {
-                        id: appDelegate
-                        width: appListView.width
-                        height: 46
-                        radius: Shell.Theme.scaled(10)
-
-                        required property var modelData
-                        required property int index
-
-                        readonly property bool isSelected: index === DynamicIslandService.selectedIndex
-
-                        color: isSelected
-                            ? Qt.rgba(Shell.Theme.accentColor.r, Shell.Theme.accentColor.g, Shell.Theme.accentColor.b, 0.20)
-                            : (hoverArea.containsMouse ? Shell.Theme.cardBackgroundHover : "transparent")
-
-                        border.color: isSelected
-                            ? Shell.Theme.accentColor
-                            : "transparent"
-                        scale: hoverArea.pressed ? 0.96 : 1.0
-
-                        Behavior on scale { NumberAnimation { duration: Shell.Theme.animInstant; easing.type: Easing.OutCubic } }
-                        Behavior on color { ColorAnimation { duration: Shell.Theme.animInstant } }
-                        Behavior on border.color { ColorAnimation { duration: Shell.Theme.animInstant } }
-
-                        MouseArea {
-                            id: hoverArea
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-
-                            onEntered: DynamicIslandService.selectedIndex = index
-                            onClicked: DynamicIslandService.launchApp(appDelegate.modelData)
-                        }
-
-                        Row {
-                            anchors.verticalCenter: parent.verticalCenter
-                            anchors.left: parent.left
-                            anchors.leftMargin: 12
-                            anchors.right: parent.right
-                            anchors.rightMargin: 12
-                            spacing: 12
-
-                            // Math, Web, Terminal, or App Icon
-                            Item {
-                                width: 28
-                                height: 28
-                                anchors.verticalCenter: parent.verticalCenter
-
-                                Rectangle {
-                                    anchors.fill: parent
-                                    radius: Shell.Theme.scaled(7)
-                                    visible: !!(appDelegate.modelData && (appDelegate.modelData.isMath || appDelegate.modelData.isTerminal))
-                                    color: (appDelegate.modelData && appDelegate.modelData.isMath) ? Qt.rgba(Shell.Theme.accentColor.r, Shell.Theme.accentColor.g, Shell.Theme.accentColor.b, 0.2) : Qt.rgba(255, 255, 255, 0.1)
-                                    border.width: 0
-
-                                    Text {
-                                        anchors.centerIn: parent
-                                        text: (appDelegate.modelData && appDelegate.modelData.isMath) ? "󰪚" : "󰆍"
-                                        font.family: Shell.Theme.iconFont
-                                        font.pixelSize: Shell.Theme.scaled(20)
-                                        color: (appDelegate.modelData && appDelegate.modelData.isMath) ? Shell.Theme.accentColor : Shell.Theme.text
-                                    }
-                                }
-
-                                Loader {
-                                    anchors.fill: parent
-                                    active: !!(appDelegate.modelData && !appDelegate.modelData.isMath && !appDelegate.modelData.isTerminal)
-                                    sourceComponent: IconImage {
-                                        appName: (appDelegate.modelData && appDelegate.modelData.name) ? appDelegate.modelData.name : ""
-                                        desktopEntry: (appDelegate.modelData && appDelegate.modelData.id) ? appDelegate.modelData.id : ""
-                                        iconName: (appDelegate.modelData && appDelegate.modelData.icon) ? appDelegate.modelData.icon : ""
-                                    }
-                                }
-                            }
-
-                            Column {
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: parent.width - 38
-                                spacing: 1
-
-                                Text {
-                                    text: (appDelegate.modelData && appDelegate.modelData.name) ? appDelegate.modelData.name : "Unknown"
-                                    color: appDelegate.isSelected ? Shell.Theme.accentColor : Shell.Theme.text
-                                    font.pixelSize: Shell.Theme.scaled(13)
-                                    font.weight: appDelegate.isSelected ? Font.DemiBold : Font.Medium
-                                    elide: Text.ElideRight
-                                    width: parent.width
-                                }
-
-                                Text {
-                                    text: (appDelegate.modelData) ? (appDelegate.modelData.genericName || appDelegate.modelData.comment || "") : ""
-                                    color: Shell.Theme.subtext0
-                                    font.pixelSize: Shell.Theme.scaled(11)
-                                    maximumLineCount: 1
-                                    elide: Text.ElideRight
-                                    width: parent.width
-                                    visible: text !== ""
-                                }
-                            }
-                        }
-                    }
+                    z: 5
                 }
 
-                Text {
-                    anchors.centerIn: parent
-                    visible: DynamicIslandService.displayedApps.length === 0
-                    text: DynamicIslandService.query.trim() === "" ? "Type to search applications..." : "No applications found"
-                    color: Shell.Theme.subtext0
-                    font.pixelSize: Shell.Theme.scaled(13)
+                ColumnLayout {
+                    anchors.fill: parent
+                    anchors.margins: Shell.Theme.scaled(8)
+                    spacing: Shell.Theme.scaled(6)
+
+                    // Top Filter & Mode Chips Bar
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Shell.Theme.scaled(28)
+                        spacing: Shell.Theme.scaled(6)
+
+                        Repeater {
+                            model: DynamicIslandService.launcherCategories
+                            delegate: Rectangle {
+                                readonly property bool catActive: DynamicIslandService.launcherCategory === modelData
+                                Layout.preferredWidth: catLbl.implicitWidth + Shell.Theme.scaled(18)
+                                Layout.preferredHeight: Shell.Theme.scaled(24)
+                                radius: 999
+                                color: catActive
+                                    ? Shell.Theme.accentColor
+                                    : (catMouse.containsMouse ? Shell.Theme.cardBackgroundHover : Shell.Theme.cardBackground)
+                                border.color: catActive ? Shell.Theme.accentColor : Shell.Theme.glassBorder
+                                border.width: 1
+                                Behavior on color { ColorAnimation { duration: Shell.Theme.animInstant } }
+
+                                Text {
+                                    id: catLbl
+                                    anchors.centerIn: parent
+                                    text: modelData === "Actions" ? "Actions (>)" : modelData
+                                    font.pixelSize: Shell.Theme.scaled(10.5)
+                                    font.weight: catActive ? Font.DemiBold : Font.Medium
+                                    color: catActive ? Shell.Colors.on_primary : Shell.Theme.subtext1
+                                }
+
+                                MouseArea {
+                                    id: catMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: DynamicIslandService.setLauncherCategory(modelData)
+                                }
+                            }
+                        }
+
+                        Item { Layout.fillWidth: true }
+
+                        Text {
+                            text: DynamicIslandService.displayedApps.length + (DynamicIslandService.displayedApps.length === 1 ? " result" : " results")
+                            font.pixelSize: Shell.Theme.scaled(10)
+                            font.weight: Font.Medium
+                            color: Shell.Theme.subtext0
+                            Layout.rightMargin: Shell.Theme.scaled(4)
+                        }
+                    }
+
+                    // Main Results List
+                    Item {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+
+                        ListView {
+                            id: appListView
+                            reuseItems: true
+                            FastWheel {}
+                            anchors.fill: parent
+                            clip: true
+                            model: DynamicIslandService.displayedApps
+                            spacing: Shell.Theme.scaled(4)
+                            boundsBehavior: Flickable.StopAtBounds
+                            currentIndex: DynamicIslandService.selectedIndex
+
+                            ScrollBar.vertical: ScrollBar {
+                                parent: appListView
+                                anchors.top: appListView.top
+                                anchors.bottom: appListView.bottom
+                                anchors.right: appListView.right
+                                anchors.rightMargin: 1
+                                policy: ScrollBar.AsNeeded
+                                width: 3
+                                contentItem: Rectangle { radius: 999; color: Shell.Theme.accentColor; opacity: 0.6 }
+                            }
+
+                            visible: DynamicIslandService.displayedApps.length > 0
+
+                            delegate: Rectangle {
+                                id: appDelegate
+                                width: appListView.width
+                                height: Shell.Theme.scaled(50)
+                                radius: Shell.Theme.scaled(11)
+
+                                required property var modelData
+                                required property int index
+
+                                readonly property bool isSelected: index === DynamicIslandService.selectedIndex
+                                readonly property bool hasGlyph: !!(modelData && (modelData.isMath || modelData.isTerminal || modelData.isAction || modelData.isWeb))
+                                readonly property string badgeText: (modelData && modelData.badge) ? modelData.badge : ""
+
+                                color: isSelected
+                                    ? Qt.rgba(Shell.Theme.accentColor.r, Shell.Theme.accentColor.g, Shell.Theme.accentColor.b, 0.20)
+                                    : (hoverArea.containsMouse ? Shell.Theme.cardBackgroundHover : "transparent")
+
+                                border.color: isSelected ? Shell.Theme.accentColor : "transparent"
+                                border.width: 1
+                                scale: hoverArea.pressed ? 0.97 : 1.0
+
+                                Behavior on scale { NumberAnimation { duration: Shell.Theme.animInstant; easing.type: Easing.OutCubic } }
+                                Behavior on color { ColorAnimation { duration: Shell.Theme.animInstant } }
+                                Behavior on border.color { ColorAnimation { duration: Shell.Theme.animInstant } }
+
+                                MouseArea {
+                                    id: hoverArea
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+
+                                    onEntered: DynamicIslandService.selectedIndex = index
+                                    onClicked: {
+                                        let item = DynamicIslandService.displayedApps[index] || appDelegate.modelData;
+                                        DynamicIslandService.launchApp(item);
+                                    }
+                                }
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: Shell.Theme.scaled(10)
+                                    anchors.rightMargin: Shell.Theme.scaled(10)
+                                    spacing: Shell.Theme.scaled(10)
+
+                                    // Crisp left accent indicator bar on selected item
+                                    Rectangle {
+                                        Layout.preferredWidth: Shell.Theme.scaled(3)
+                                        Layout.preferredHeight: Shell.Theme.scaled(22)
+                                        radius: 999
+                                        color: Shell.Theme.accentColor
+                                        opacity: appDelegate.isSelected ? 1.0 : 0.0
+                                        Behavior on opacity { NumberAnimation { duration: Shell.Theme.animInstant } }
+                                    }
+
+                                    // Icon / Glyph Container
+                                    Rectangle {
+                                        Layout.preferredWidth: Shell.Theme.scaled(34)
+                                        Layout.preferredHeight: Shell.Theme.scaled(34)
+                                        radius: Shell.Theme.scaled(9)
+                                        color: appDelegate.isSelected
+                                            ? Qt.rgba(Shell.Theme.accentColor.r, Shell.Theme.accentColor.g, Shell.Theme.accentColor.b, 0.16)
+                                            : Shell.Theme.cardBackground
+                                        border.color: appDelegate.isSelected ? Qt.rgba(Shell.Theme.accentColor.r, Shell.Theme.accentColor.g, Shell.Theme.accentColor.b, 0.35) : "transparent"
+                                        border.width: 1
+
+                                        Text {
+                                            anchors.centerIn: parent
+                                            visible: appDelegate.hasGlyph
+                                            text: {
+                                                if (!appDelegate.modelData) return "";
+                                                if (appDelegate.modelData.isMath) return "󰪚";
+                                                if (appDelegate.modelData.isTerminal) return "󰆍";
+                                                if (appDelegate.modelData.glyph) return appDelegate.modelData.glyph;
+                                                return "󰀻";
+                                            }
+                                            font.family: Shell.Theme.iconFont
+                                            font.pixelSize: Shell.Theme.scaled(18)
+                                            color: (appDelegate.modelData && (appDelegate.modelData.isMath || appDelegate.modelData.isAction || appDelegate.modelData.isWeb))
+                                                ? Shell.Theme.accentColor
+                                                : Shell.Theme.text
+                                        }
+
+                                        Loader {
+                                            anchors.centerIn: parent
+                                            width: Shell.Theme.scaled(26)
+                                            height: Shell.Theme.scaled(26)
+                                            active: !!(appDelegate.modelData && !appDelegate.hasGlyph)
+                                            sourceComponent: IconImage {
+                                                appName: (appDelegate.modelData && appDelegate.modelData.name) ? appDelegate.modelData.name : ""
+                                                desktopEntry: (appDelegate.modelData && appDelegate.modelData.id) ? appDelegate.modelData.id : ""
+                                                iconName: (appDelegate.modelData && appDelegate.modelData.icon) ? appDelegate.modelData.icon : ""
+                                            }
+                                        }
+                                    }
+
+                                    // Title + Subtitle
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 1
+
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: (appDelegate.modelData && appDelegate.modelData.name) ? appDelegate.modelData.name : "Unknown"
+                                            color: appDelegate.isSelected ? Shell.Theme.accentColor : Shell.Theme.text
+                                            font.pixelSize: Shell.Theme.scaled(13)
+                                            font.weight: appDelegate.isSelected ? Font.DemiBold : Font.Medium
+                                            elide: Text.ElideRight
+                                        }
+
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: (appDelegate.modelData) ? (appDelegate.modelData.genericName || appDelegate.modelData.comment || "") : ""
+                                            color: Shell.Theme.subtext0
+                                            font.pixelSize: Shell.Theme.scaled(10.5)
+                                            maximumLineCount: 1
+                                            elide: Text.ElideRight
+                                            visible: text !== ""
+                                        }
+                                    }
+
+                                    // Right Type / Result Badge
+                                    Rectangle {
+                                        visible: appDelegate.badgeText !== ""
+                                        Layout.preferredWidth: badgeLbl.implicitWidth + Shell.Theme.scaled(12)
+                                        Layout.preferredHeight: Shell.Theme.scaled(20)
+                                        radius: 999
+                                        color: (appDelegate.modelData && appDelegate.modelData.isMath)
+                                            ? Shell.Theme.accentColor
+                                            : Qt.rgba(Shell.Theme.accentColor.r, Shell.Theme.accentColor.g, Shell.Theme.accentColor.b, 0.14)
+
+                                        Text {
+                                            id: badgeLbl
+                                            anchors.centerIn: parent
+                                            text: appDelegate.badgeText
+                                            font.family: "JetBrains Mono"
+                                            font.pixelSize: Shell.Theme.scaled(9)
+                                            font.weight: Font.Bold
+                                            color: (appDelegate.modelData && appDelegate.modelData.isMath)
+                                                ? Shell.Colors.on_primary
+                                                : Shell.Theme.accentColor
+                                        }
+                                    }
+
+                                    // Selected Enter Hint
+                                    Text {
+                                        visible: appDelegate.isSelected
+                                        text: "↵"
+                                        font.family: "JetBrains Mono"
+                                        font.pixelSize: Shell.Theme.scaled(12)
+                                        font.weight: Font.Bold
+                                        color: Shell.Theme.accentColor
+                                        opacity: 0.85
+                                    }
+                                }
+                            }
+                        }
+
+                        Text {
+                            anchors.centerIn: parent
+                            visible: DynamicIslandService.displayedApps.length === 0
+                            text: DynamicIslandService.query.trim() === "" ? "Type to search apps, >actions, or ?web..." : "No matching results"
+                            color: Shell.Theme.subtext0
+                            font.pixelSize: Shell.Theme.scaled(12.5)
+                        }
+                    }
+
+                    // Bottom Keyboard Shortcut Footer
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 1
+                        color: Shell.Theme.glassBorder
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Shell.Theme.scaled(18)
+                        spacing: Shell.Theme.scaled(10)
+
+                        Text {
+                            text: "↑↓ Navigate   ↵ Launch   Shift+↵ Terminal   > Actions   ? Google   yt: YouTube   gh: GitHub"
+                            font.pixelSize: Shell.Theme.scaled(9.5)
+                            color: Shell.Theme.subtext0
+                            elide: Text.ElideRight
+                            Layout.fillWidth: true
+                        }
+
+                        Text {
+                            text: "Esc Close"
+                            font.pixelSize: Shell.Theme.scaled(9.5)
+                            font.weight: Font.Medium
+                            color: Shell.Theme.subtext1
+                        }
+                    }
                 }
             }
 
@@ -361,6 +740,23 @@ PanelWindow {
                 border.color: Shell.Theme.glassBorder
                 border.width: 1
                 antialiasing: true
+
+                // Top centered accent shimmer rim
+                Rectangle {
+                    anchors.top: parent.top
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: Math.min(parent.width * 0.55, Shell.Theme.scaled(280))
+                    height: 2
+                    radius: 1
+                    opacity: 0.75
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0.0; color: "transparent" }
+                        GradientStop { position: 0.5; color: Shell.Theme.accentColor }
+                        GradientStop { position: 1.0; color: "transparent" }
+                    }
+                    z: 5
+                }
 
                 ListView {
                     id: clipListView
@@ -541,6 +937,23 @@ PanelWindow {
                 border.color: Shell.Theme.glassBorder
                 border.width: 1
                 antialiasing: true
+
+                // Top centered accent shimmer rim
+                Rectangle {
+                    anchors.top: parent.top
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: Math.min(parent.width * 0.55, Shell.Theme.scaled(280))
+                    height: 2
+                    radius: 1
+                    opacity: 0.75
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0.0; color: "transparent" }
+                        GradientStop { position: 0.5; color: Shell.Theme.accentColor }
+                        GradientStop { position: 1.0; color: "transparent" }
+                    }
+                    z: 5
+                }
 
                 Column {
                     id: emojiColumn
