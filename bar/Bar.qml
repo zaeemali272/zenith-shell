@@ -5,6 +5,7 @@ import "./Right"
 import "../services"
 import "../Settings"
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Hyprland
@@ -172,6 +173,114 @@ PanelWindow {
             easing.type: Easing.OutCubic
         }
 
+        function catDodgeX(itemCenterX) {
+            if (!roamingCat.visible) return 0;
+            let d = itemCenterX - roamingCat.centerX;
+            let rad = Theme.scaled(48);
+            if (Math.abs(d) >= rad) return 0;
+            let strength = 1 - (Math.abs(d) / rad);
+            return (d >= 0 ? 1 : -1) * strength * Theme.scaled(8);
+        }
+
+        function catDodgeY(itemCenterX) {
+            if (!roamingCat.visible) return 0;
+            let d = Math.abs(itemCenterX - roamingCat.centerX);
+            let rad = Theme.scaled(48);
+            if (d >= rad) return 0;
+            let strength = 1 - (d / rad);
+            return -strength * Theme.scaled(3.5);
+        }
+
+        // --- ROAMING BAR CAT (patrols full bar width; nearby icons nudge aside) ---
+        Item {
+            id: roamingCat
+            visible: BarSettings.showCat && !HyprlandService.isFullscreen && mainBar.width > 100
+            width: Theme.scaled(28)
+            height: Theme.scaled(24)
+            anchors.verticalCenter: parent.verticalCenter
+            z: 20
+
+            property bool goingRight: true
+            property real minX: Theme.scaled(10)
+            property real maxX: Math.max(minX + 10, mainBar.width - width - Theme.scaled(10))
+            readonly property real centerX: x + width / 2
+            x: minX
+
+            SequentialAnimation on x {
+                loops: Animation.Infinite
+                running: roamingCat.visible
+                NumberAnimation {
+                    from: roamingCat.minX
+                    to: roamingCat.maxX
+                    duration: 16000
+                    easing.type: Easing.InOutSine
+                }
+                ScriptAction { script: roamingCat.goingRight = false }
+                PauseAnimation { duration: 350 }
+                NumberAnimation {
+                    from: roamingCat.maxX
+                    to: roamingCat.minX
+                    duration: 16000
+                    easing.type: Easing.InOutSine
+                }
+                ScriptAction { script: roamingCat.goingRight = true }
+                PauseAnimation { duration: 350 }
+            }
+
+            Timer {
+                id: roamCatFrameTimer
+                property int frameCount: 0
+                interval: {
+                    switch (PowerProfileService.currentProfile) {
+                        case "performance": return 90;
+                        case "balanced": return 130;
+                        default: return 170;
+                    }
+                }
+                running: roamingCat.visible
+                repeat: true
+                onTriggered: frameCount++
+            }
+
+            Image {
+                id: roamCatSprite
+                anchors.centerIn: parent
+                width: Theme.scaled(24)
+                height: Theme.scaled(20)
+                source: "../assets/cat_f" + Math.floor(roamCatFrameTimer.frameCount % 4) + ".png"
+                fillMode: Image.PreserveAspectFit
+                smooth: false
+                opacity: roamCatMouse.containsMouse ? 0.78 : 1.0
+                visible: false
+                transform: Scale {
+                    origin.x: roamCatSprite.width / 2
+                    xScale: roamingCat.goingRight ? 1 : -1
+                }
+            }
+
+            MultiEffect {
+                anchors.fill: roamCatSprite
+                source: roamCatSprite
+                colorization: 1.0
+                colorizationColor: Theme.catColor
+            }
+
+            MouseArea {
+                id: roamCatMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                onClicked: (mouse) => {
+                    if (mouse.button === Qt.LeftButton) {
+                        QuickSettingsService.toggle("main");
+                    } else if (mouse.button === Qt.RightButton) {
+                        QuickSettingsService.toggle("powerprofile");
+                    }
+                }
+            }
+        }
+
         // --- LEFT WELL (Combined mode tonal capsule behind Workspaces + optional Active Window) ---
         Rectangle {
             id: leftWell
@@ -202,6 +311,12 @@ PanelWindow {
             height: Theme.pillHeight
             opacity: BarSettings.entryAnimation ? 0 : 1
             z: 1
+            transform: Translate {
+                x: mainBar.catDodgeX(leftSide.x + leftSide.width / 2)
+                y: mainBar.catDodgeY(leftSide.x + leftSide.width / 2)
+                Behavior on x { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
+                Behavior on y { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
+            }
         }
 
         // Active Window Title pill (can sit inside leftWell with Workspaces or as a separate pill)
@@ -249,6 +364,12 @@ PanelWindow {
                         : Theme.barPillBorderWidth))
             opacity: leftSide.opacity
             z: 1
+            transform: Translate {
+                x: mainBar.catDodgeX(activeWindowPill.x + activeWindowPill.width / 2)
+                y: mainBar.catDodgeY(activeWindowPill.x + activeWindowPill.width / 2)
+                Behavior on x { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
+                Behavior on y { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
+            }
 
             // Subtle divider between Workspaces and Active Window when combined
             Rectangle {
@@ -514,6 +635,12 @@ PanelWindow {
             height: Theme.pillHeight
             opacity: BarSettings.entryAnimation ? 0 : 1
             z: 1
+            transform: Translate {
+                x: mainBar.catDodgeX(centerSide.x + centerSide.width / 2)
+                y: mainBar.catDodgeY(centerSide.x + centerSide.width / 2)
+                Behavior on x { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
+                Behavior on y { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
+            }
             
             x: {
                 let screenW = (screen ? screen.width : Theme.screenWidth);
@@ -589,6 +716,12 @@ PanelWindow {
             Tray {
                 id: trayWidget
                 menuRef: trayPopup
+                transform: Translate {
+                    x: mainBar.catDodgeX(rightLayout.x + trayWidget.x + trayWidget.width / 2)
+                    y: mainBar.catDodgeY(rightLayout.x + trayWidget.x + trayWidget.width / 2)
+                    Behavior on x { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
+                    Behavior on y { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
+                }
             }
 
             // Combined divider: Tray | Resources
@@ -608,6 +741,12 @@ PanelWindow {
             Resources { 
                 id: resourcesWidget
                 visible: (WidgetSettings.enableResources || (WidgetSettings.enableNetwork && HardwareService.hasNetworking)) && !Theme.isSmallScreen
+                transform: Translate {
+                    x: mainBar.catDodgeX(rightLayout.x + resourcesWidget.x + resourcesWidget.width / 2)
+                    y: mainBar.catDodgeY(rightLayout.x + resourcesWidget.x + resourcesWidget.width / 2)
+                    Behavior on x { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
+                    Behavior on y { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
+                }
             }
 
             // Combined divider: (Resources) | Audio & Brightness
@@ -638,6 +777,12 @@ PanelWindow {
                     width: volChipRow.implicitWidth + Theme.scaled(12)
                     radius: height / 2
                     color: volChipMouse.containsMouse ? Theme.barModuleBgHover : "transparent"
+                    transform: Translate {
+                        x: mainBar.catDodgeX(rightLayout.x + audioBrightRow.x + barVolChip.x + barVolChip.width / 2)
+                        y: mainBar.catDodgeY(rightLayout.x + audioBrightRow.x + barVolChip.x + barVolChip.width / 2)
+                        Behavior on x { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
+                        Behavior on y { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
+                    }
 
                     Row {
                         id: volChipRow
@@ -689,6 +834,12 @@ PanelWindow {
                     width: brightChipRow.implicitWidth + Theme.scaled(12)
                     radius: height / 2
                     color: brightChipMouse.containsMouse ? Theme.barModuleBgHover : "transparent"
+                    transform: Translate {
+                        x: mainBar.catDodgeX(rightLayout.x + audioBrightRow.x + barBrightChip.x + barBrightChip.width / 2)
+                        y: mainBar.catDodgeY(rightLayout.x + audioBrightRow.x + barBrightChip.x + barBrightChip.width / 2)
+                        Behavior on x { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
+                        Behavior on y { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
+                    }
 
                     Row {
                         id: brightChipRow
@@ -745,6 +896,12 @@ PanelWindow {
             
             QuickSettingsCluster {
                 id: quickSettingsCluster
+                transform: Translate {
+                    x: mainBar.catDodgeX(rightLayout.x + quickSettingsCluster.x + quickSettingsCluster.width / 2)
+                    y: mainBar.catDodgeY(rightLayout.x + quickSettingsCluster.x + quickSettingsCluster.width / 2)
+                    Behavior on x { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
+                    Behavior on y { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
+                }
             }
         }
     }
