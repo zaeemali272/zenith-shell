@@ -299,7 +299,7 @@ Item {
                             default: return 200;
                         }
                     }
-                    running: !HyprlandService.isFullscreen && !LockService.locked
+                    running: (catMouse.containsMouse || QuickSettingsService.qsVisible || Variables.quickSettingsOpen) && !HyprlandService.isFullscreen && !LockService.locked
                     repeat: true
                     onTriggered: frameCount++
                 }

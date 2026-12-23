@@ -279,29 +279,28 @@ Scope {
         }
     }
 
-    // Lazy-warm heavy menu surfaces 1.2s after boot (or immediately on first open)
-    // so initial bar/lockscreen startup is faster while keeping 60/120Hz animations smooth.
-    // Staggered: warming both heavy surfaces in the same frame caused a
-    // visible hitch ~1.2s after boot. QuickSettings first (most-used),
-    // ControlCenter a beat later; either still loads instantly on open.
-    property bool _qsWarmed: false
-    property bool _ccWarmed: false
-    Timer {
-        interval: 800
-        running: true
-        repeat: false
-        onTriggered: _qsWarmed = true
+    // Lazy-load heavy menu surfaces on first open (staying unloaded at idle
+    // boot saves memory and startup time, then stays cached for fast re-open).
+    property bool _qsLoaded: false
+    property bool _ccLoaded: false
+
+    Connections {
+        target: CenterState
+        function onQsVisibleChanged() {
+            if (CenterState.qsVisible) _ccLoaded = true;
+        }
     }
-    Timer {
-        interval: 2000
-        running: true
-        repeat: false
-        onTriggered: _ccWarmed = true
+
+    Connections {
+        target: QuickSettingsService
+        function onQsVisibleChanged() {
+            if (QuickSettingsService.qsVisible) _qsLoaded = true;
+        }
     }
 
     Loader {
         id: controlCenterLoader
-        active: _ccWarmed || CenterState.qsVisible || Variables.controlCenterOpen
+        active: _ccLoaded || CenterState.qsVisible || Variables.controlCenterOpen
         sourceComponent: Component {
             ControlCenter {}
         }
@@ -309,7 +308,7 @@ Scope {
 
     Loader {
         id: quickSettingsLoader
-        active: _qsWarmed || QuickSettingsService.qsVisible || Variables.quickSettingsOpen
+        active: _qsLoaded || QuickSettingsService.qsVisible || Variables.quickSettingsOpen
         sourceComponent: Component {
             QuickSettingsMenu {}
         }

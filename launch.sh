@@ -91,7 +91,7 @@ send_cmd() {
 
     # Native Hyprland global shortcut dispatcher (fastest Wayland protocol IPC)
     local base_cmd="${cmd%%:*}"
-    if command -v hyprctl >/dev/null 2>&1 && hyprctl dispatch "hl.dsp.global(\"zenith:$base_cmd\")" >/dev/null 2>&1; then
+    if [ "$cmd" = "$base_cmd" ] && command -v hyprctl >/dev/null 2>&1 && hyprctl dispatch global "zenith:$base_cmd" >/dev/null 2>&1; then
         return 0
     fi
 

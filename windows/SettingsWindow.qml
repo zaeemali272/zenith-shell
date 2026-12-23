@@ -13,7 +13,7 @@ Window {
     id: win
     width: 900
     height: 650
-    visible: false
+    visible: true
     color: "transparent"
     flags: Qt.FramelessWindowHint | Qt.Window
 

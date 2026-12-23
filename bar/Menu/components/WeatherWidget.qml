@@ -38,29 +38,33 @@ Rectangle {
             spacing: Theme.scaled(6)
 
             Rectangle {
-                implicitWidth: locRow.implicitWidth + Theme.scaled(16)
-                Layout.maximumWidth: parent.width - Theme.scaled(96)
+                id: locPill
+                implicitWidth: Math.min(locIcon.implicitWidth + locText.implicitWidth + Theme.scaled(21), Math.max(Theme.scaled(60), parent.width - Theme.scaled(96)))
                 height: Theme.scaled(24)
                 radius: 999
                 color: Theme.cardBackground
                 border.color: Theme.glassBorder
                 border.width: 1
 
-                RowLayout {
+                Row {
                     id: locRow
-                    anchors.fill: parent
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.left: parent.left
                     anchors.leftMargin: Theme.scaled(8)
-                    anchors.rightMargin: Theme.scaled(8)
                     spacing: Theme.scaled(5)
 
                     Text {
+                        id: locIcon
+                        anchors.verticalCenter: parent.verticalCenter
                         text: "󰍎"
                         font.family: Theme.iconFont
                         color: Theme.accentColor
                         font.pixelSize: Theme.scaled(11)
                     }
                     Text {
-                        Layout.fillWidth: true
+                        id: locText
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: Math.min(implicitWidth, Math.max(0, locPill.width - locIcon.implicitWidth - Theme.scaled(21)))
                         text: WeatherService.areaName + (WeatherService.countryName ? ", " + WeatherService.countryName : "")
                         color: Theme.text
                         font.pixelSize: Theme.scaled(10)
