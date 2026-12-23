@@ -341,7 +341,9 @@ print(json.dumps({
     // Periodic heartbeat to guarantee realtime updates even if the kernel doesn't emit udev events
     Timer {
         id: pollTimer
-        interval: service.status === "charging" ? 2500 : 5000
+        // udev events are the instant path; this heartbeat only catches
+        // percentage drift, so don't spawn python3 every 2.5-5s forever.
+        interval: service.status === "charging" ? 15000 : 30000
         running: true
         repeat: true
         onTriggered: service.update()
