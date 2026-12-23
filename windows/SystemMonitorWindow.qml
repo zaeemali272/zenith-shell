@@ -1,11 +1,12 @@
 // windows/SystemMonitorWindow.qml
-// Full btop-style System Monitor popup window showing CPU, GPU, RAM/Swap,
-// Storage, Network, and live sortable per-package/process CPU & RAM usage.
+// Polished Zenith-themed System Monitor with CPU sparkline, GPU, RAM/Swap,
+// Storage/Network, open Brave websites strip, and grouped package usage.
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
 import Quickshell
 import Quickshell.Wayland
+import "components"
 import "../" as Shell
 import "../services" as Services
 import "../bar/Menu"
@@ -22,6 +23,7 @@ MenuWindow {
     readonly property var gpuInfo: mon.gpu || ({ available: false, name: "GPU", util: 0, vramUsedMb: 0, vramTotalMb: 0, temp: 0 })
     readonly property var memInfo: mon.mem || ({ usedGb: Services.ResourceService.memUsedGb, totalGb: Services.ResourceService.memTotalGb, percent: Services.ResourceService.mem, swapUsedGb: 0, swapTotalGb: 0, swapPercent: 0 })
     readonly property var diskList: mon.disks || []
+    readonly property var websitesList: mon.websites || []
     readonly property var procList: mon.processes || []
 
     function fmtSpeed(kb) {
@@ -33,12 +35,29 @@ MenuWindow {
     Rectangle {
         id: monCard
         anchors.centerIn: parent
-        width: Math.min(parent.width - Shell.Theme.scaled(48), Shell.Theme.scaled(760))
-        height: Math.min(parent.height - Shell.Theme.scaled(64), Shell.Theme.scaled(620))
+        width: Math.min(parent.width - Shell.Theme.scaled(48), Shell.Theme.scaled(780))
+        height: Math.min(parent.height - Shell.Theme.scaled(56), Shell.Theme.scaled(650))
         radius: Shell.Theme.scaled(22)
         color: Shell.Theme.glassBackground
         border.color: Shell.Theme.glassBorder
         border.width: 1
+        clip: true
+
+        // Top subtle accent glow rim
+        Rectangle {
+            anchors.top: parent.top
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: Math.min(parent.width * 0.5, Shell.Theme.scaled(300))
+            height: 2
+            radius: 1
+            opacity: 0.85
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0.0; color: "transparent" }
+                GradientStop { position: 0.5; color: Shell.Colors.primary }
+                GradientStop { position: 1.0; color: "transparent" }
+            }
+        }
 
         MouseArea {
             anchors.fill: parent
@@ -58,18 +77,18 @@ MenuWindow {
                 spacing: Shell.Theme.scaled(10)
 
                 Rectangle {
-                    Layout.preferredWidth: Shell.Theme.scaled(34)
-                    Layout.preferredHeight: Shell.Theme.scaled(34)
-                    radius: Shell.Theme.scaled(10)
+                    Layout.preferredWidth: Shell.Theme.scaled(36)
+                    Layout.preferredHeight: Shell.Theme.scaled(36)
+                    radius: Shell.Theme.scaled(11)
                     color: Qt.rgba(Shell.Colors.primary.r, Shell.Colors.primary.g, Shell.Colors.primary.b, 0.16)
-                    border.color: Qt.rgba(Shell.Colors.primary.r, Shell.Colors.primary.g, Shell.Colors.primary.b, 0.30)
+                    border.color: Qt.rgba(Shell.Colors.primary.r, Shell.Colors.primary.g, Shell.Colors.primary.b, 0.32)
                     border.width: 1
 
                     Text {
                         anchors.centerIn: parent
                         text: "󰍛"
                         font.family: Shell.Theme.iconFont
-                        font.pixelSize: Shell.Theme.scaled(17)
+                        font.pixelSize: Shell.Theme.scaled(18)
                         color: Shell.Colors.primary
                     }
                 }
@@ -80,7 +99,7 @@ MenuWindow {
                     Text {
                         text: "System Monitor"
                         color: Shell.Theme.text
-                        font.pixelSize: Shell.Theme.scaled(15)
+                        font.pixelSize: Shell.Theme.scaled(15.5)
                         font.weight: Font.Bold
                     }
                     Text {
@@ -92,13 +111,12 @@ MenuWindow {
                     }
                 }
 
-                // Launch full terminal btop
                 Rectangle {
                     implicitWidth: btopBtnRow.implicitWidth + Shell.Theme.scaled(16)
                     implicitHeight: Shell.Theme.scaled(28)
                     radius: 999
                     color: btopBtnMouse.containsMouse ? Shell.Theme.cardBackgroundHover : Shell.Theme.cardBackground
-                    border.color: Shell.Theme.glassBorder
+                    border.color: btopBtnMouse.containsMouse ? Shell.Colors.primary : Shell.Theme.glassBorder
                     border.width: 1
 
                     Row {
@@ -114,7 +132,7 @@ MenuWindow {
                         }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
-                            text: "btop"
+                            text: "Open btop"
                             font.pixelSize: Shell.Theme.scaled(10.5)
                             font.weight: Font.DemiBold
                             color: Shell.Theme.text
@@ -137,8 +155,8 @@ MenuWindow {
                     Layout.preferredWidth: Shell.Theme.scaled(28)
                     Layout.preferredHeight: Shell.Theme.scaled(28)
                     radius: 999
-                    color: closeMouse.containsMouse ? Shell.Theme.cardBackgroundHover : Shell.Theme.cardBackground
-                    border.color: Shell.Theme.glassBorder
+                    color: closeMouse.containsMouse ? Qt.rgba(Shell.Theme.powerRed.r, Shell.Theme.powerRed.g, Shell.Theme.powerRed.b, 0.22) : Shell.Theme.cardBackground
+                    border.color: closeMouse.containsMouse ? Shell.Theme.powerRed : Shell.Theme.glassBorder
                     border.width: 1
 
                     Text {
@@ -146,7 +164,7 @@ MenuWindow {
                         text: "󰅖"
                         font.family: Shell.Theme.iconFont
                         font.pixelSize: Shell.Theme.scaled(13)
-                        color: closeMouse.containsMouse ? Shell.Theme.text : Shell.Theme.subtext0
+                        color: closeMouse.containsMouse ? Shell.Theme.powerRed : Shell.Theme.subtext0
                     }
 
                     MouseArea {
@@ -159,17 +177,17 @@ MenuWindow {
                 }
             }
 
-            // --- TELEMETRY CARDS GRID (CPU, GPU, RAM/SWAP, STORAGE & NET) ---
+            // --- TELEMETRY CARDS GRID ---
             GridLayout {
                 Layout.fillWidth: true
                 columns: 2
                 columnSpacing: Shell.Theme.scaled(10)
                 rowSpacing: Shell.Theme.scaled(10)
 
-                // 1. CPU CARD
+                // 1. CPU CARD WITH SPARKLINE
                 Rectangle {
                     Layout.fillWidth: true
-                    implicitHeight: Shell.Theme.scaled(96)
+                    implicitHeight: Shell.Theme.scaled(106)
                     radius: Shell.Theme.scaled(14)
                     color: Shell.Theme.cardBackground
                     border.color: Shell.Theme.glassBorder
@@ -182,18 +200,33 @@ MenuWindow {
 
                         RowLayout {
                             Layout.fillWidth: true
-                            Text { text: "󰍛"; font.family: Shell.Theme.iconFont; font.pixelSize: Shell.Theme.scaled(13); color: Shell.Theme.cpuColor }
+                            spacing: Shell.Theme.scaled(6)
+                            Rectangle {
+                                width: Shell.Theme.scaled(20); height: Shell.Theme.scaled(20); radius: Shell.Theme.scaled(6)
+                                color: Qt.rgba(Shell.Theme.cpuColor.r, Shell.Theme.cpuColor.g, Shell.Theme.cpuColor.b, 0.16)
+                                Text { anchors.centerIn: parent; text: "󰍛"; font.family: Shell.Theme.iconFont; font.pixelSize: Shell.Theme.scaled(12); color: Shell.Theme.cpuColor }
+                            }
                             Text { text: "CPU"; color: Shell.Theme.subtext0; font.pixelSize: Shell.Theme.scaled(10); font.weight: Font.Bold; font.letterSpacing: 0.8 }
                             Item { Layout.fillWidth: true }
-                            Text { text: Services.ResourceService.cpu + "%"; color: Shell.Theme.cpuColor; font.family: "JetBrains Mono"; font.pixelSize: Shell.Theme.scaled(14); font.weight: Font.Bold }
+                            Text { text: Services.ResourceService.cpu + "%"; color: Shell.Theme.cpuColor; font.family: "JetBrains Mono"; font.pixelSize: Shell.Theme.scaled(15); font.weight: Font.Bold }
                         }
 
-                        Rectangle {
-                            Layout.fillWidth: true; implicitHeight: Shell.Theme.scaled(5); radius: 999; color: Qt.rgba(255, 255, 255, 0.08)
-                            Rectangle {
-                                width: parent.width * Math.max(0, Math.min(1, Services.ResourceService.cpu / 100))
-                                height: parent.height; radius: 999; color: Shell.Theme.cpuColor
-                                Behavior on width { NumberAnimation { duration: Shell.Theme.animNormal; easing.type: Easing.OutCubic } }
+                        // Mini CPU Sparkline
+                        Row {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: Shell.Theme.scaled(18)
+                            spacing: 2
+                            Repeater {
+                                model: Services.ResourceService.cpuHistory
+                                Rectangle {
+                                    required property int modelData
+                                    width: Math.max(2, (parent.width - (23 * 2)) / 24)
+                                    height: Math.max(3, Math.round(parent.height * Math.min(1, modelData / 100)))
+                                    anchors.bottom: parent.bottom
+                                    radius: 2
+                                    color: Shell.Theme.cpuColor
+                                    opacity: 0.35 + 0.65 * Math.min(1, modelData / 100)
+                                }
                             }
                         }
 
@@ -209,7 +242,7 @@ MenuWindow {
                 // 2. GPU CARD
                 Rectangle {
                     Layout.fillWidth: true
-                    implicitHeight: Shell.Theme.scaled(96)
+                    implicitHeight: Shell.Theme.scaled(106)
                     radius: Shell.Theme.scaled(14)
                     color: Shell.Theme.cardBackground
                     border.color: Shell.Theme.glassBorder
@@ -218,17 +251,22 @@ MenuWindow {
                     ColumnLayout {
                         anchors.fill: parent
                         anchors.margins: Shell.Theme.scaled(12)
-                        spacing: Shell.Theme.scaled(6)
+                        spacing: Shell.Theme.scaled(8)
 
                         RowLayout {
                             Layout.fillWidth: true
-                            Text { text: "󰢮"; font.family: Shell.Theme.iconFont; font.pixelSize: Shell.Theme.scaled(13); color: Shell.Colors.secondary }
+                            spacing: Shell.Theme.scaled(6)
+                            Rectangle {
+                                width: Shell.Theme.scaled(20); height: Shell.Theme.scaled(20); radius: Shell.Theme.scaled(6)
+                                color: Qt.rgba(Shell.Colors.secondary.r, Shell.Colors.secondary.g, Shell.Colors.secondary.b, 0.16)
+                                Text { anchors.centerIn: parent; text: "󰢮"; font.family: Shell.Theme.iconFont; font.pixelSize: Shell.Theme.scaled(12); color: Shell.Colors.secondary }
+                            }
                             Text { text: root.gpuInfo.name || "GPU"; color: Shell.Theme.subtext0; font.pixelSize: Shell.Theme.scaled(10); font.weight: Font.Bold; font.letterSpacing: 0.8; elide: Text.ElideRight; Layout.fillWidth: true }
-                            Text { text: (root.gpuInfo.util || 0) + "%"; color: Shell.Colors.secondary; font.family: "JetBrains Mono"; font.pixelSize: Shell.Theme.scaled(14); font.weight: Font.Bold }
+                            Text { text: (root.gpuInfo.util || 0) + "%"; color: Shell.Colors.secondary; font.family: "JetBrains Mono"; font.pixelSize: Shell.Theme.scaled(15); font.weight: Font.Bold }
                         }
 
                         Rectangle {
-                            Layout.fillWidth: true; implicitHeight: Shell.Theme.scaled(5); radius: 999; color: Qt.rgba(255, 255, 255, 0.08)
+                            Layout.fillWidth: true; implicitHeight: Shell.Theme.scaled(6); radius: 999; color: Qt.rgba(255, 255, 255, 0.08)
                             Rectangle {
                                 width: parent.width * Math.max(0, Math.min(1, (root.gpuInfo.util || 0) / 100))
                                 height: parent.height; radius: 999; color: Shell.Colors.secondary
@@ -255,7 +293,7 @@ MenuWindow {
                 // 3. RAM & SWAP CARD
                 Rectangle {
                     Layout.fillWidth: true
-                    implicitHeight: Shell.Theme.scaled(96)
+                    implicitHeight: Shell.Theme.scaled(98)
                     radius: Shell.Theme.scaled(14)
                     color: Shell.Theme.cardBackground
                     border.color: Shell.Theme.glassBorder
@@ -264,18 +302,23 @@ MenuWindow {
                     ColumnLayout {
                         anchors.fill: parent
                         anchors.margins: Shell.Theme.scaled(12)
-                        spacing: Shell.Theme.scaled(6)
+                        spacing: Shell.Theme.scaled(7)
 
                         RowLayout {
                             Layout.fillWidth: true
-                            Text { text: "󰘚"; font.family: Shell.Theme.iconFont; font.pixelSize: Shell.Theme.scaled(13); color: Shell.Theme.memColor }
+                            spacing: Shell.Theme.scaled(6)
+                            Rectangle {
+                                width: Shell.Theme.scaled(20); height: Shell.Theme.scaled(20); radius: Shell.Theme.scaled(6)
+                                color: Qt.rgba(Shell.Theme.memColor.r, Shell.Theme.memColor.g, Shell.Theme.memColor.b, 0.16)
+                                Text { anchors.centerIn: parent; text: "󰘚"; font.family: Shell.Theme.iconFont; font.pixelSize: Shell.Theme.scaled(12); color: Shell.Theme.memColor }
+                            }
                             Text { text: "MEMORY (RAM)"; color: Shell.Theme.subtext0; font.pixelSize: Shell.Theme.scaled(10); font.weight: Font.Bold; font.letterSpacing: 0.8 }
                             Item { Layout.fillWidth: true }
                             Text { text: (root.memInfo.percent || 0) + "%"; color: Shell.Theme.memColor; font.family: "JetBrains Mono"; font.pixelSize: Shell.Theme.scaled(14); font.weight: Font.Bold }
                         }
 
                         Rectangle {
-                            Layout.fillWidth: true; implicitHeight: Shell.Theme.scaled(5); radius: 999; color: Qt.rgba(255, 255, 255, 0.08)
+                            Layout.fillWidth: true; implicitHeight: Shell.Theme.scaled(6); radius: 999; color: Qt.rgba(255, 255, 255, 0.08)
                             Rectangle {
                                 width: parent.width * Math.max(0, Math.min(1, (root.memInfo.percent || 0) / 100))
                                 height: parent.height; radius: 999; color: Shell.Theme.memColor
@@ -295,7 +338,7 @@ MenuWindow {
                 // 4. STORAGE & NETWORK CARD
                 Rectangle {
                     Layout.fillWidth: true
-                    implicitHeight: Shell.Theme.scaled(96)
+                    implicitHeight: Shell.Theme.scaled(98)
                     radius: Shell.Theme.scaled(14)
                     color: Shell.Theme.cardBackground
                     border.color: Shell.Theme.glassBorder
@@ -304,21 +347,26 @@ MenuWindow {
                     ColumnLayout {
                         anchors.fill: parent
                         anchors.margins: Shell.Theme.scaled(12)
-                        spacing: Shell.Theme.scaled(6)
+                        spacing: Shell.Theme.scaled(7)
 
                         RowLayout {
                             Layout.fillWidth: true
-                            Text { text: "󰋊"; font.family: Shell.Theme.iconFont; font.pixelSize: Shell.Theme.scaled(13); color: Shell.Colors.primary }
+                            spacing: Shell.Theme.scaled(6)
+                            Rectangle {
+                                width: Shell.Theme.scaled(20); height: Shell.Theme.scaled(20); radius: Shell.Theme.scaled(6)
+                                color: Qt.rgba(Shell.Colors.primary.r, Shell.Colors.primary.g, Shell.Colors.primary.b, 0.16)
+                                Text { anchors.centerIn: parent; text: "󰋊"; font.family: Shell.Theme.iconFont; font.pixelSize: Shell.Theme.scaled(12); color: Shell.Colors.primary }
+                            }
                             Text { text: "STORAGE & NET"; color: Shell.Theme.subtext0; font.pixelSize: Shell.Theme.scaled(10); font.weight: Font.Bold; font.letterSpacing: 0.8 }
                             Item { Layout.fillWidth: true }
                             Text {
                                 text: root.diskList.length > 0 ? (root.diskList[0].usedGb + " / " + root.diskList[0].totalGb + " GB") : (Services.ResourceService.fs + "%")
-                                color: Shell.Colors.primary; font.family: "JetBrains Mono"; font.pixelSize: Shell.Theme.scaled(11.5); font.weight: Font.Bold
+                                color: Shell.Colors.primary; font.family: "JetBrains Mono"; font.pixelSize: Shell.Theme.scaled(12); font.weight: Font.Bold
                             }
                         }
 
                         Rectangle {
-                            Layout.fillWidth: true; implicitHeight: Shell.Theme.scaled(5); radius: 999; color: Qt.rgba(255, 255, 255, 0.08)
+                            Layout.fillWidth: true; implicitHeight: Shell.Theme.scaled(6); radius: 999; color: Qt.rgba(255, 255, 255, 0.08)
                             Rectangle {
                                 width: parent.width * Math.max(0, Math.min(1, (root.diskList.length > 0 ? root.diskList[0].percent : Services.ResourceService.fs) / 100))
                                 height: parent.height; radius: 999; color: Shell.Colors.primary
@@ -336,13 +384,63 @@ MenuWindow {
                 }
             }
 
-            // --- PROCESSES / PACKAGES HEADER + SORT ---
+            // --- OPEN IN BRAVE (WEBSITES) ---
+            ColumnLayout {
+                Layout.fillWidth: true
+                visible: root.websitesList.length > 0
+                spacing: Shell.Theme.scaled(6)
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Shell.Theme.scaled(6)
+                    Text { text: "󰖟"; font.family: Shell.Theme.iconFont; font.pixelSize: Shell.Theme.scaled(12); color: Shell.Colors.primary }
+                    Text { text: "OPEN IN BRAVE"; color: Shell.Theme.subtext0; font.pixelSize: Shell.Theme.scaled(9.5); font.weight: Font.Bold; font.letterSpacing: 1 }
+                    Item { Layout.fillWidth: true }
+                    Text { text: root.websitesList.length + (root.websitesList.length === 1 ? " site" : " sites"); color: Shell.Theme.subtext0; font.pixelSize: Shell.Theme.scaled(9.5) }
+                }
+
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: Shell.Theme.scaled(6)
+                    Repeater {
+                        model: root.websitesList
+                        Rectangle {
+                            required property var modelData
+                            implicitWidth: Math.min(Shell.Theme.scaled(360), webRow.implicitWidth + Shell.Theme.scaled(16))
+                            implicitHeight: Shell.Theme.scaled(26)
+                            radius: 999
+                            color: Qt.rgba(Shell.Colors.primary.r, Shell.Colors.primary.g, Shell.Colors.primary.b, 0.12)
+                            border.color: Qt.rgba(Shell.Colors.primary.r, Shell.Colors.primary.g, Shell.Colors.primary.b, 0.30)
+                            border.width: 1
+
+                            RowLayout {
+                                id: webRow
+                                anchors.fill: parent
+                                anchors.leftMargin: Shell.Theme.scaled(10)
+                                anchors.rightMargin: Shell.Theme.scaled(10)
+                                spacing: Shell.Theme.scaled(6)
+                                Text { text: "󰖟"; font.family: Shell.Theme.iconFont; font.pixelSize: Shell.Theme.scaled(11); color: Shell.Colors.primary }
+                                Text {
+                                    text: modelData.title || ""
+                                    color: Shell.Theme.text
+                                    font.pixelSize: Shell.Theme.scaled(10.5)
+                                    font.weight: Font.Medium
+                                    elide: Text.ElideRight
+                                    Layout.fillWidth: true
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // --- GROUPED PACKAGES HEADER + SORT ---
             RowLayout {
                 Layout.fillWidth: true
                 spacing: Shell.Theme.scaled(8)
 
                 Text {
-                    text: "PACKAGES / PROCESSES"
+                    text: "PACKAGES"
                     color: Shell.Theme.subtext0
                     font.pixelSize: Shell.Theme.scaled(10)
                     font.weight: Font.Bold
@@ -386,21 +484,7 @@ MenuWindow {
                 }
             }
 
-            // --- PROCESS TABLE HEADER ---
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.leftMargin: Shell.Theme.scaled(10)
-                Layout.rightMargin: Shell.Theme.scaled(10)
-                spacing: Shell.Theme.scaled(8)
-
-                Text { text: "PID"; color: Shell.Theme.subtext0; font.pixelSize: Shell.Theme.scaled(9.5); font.weight: Font.Bold; Layout.preferredWidth: Shell.Theme.scaled(56) }
-                Text { text: "PACKAGE"; color: Shell.Theme.subtext0; font.pixelSize: Shell.Theme.scaled(9.5); font.weight: Font.Bold; Layout.fillWidth: true }
-                Text { text: "CPU"; color: Shell.Theme.subtext0; font.pixelSize: Shell.Theme.scaled(9.5); font.weight: Font.Bold; Layout.preferredWidth: Shell.Theme.scaled(58); horizontalAlignment: Text.AlignRight }
-                Text { text: "RAM"; color: Shell.Theme.subtext0; font.pixelSize: Shell.Theme.scaled(9.5); font.weight: Font.Bold; Layout.preferredWidth: Shell.Theme.scaled(88); horizontalAlignment: Text.AlignRight }
-                Item { Layout.preferredWidth: Shell.Theme.scaled(26) }
-            }
-
-            // --- PROCESS LIST ---
+            // --- PACKAGES LIST ---
             Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -409,7 +493,7 @@ MenuWindow {
                     id: procView
                     anchors.fill: parent
                     clip: true
-                    spacing: Shell.Theme.scaled(4)
+                    spacing: Shell.Theme.scaled(5)
                     boundsBehavior: Flickable.StopAtBounds
                     FastWheel {}
                     model: root.procList
@@ -423,8 +507,8 @@ MenuWindow {
                     delegate: Rectangle {
                         required property var modelData
                         width: procView.width
-                        height: Shell.Theme.scaled(32)
-                        radius: Shell.Theme.scaled(8)
+                        height: Shell.Theme.scaled(40)
+                        radius: Shell.Theme.scaled(11)
                         color: rowMouse.containsMouse ? Shell.Theme.cardBackgroundHover : Shell.Theme.cardBackground
                         border.color: Shell.Theme.glassBorder
                         border.width: 1
@@ -438,33 +522,57 @@ MenuWindow {
                         RowLayout {
                             anchors.fill: parent
                             anchors.leftMargin: Shell.Theme.scaled(10)
-                            anchors.rightMargin: Shell.Theme.scaled(8)
-                            spacing: Shell.Theme.scaled(8)
+                            anchors.rightMargin: Shell.Theme.scaled(10)
+                            spacing: Shell.Theme.scaled(10)
 
-                            Text {
-                                text: String(modelData.pid || "")
-                                color: Shell.Theme.subtext0
-                                font.family: "JetBrains Mono"
-                                font.pixelSize: Shell.Theme.scaled(10)
-                                Layout.preferredWidth: Shell.Theme.scaled(56)
+                            Rectangle {
+                                Layout.preferredWidth: Shell.Theme.scaled(26)
+                                Layout.preferredHeight: Shell.Theme.scaled(26)
+                                radius: Shell.Theme.scaled(7)
+                                color: Qt.rgba(255, 255, 255, 0.06)
+
+                                IconImage {
+                                    anchors.centerIn: parent
+                                    width: Shell.Theme.scaled(18)
+                                    height: Shell.Theme.scaled(18)
+                                    appName: modelData.name || ""
+                                    desktopEntry: modelData.appId || ""
+                                    iconName: (modelData.appId || "").toLowerCase()
+                                }
                             }
 
                             Text {
                                 text: modelData.name || "unknown"
                                 color: Shell.Theme.text
-                                font.pixelSize: Shell.Theme.scaled(11.5)
-                                font.weight: Font.Medium
+                                font.pixelSize: Shell.Theme.scaled(12)
+                                font.weight: Font.DemiBold
                                 elide: Text.ElideRight
                                 Layout.fillWidth: true
                             }
 
+                            Rectangle {
+                                visible: (modelData.count || 1) > 1
+                                implicitWidth: cntLbl.implicitWidth + Shell.Theme.scaled(10)
+                                implicitHeight: Shell.Theme.scaled(18)
+                                radius: 999
+                                color: Qt.rgba(255, 255, 255, 0.07)
+                                Text {
+                                    id: cntLbl
+                                    anchors.centerIn: parent
+                                    text: modelData.count + "x"
+                                    color: Shell.Theme.subtext0
+                                    font.family: "JetBrains Mono"
+                                    font.pixelSize: Shell.Theme.scaled(9)
+                                }
+                            }
+
                             Text {
-                                text: (modelData.cpu || 0).toFixed(1) + "%"
+                                text: "CPU " + (modelData.cpu || 0).toFixed(1) + "%"
                                 color: (modelData.cpu >= 25) ? Shell.Theme.powerRed : Shell.Theme.cpuColor
                                 font.family: "JetBrains Mono"
                                 font.pixelSize: Shell.Theme.scaled(10.5)
                                 font.weight: Font.DemiBold
-                                Layout.preferredWidth: Shell.Theme.scaled(58)
+                                Layout.preferredWidth: Shell.Theme.scaled(78)
                                 horizontalAlignment: Text.AlignRight
                             }
 
@@ -472,8 +580,8 @@ MenuWindow {
                                 text: (modelData.memMb || 0).toFixed(0) + " MB (" + (modelData.memPct || 0).toFixed(1) + "%)"
                                 color: Shell.Theme.memColor
                                 font.family: "JetBrains Mono"
-                                font.pixelSize: Shell.Theme.scaled(10)
-                                Layout.preferredWidth: Shell.Theme.scaled(88)
+                                font.pixelSize: Shell.Theme.scaled(10.5)
+                                Layout.preferredWidth: Shell.Theme.scaled(106)
                                 horizontalAlignment: Text.AlignRight
                             }
 

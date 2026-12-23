@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Lightweight btop-style system & process telemetry snapshot for Zenith SystemMonitorWindow."""
+"""Grouped btop-style system telemetry, open browser websites, and app usage snapshot."""
 import glob
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -17,7 +18,6 @@ def read_file(path):
 
 
 def get_gpu_info():
-    # 1. Try NVIDIA
     if shutil.which("nvidia-smi"):
         try:
             out = subprocess.check_output(
@@ -43,7 +43,6 @@ def get_gpu_info():
         except Exception:
             pass
 
-    # 2. Try AMD / sysfs drm
     for card in sorted(glob.glob("/sys/class/drm/card[0-9]/device")):
         busy = read_file(os.path.join(card, "gpu_busy_percent"))
         if busy != "":
@@ -64,7 +63,7 @@ def get_gpu_info():
                 "temp": temp_val,
             }
 
-    return {"available": False, "name": "Integrated / Idle", "util": 0, "vramUsedMb": 0, "vramTotalMb": 0, "temp": 0}
+    return {"available": False, "name": "Integrated", "util": 0, "vramUsedMb": 0, "vramTotalMb": 0, "temp": 0}
 
 
 def get_mem_info():
@@ -75,7 +74,7 @@ def get_mem_info():
             k = parts[0].strip()
             v = parts[1].strip().split()[0]
             if v.isdigit():
-                info[k] = int(v)  # kB
+                info[k] = int(v)
     total_kb = info.get("MemTotal", 0)
     avail_kb = info.get("MemAvailable", info.get("MemFree", 0))
     used_kb = max(0, total_kb - avail_kb)
@@ -96,7 +95,11 @@ def get_disks():
     disks = []
     seen_devs = set()
     try:
-        out = subprocess.check_output(["df", "-B1", "-x", "tmpfs", "-x", "devtmpfs", "-x", "squashfs", "-x", "overlay"], text=True, timeout=1.5)
+        out = subprocess.check_output(
+            ["df", "-B1", "-x", "tmpfs", "-x", "devtmpfs", "-x", "squashfs", "-x", "overlay"],
+            text=True,
+            timeout=1.5,
+        )
         for line in out.splitlines()[1:]:
             parts = line.split()
             if len(parts) < 6:
@@ -116,12 +119,54 @@ def get_disks():
     return disks[:4]
 
 
-def get_processes(sort_by="cpu"):
-    sort_flag = "-%mem" if sort_by == "mem" else "-%cpu"
-    procs = []
+def get_open_websites():
+    websites = []
+    seen = set()
+    try:
+        out = subprocess.check_output(["hyprctl", "clients", "-j"], text=True, timeout=1.5)
+        clients = json.loads(out)
+        for c in clients:
+            cls = (c.get("class") or c.get("initialClass") or "").lower()
+            title = (c.get("title") or "").strip()
+            if not title:
+                continue
+            if "brave" in cls:
+                clean = re.sub(r"\s*[-–—]\s*Brave(\s+Origin)?\s*$", "", title, flags=re.IGNORECASE).strip()
+                if clean and clean not in seen:
+                    seen.add(clean)
+                    websites.append({"browser": "Brave", "title": clean})
+    except Exception:
+        pass
+    return websites
+
+
+def normalize_pkg(comm):
+    low = comm.lower().strip()
+    if low in ("brave", "brave-origin", "chrome_crashpad_handler", "chrome_crashpad") or low.startswith("brave"):
+        return ("brave-browser", "Brave")
+    if low.startswith("zen"):
+        return ("zen", "Zen Browser")
+    if low.startswith("firefox"):
+        return ("firefox", "Firefox")
+    if low.startswith("python"):
+        return ("python", "Python")
+    if low.startswith("antigravity"):
+        return ("antigravity", "Antigravity")
+    if low.startswith("quickshell"):
+        return ("quickshell", "Quickshell")
+    if low in ("kitty", "kitten"):
+        return ("kitty", "Kitty")
+    if low in ("hyprland", "xdg-desktop-portal-hyprland", "hyprpolkitagent"):
+        return ("hyprland", "Hyprland")
+    clean = comm.lstrip(".")
+    return (low, clean[:1].upper() + clean[1:] if clean else comm)
+
+
+def get_grouped_packages(sort_by="cpu"):
+    groups = {}
     try:
         out = subprocess.check_output(
-            ["ps", "-eo", "pid=,comm=,%cpu=,%mem=,rss=", f"--sort={sort_flag}"],
+            ["ps", "-eo", "pid=,comm=,%cpu=,%mem=,rss="],
             text=True,
             timeout=1.5,
         )
@@ -133,21 +178,52 @@ def get_processes(sort_by="cpu"):
             rss_kb = int(parts[-1])
             mem_pct = float(parts[-2])
             cpu_pct = float(parts[-3])
-            name = " ".join(parts[1:-3])
-            if name == "ps":
+            comm = " ".join(parts[1:-3])
+            if comm == "ps":
                 continue
-            procs.append({
-                "pid": pid,
-                "name": name,
-                "cpu": round(cpu_pct, 1),
-                "memPct": round(mem_pct, 1),
-                "memMb": round(rss_kb / 1024, 1),
-            })
-            if len(procs) >= 30:
-                break
+            key, label = normalize_pkg(comm)
+            if key not in groups:
+                groups[key] = {
+                    "key": key,
+                    "name": label,
+                    "appId": key,
+                    "pid": pid,
+                    "count": 0,
+                    "cpu": 0.0,
+                    "memPct": 0.0,
+                    "memMb": 0.0,
+                    "maxRss": -1,
+                }
+            g = groups[key]
+            g["count"] += 1
+            g["cpu"] += cpu_pct
+            g["memPct"] += mem_pct
+            g["memMb"] += rss_kb / 1024.0
+            if rss_kb > g["maxRss"]:
+                g["maxRss"] = rss_kb
+                g["pid"] = pid
     except Exception:
         pass
-    return procs
+
+    items = []
+    for g in groups.values():
+        if g["cpu"] < 0.1 and g["memMb"] < 15.0:
+            continue
+        items.append({
+            "pid": g["pid"],
+            "appId": g["appId"],
+            "name": g["name"],
+            "count": g["count"],
+            "cpu": round(g["cpu"], 1),
+            "memPct": round(g["memPct"], 1),
+            "memMb": round(g["memMb"], 1),
+        })
+
+    if sort_by == "mem":
+        items.sort(key=lambda x: x["memMb"], reverse=True)
+    else:
+        items.sort(key=lambda x: x["cpu"], reverse=True)
+    return items[:25]
 
 
 def main():
@@ -156,7 +232,8 @@ def main():
         "gpu": get_gpu_info(),
         "mem": get_mem_info(),
         "disks": get_disks(),
-        "processes": get_processes(sort_by),
+        "websites": get_open_websites(),
+        "processes": get_grouped_packages(sort_by),
     }
     print(json.dumps(data))
 
