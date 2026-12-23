@@ -38,9 +38,16 @@ Rectangle {
             spacing: Theme.scaled(6)
 
             Rectangle {
-                implicitWidth: locRow.implicitWidth + Theme.scaled(16)
-                Layout.maximumWidth: parent.width - Theme.scaled(96)
-                height: Theme.scaled(24)
+                // Size from the texts' natural widths, not locRow's: locRow
+                // is anchored to fill this pill and its label fills the row,
+                // so locRow.implicitWidth depends on the pill's width, and
+                // parent.width depends on this pill -- either one makes the
+                // header RowLayout recursive ("Detected recursive rearrange").
+                // The cap is fixed for the same reason; the label elides.
+                implicitWidth: Math.min(locIcon.implicitWidth + locText.implicitWidth + Theme.scaled(21),
+                                        Theme.scaled(240))
+                Layout.maximumWidth: Theme.scaled(240)
+                implicitHeight: Theme.scaled(24)
                 radius: 999
                 color: Theme.cardBackground
                 border.color: Theme.glassBorder
@@ -54,12 +61,14 @@ Rectangle {
                     spacing: Theme.scaled(5)
 
                     Text {
+                        id: locIcon
                         text: "󰍎"
                         font.family: Theme.iconFont
                         color: Theme.accentColor
                         font.pixelSize: Theme.scaled(11)
                     }
                     Text {
+                        id: locText
                         Layout.fillWidth: true
                         text: WeatherService.areaName + (WeatherService.countryName ? ", " + WeatherService.countryName : "")
                         color: Theme.text

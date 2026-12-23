@@ -13,7 +13,11 @@ Window {
     id: win
     width: 900
     height: 650
-    visible: false
+    // Only instantiated by shell.qml's settingsLoader when an open was
+    // requested, so show immediately. Starting hidden fired
+    // onVisibleChanged in the loader, which tore the loader down again
+    // before the window ever appeared.
+    visible: true
     color: "transparent"
     flags: Qt.FramelessWindowHint | Qt.Window
 
