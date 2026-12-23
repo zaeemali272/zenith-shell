@@ -65,7 +65,7 @@ QtObject {
 
     property var desktopWatchProc: Process {
         command: ["python3", root.desktopAppsScriptPath, "--watch"]
-        running: true
+        running: root.activeMode === "launcher"
         stdout: SplitParser {
             onRead: line => {
                 if ((line || "").trim() === "changed") {

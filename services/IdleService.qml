@@ -24,12 +24,8 @@ Item {
         || (IdleSettings.inhibitWhenAudio && MediaPlayerService.isActuallyPlaying)
         || (IdleSettings.inhibitWhenCharging && BatteryService.acOnline)
 
-    // Hyprland with a Lua config only accepts Lua dispatchers, a classic
-    // config only classic ones; the wrong one is a harmless error.
     function dpms(on) {
-        dpmsProc.command = ["sh", "-c",
-            "hyprctl dispatch 'hl.dsp.dpms({ action = \"" + (on ? "enable" : "disable") + "\" })' >/dev/null 2>&1; " +
-            "hyprctl dispatch dpms " + (on ? "on" : "off") + " >/dev/null 2>&1"];
+        dpmsProc.command = ["hyprctl", "dispatch", "dpms", on ? "on" : "off"];
         dpmsProc.running = true;
     }
 

@@ -358,13 +358,7 @@ Scope {
         sourceComponent: Component {
             SettingsWindow {
                 targetTab: settingsTargetTab
-                Component.onCompleted: {
-                    if (targetTab > 0) currentIndex = targetTab;
-                    visible = true;
-                }
-                onVisibleChanged: {
-                    if (!visible) settingsVisible = false;
-                }
+                onDismissed: settingsVisible = false
             }
         }
     }

@@ -342,8 +342,8 @@ print(json.dumps({
     Timer {
         id: pollTimer
         // udev events are the instant path; this heartbeat only catches
-        // percentage drift, so don't spawn python3 every 2.5-5s forever.
-        interval: service.status === "charging" ? 15000 : 30000
+        // percentage drift cleanly without frequent python3 forks.
+        interval: service.status === "charging" ? 60000 : 120000
         running: true
         repeat: true
         onTriggered: service.update()

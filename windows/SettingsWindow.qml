@@ -1,21 +1,20 @@
-//@ pragma UseQApplication
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
-import QtQuick.Window
 import Quickshell
+import Quickshell.Wayland
 import "../" as Shell
 import "../Settings" as Settings
 import "./settings/tabs" as Tabs
+import "../bar/Menu"
 import "../bar/Menu/components" as MenuComponents
 
-Window {
+MenuWindow {
     id: win
-    width: 900
-    height: 650
-    visible: true
-    color: "transparent"
-    flags: Qt.FramelessWindowHint | Qt.Window
+    card: container
+    cardOrigin: Item.Center
+    namespaceName: "zenith-settings"
+    shown: true
 
     property alias currentIndex: view.currentIndex
     property int targetTab: 0
@@ -28,22 +27,13 @@ Window {
 
     Rectangle {
         id: container
-        anchors.fill: parent
+        anchors.centerIn: parent
+        width: 900
+        height: 650
         radius: 24
         color: Shell.Theme.glassBackground
         border.color: Shell.Theme.glassBorder
         border.width: 1
-        
-        // Drag handle
-        MouseArea {
-            anchors.fill: parent
-            property point lastMousePos
-            onPressed: lastMousePos = Qt.point(mouse.x, mouse.y)
-            onPositionChanged: {
-                win.x += mouse.x - lastMousePos.x
-                win.y += mouse.y - lastMousePos.y
-            }
-        }
 
         RowLayout {
             anchors.fill: parent
@@ -152,7 +142,7 @@ Window {
                             border.width: 1
                             Behavior on color { ColorAnimation { duration: Shell.Theme.animInstant } }
                         }
-                        onClicked: win.visible = false
+                        onClicked: win.dismissed()
                     }
                 }
             }

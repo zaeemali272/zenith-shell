@@ -37,6 +37,10 @@ jobs:
         run: |
           nix shell nixpkgs#qt6.qtdeclarative nixpkgs#python3 -c bash tests/run.sh
 
+      - name: Smoke Test
+        run: |
+          nix shell nixpkgs#hyprland nixpkgs#quickshell -c bash tests/smoke.sh
+
       - name: Build Zenith Shell Package
         run: |
           nix build .#zenith-shell --print-build-logs
