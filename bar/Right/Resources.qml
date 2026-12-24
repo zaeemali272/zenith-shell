@@ -206,8 +206,7 @@ Item {
                 } else if (mouse.button === Qt.MiddleButton) {
                     root.launchBtop();
                 } else {
-                    root.tooltipOpen = false;
-                    ResourceService.monitorOpen = !ResourceService.monitorOpen;
+                    QuickSettingsService.toggle("main");
                 }
             }
         }
@@ -282,8 +281,7 @@ Item {
                         } else if (mouse.button === Qt.MiddleButton) {
                             root.launchBtop();
                         } else {
-                            root.tooltipOpen = false;
-                            ResourceService.monitorOpen = !ResourceService.monitorOpen;
+                            QuickSettingsService.toggle("network");
                         }
                     }
                 }
@@ -663,14 +661,23 @@ Item {
                     }
                 }
 
-                // Full-window transparent hover detection overlay
+                // Full-window transparent hover & click overlay
                 MouseArea {
                     id: resHoverArea
                     anchors.fill: parent
                     z: 99
                     hoverEnabled: true
-                    acceptedButtons: Qt.NoButton
+                    cursorShape: Qt.PointingHandCursor
+                    acceptedButtons: Qt.LeftButton | Qt.MiddleButton
                     onContainsMouseChanged: resTooltipPopup.updateHoverState()
+                    onClicked: (mouse) => {
+                        root.tooltipOpen = false;
+                        if (mouse.button === Qt.MiddleButton) {
+                            root.launchBtop();
+                        } else {
+                            ResourceService.monitorOpen = true;
+                        }
+                    }
                 }
             }
         }

@@ -457,7 +457,7 @@ Item {
         Text {
             Layout.fillWidth: true
             horizontalAlignment: Text.AlignHCenter
-            text: "Middle-click: open btop  •  Click: quick settings"
+            text: "Click: full monitor  •  Middle-click: btop"
             font.family: Theme.fontFamily
             font.pixelSize: Theme.scaled(9)
             color: Theme.subtext0
