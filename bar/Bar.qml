@@ -173,27 +173,7 @@ PanelWindow {
             easing.type: Easing.OutCubic
         }
 
-        function catDodgeX(itemCenterX) {
-            if (!roamingCat.visible) return 0;
-            let d = itemCenterX - roamingCat.centerX;
-            let rad = Theme.scaled(58);
-            if (Math.abs(d) >= rad) return 0;
-            let t = 1 - (Math.abs(d) / rad);
-            let curve = t * t * (3 - 2 * t);
-            return (d >= 0 ? 1 : -1) * curve * Theme.scaled(11);
-        }
-
-        function catDodgeY(itemCenterX) {
-            if (!roamingCat.visible) return 0;
-            let d = Math.abs(itemCenterX - roamingCat.centerX);
-            let rad = Theme.scaled(58);
-            if (d >= rad) return 0;
-            let t = 1 - (d / rad);
-            let curve = Math.sin(t * Math.PI * 0.5);
-            return -curve * Theme.scaled(4.5);
-        }
-
-        // --- ROAMING BAR CAT (continuous one-way rounds; nearby icons nudge aside) ---
+        // --- ROAMING BAR CAT (hops over pills/text, runs flat in blank spaces) ---
         Item {
             id: roamingCat
             visible: BarSettings.showCat && BarSettings.roamingCat && !HyprlandService.isFullscreen && barVisual.width > 100
@@ -205,27 +185,28 @@ PanelWindow {
             readonly property real startX: -width
             readonly property real endX: barVisual.width
             readonly property real centerX: x + width / 2
-            readonly property real jumpProgress: {
+            readonly property real hopPhase: {
                 let cx = centerX;
-                let pad = Theme.scaled(6);
+                let pad = Theme.scaled(4);
                 let lEnd = activeWindowPill.visible ? (activeWindowPill.x + activeWindowPill.width) : (leftSide.x + leftSide.width);
                 let zones = [
                     { s: leftSide.x - pad, e: lEnd + pad },
                     { s: centerSide.x - pad, e: centerSide.x + centerSide.width + pad },
                     { s: rightLayout.x - pad, e: rightLayout.x + rightLayout.width + pad }
                 ];
+                let hopLen = Math.max(40, Theme.scaled(64));
                 for (let i = 0; i < zones.length; i++) {
                     let z = zones[i];
                     if (z.e > z.s && cx >= z.s && cx <= z.e) {
-                        return (cx - z.s) / (z.e - z.s);
+                        return ((cx - z.s) % hopLen) / hopLen;
                     }
                 }
                 return -1;
             }
-            readonly property real jumpArc: jumpProgress >= 0 ? Math.sin(jumpProgress * Math.PI) : 0
-            readonly property real jumpTilt: jumpProgress >= 0 ? (Math.cos(jumpProgress * Math.PI) * -10) : 0
+            readonly property real jumpArc: hopPhase >= 0 ? Math.sin(hopPhase * Math.PI) : 0
+            readonly property real jumpTilt: hopPhase >= 0 ? (Math.cos(hopPhase * Math.PI) * -12) : 0
             x: startX
-            anchors.verticalCenterOffset: -jumpArc * Theme.scaled(10)
+            anchors.verticalCenterOffset: -jumpArc * Theme.scaled(9)
             rotation: jumpTilt
 
             Timer {
@@ -329,10 +310,6 @@ PanelWindow {
             height: Theme.pillHeight
             opacity: BarSettings.entryAnimation ? 0 : 1
             z: 1
-            transform: Translate {
-                x: barVisual.catDodgeX(leftSide.x + leftSide.width / 2)
-                y: barVisual.catDodgeY(leftSide.x + leftSide.width / 2)
-            }
         }
 
         // Active Window Title pill (can sit inside leftWell with Workspaces or as a separate pill)
@@ -380,10 +357,6 @@ PanelWindow {
                         : Theme.barPillBorderWidth))
             opacity: leftSide.opacity
             z: 1
-            transform: Translate {
-                x: barVisual.catDodgeX(activeWindowPill.x + activeWindowPill.width / 2)
-                y: barVisual.catDodgeY(activeWindowPill.x + activeWindowPill.width / 2)
-            }
 
             // Subtle divider between Workspaces and Active Window when combined
             Rectangle {
@@ -649,10 +622,6 @@ PanelWindow {
             height: Theme.pillHeight
             opacity: BarSettings.entryAnimation ? 0 : 1
             z: 1
-            transform: Translate {
-                x: barVisual.catDodgeX(centerSide.x + centerSide.width / 2)
-                y: barVisual.catDodgeY(centerSide.x + centerSide.width / 2)
-            }
             
             x: {
                 let screenW = (screen ? screen.width : Theme.screenWidth);
@@ -782,10 +751,6 @@ PanelWindow {
             Tray {
                 id: trayWidget
                 menuRef: trayPopup
-                transform: Translate {
-                    x: barVisual.catDodgeX(rightLayout.x + trayWidget.x + trayWidget.width / 2)
-                    y: barVisual.catDodgeY(rightLayout.x + trayWidget.x + trayWidget.width / 2)
-                }
             }
 
             // Combined divider: Tray | Resources
@@ -805,10 +770,6 @@ PanelWindow {
             Resources { 
                 id: resourcesWidget
                 visible: (WidgetSettings.enableResources || (WidgetSettings.enableNetwork && HardwareService.hasNetworking)) && !Theme.isSmallScreen
-                transform: Translate {
-                    x: barVisual.catDodgeX(rightLayout.x + resourcesWidget.x + resourcesWidget.width / 2)
-                    y: barVisual.catDodgeY(rightLayout.x + resourcesWidget.x + resourcesWidget.width / 2)
-                }
             }
 
             // Combined divider: (Resources) | Audio & Brightness
@@ -839,10 +800,6 @@ PanelWindow {
                     width: volChipRow.implicitWidth + Theme.scaled(12)
                     radius: height / 2
                     color: volChipMouse.containsMouse ? Theme.barModuleBgHover : "transparent"
-                    transform: Translate {
-                        x: barVisual.catDodgeX(rightLayout.x + audioBrightRow.x + barVolChip.x + barVolChip.width / 2)
-                        y: barVisual.catDodgeY(rightLayout.x + audioBrightRow.x + barVolChip.x + barVolChip.width / 2)
-                    }
 
                     Row {
                         id: volChipRow
@@ -894,10 +851,6 @@ PanelWindow {
                     width: brightChipRow.implicitWidth + Theme.scaled(12)
                     radius: height / 2
                     color: brightChipMouse.containsMouse ? Theme.barModuleBgHover : "transparent"
-                    transform: Translate {
-                        x: barVisual.catDodgeX(rightLayout.x + audioBrightRow.x + barBrightChip.x + barBrightChip.width / 2)
-                        y: barVisual.catDodgeY(rightLayout.x + audioBrightRow.x + barBrightChip.x + barBrightChip.width / 2)
-                    }
 
                     Row {
                         id: brightChipRow
@@ -954,10 +907,6 @@ PanelWindow {
             
             QuickSettingsCluster {
                 id: quickSettingsCluster
-                transform: Translate {
-                    x: barVisual.catDodgeX(rightLayout.x + quickSettingsCluster.x + quickSettingsCluster.width / 2)
-                    y: barVisual.catDodgeY(rightLayout.x + quickSettingsCluster.x + quickSettingsCluster.width / 2)
-                }
             }
         }
     }
