@@ -30,6 +30,7 @@ singleton CalendarService CalendarService.qml
 singleton SettingsStore SettingsStore.qml
 singleton ScreenTimeService ScreenTimeService.qml
 singleton ScreenshotService ScreenshotService.qml
+singleton RecordingService RecordingService.qml
 
 
 

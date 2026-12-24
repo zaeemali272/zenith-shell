@@ -28,6 +28,7 @@ Scope {
     readonly property var _productivity: ProductivityService
     readonly property var _settingsStore: SettingsStore
     readonly property var _screenTime: ScreenTimeService
+    readonly property var _recording: RecordingService
 
     // --- IPC HANDLER FOR ZENITH:MENU ---
     IpcHandler {

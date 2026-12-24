@@ -29,7 +29,7 @@ Item {
     function open(initialMode, initialAction) {
         if (active || prepProc.running) return;
         mode = (initialMode === "window" || initialMode === "fullscreen") ? initialMode : "region";
-        if (initialAction === "copy" || initialAction === "copy_save" || initialAction === "ocr") {
+        if (initialAction === "copy" || initialAction === "copy_save" || initialAction === "ocr" || initialAction === "record") {
             action = initialAction;
         }
         MenuService.closeAll();
@@ -43,6 +43,21 @@ Item {
     function capture(logicalRect, chosenAction) {
         let act = chosenAction || action;
         active = false;
+
+        if (act === "record") {
+            if (mode === "fullscreen") {
+                RecordingService.startFullscreen(monitorName, true);
+            } else {
+                RecordingService.startRegion(
+                    monitorX + logicalRect.x,
+                    monitorY + logicalRect.y,
+                    logicalRect.width,
+                    logicalRect.height,
+                    true
+                );
+            }
+            return;
+        }
 
         let rx = Math.max(0, Math.round(logicalRect.x * monitorScale));
         let ry = Math.max(0, Math.round(logicalRect.y * monitorScale));

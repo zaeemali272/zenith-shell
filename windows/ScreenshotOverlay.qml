@@ -353,7 +353,8 @@ PanelWindow {
                 model: [
                     { id: "copy_save", icon: "󰆓", label: "Save & Copy" },
                     { id: "copy",      icon: "󰆏", label: "Copy" },
-                    { id: "ocr",       icon: "󰊄", label: "OCR" }
+                    { id: "ocr",       icon: "󰊄", label: "OCR" },
+                    { id: "record",    icon: "󰑋", label: "Record" }
                 ]
 
                 Rectangle {

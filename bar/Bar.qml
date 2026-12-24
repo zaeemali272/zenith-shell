@@ -704,6 +704,60 @@ PanelWindow {
             opacity: BarSettings.entryAnimation ? 0 : 1
             z: 1
 
+            // Live Screen Recording Indicator Pill (click to stop & save)
+            Rectangle {
+                id: recordingPill
+                visible: RecordingService.recording
+                Layout.alignment: Qt.AlignVCenter
+                implicitWidth: recRow.implicitWidth + Theme.scaled(14)
+                height: Theme.pillHeight - Theme.scaled(6)
+                radius: height / 2
+                color: recMouse.containsMouse
+                    ? Qt.rgba(Theme.powerRed.r, Theme.powerRed.g, Theme.powerRed.b, 0.34)
+                    : Qt.rgba(Theme.powerRed.r, Theme.powerRed.g, Theme.powerRed.b, 0.20)
+                border.color: Qt.rgba(Theme.powerRed.r, Theme.powerRed.g, Theme.powerRed.b, 0.55)
+                border.width: 1
+
+                Row {
+                    id: recRow
+                    anchors.centerIn: parent
+                    spacing: Theme.scaled(5)
+
+                    Rectangle {
+                        id: recDot
+                        width: Theme.scaled(7)
+                        height: Theme.scaled(7)
+                        radius: width / 2
+                        color: Theme.powerRed
+                        anchors.verticalCenter: parent.verticalCenter
+
+                        SequentialAnimation on opacity {
+                            loops: Animation.Infinite
+                            running: recordingPill.visible
+                            NumberAnimation { from: 1.0; to: 0.25; duration: 600; easing.type: Easing.InOutSine }
+                            NumberAnimation { from: 0.25; to: 1.0; duration: 600; easing.type: Easing.InOutSine }
+                        }
+                    }
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: RecordingService.formattedTime
+                        font.family: "JetBrains Mono"
+                        font.pixelSize: Theme.scaled(10.5)
+                        font.weight: Font.Bold
+                        color: Theme.powerRed
+                    }
+                }
+
+                MouseArea {
+                    id: recMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: RecordingService.stop()
+                }
+            }
+
             Tray {
                 id: trayWidget
                 menuRef: trayPopup
