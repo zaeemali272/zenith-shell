@@ -189,6 +189,7 @@ PanelWindow {
 
             property bool resting: false
             property bool _restedThisRound: false
+            readonly property bool catMakingRoom: visible && (resting || x >= (restX - Theme.scaled(42)))
 
             readonly property var activeZone: {
                 let cx = centerX;
@@ -738,7 +739,8 @@ PanelWindow {
             anchors.rightMargin: (Theme.barIsCombined
                 ? (Theme.barIsEdgeDocked ? Theme.scaled(12) : Theme.scaled(8))
                 : (Theme.barIsFilled ? Theme.scaled(8) : 0))
-                + ((BarSettings.showCat && BarSettings.roamingCat) ? Theme.scaled(36) : 0)
+                + (roamingCat.catMakingRoom ? Theme.scaled(36) : 0)
+            Behavior on anchors.rightMargin { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
             anchors.verticalCenter: parent.verticalCenter
             height: Theme.pillHeight
             spacing: Theme.barIsCombined ? Theme.scaled(5) : Theme.pillSpacing
