@@ -26,6 +26,9 @@ Item {
     property int netDown: 0
     property int netUp: 0
     property var cpuHistory: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+    property var gpuHistory: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+    property var memHistory: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+    property var netHistory: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
 
     property bool monitorOpen: false
     property string monitorSortBy: "cpu"
@@ -90,6 +93,17 @@ Item {
                     let hist = service.cpuHistory.slice(1);
                     hist.push(service.cpu);
                     service.cpuHistory = hist;
+
+                    let mHist = service.memHistory.slice(1);
+                    mHist.push(service.mem);
+                    service.memHistory = mHist;
+
+                    // Normalize network speed (log-scaled up to ~10 MB/s) into 0..100 for sparkline
+                    let totalKb = Math.max(0, (service.netDown || 0) + (service.netUp || 0));
+                    let netPct = totalKb > 0 ? Math.min(100, Math.round(Math.log10(totalKb + 1) * 25)) : 0;
+                    let nHist = service.netHistory.slice(1);
+                    nHist.push(netPct);
+                    service.netHistory = nHist;
                 } catch (e) {}
             }
         }
@@ -108,7 +122,13 @@ Item {
             onStreamFinished: {
                 try {
                     if (text && text.trim() !== "") {
-                        service.monitorData = JSON.parse(text);
+                        let parsed = JSON.parse(text);
+                        service.monitorData = parsed;
+                        let g = parsed.gpu || {};
+                        let gVal = (g.util && g.util > 0) ? g.util : (g.vramPercent || 0);
+                        let gHist = service.gpuHistory.slice(1);
+                        gHist.push(gVal);
+                        service.gpuHistory = gHist;
                     }
                 } catch (e) {}
             }

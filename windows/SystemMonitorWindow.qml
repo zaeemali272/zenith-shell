@@ -34,6 +34,27 @@ MenuWindow {
         return kb + " KB/s";
     }
 
+    component Sparkline: Row {
+        property var values: []
+        property color barColor: Shell.Colors.primary
+        Layout.fillWidth: true
+        Layout.preferredHeight: Shell.Theme.scaled(18)
+        spacing: 2
+
+        Repeater {
+            model: parent.values
+            Rectangle {
+                required property int modelData
+                width: Math.max(2, (parent.width - (23 * 2)) / 24)
+                height: Math.max(3, Math.round(parent.height * Math.min(1, modelData / 100)))
+                anchors.bottom: parent.bottom
+                radius: 2
+                color: parent.barColor
+                opacity: 0.35 + 0.65 * Math.min(1, modelData / 100)
+            }
+        }
+    }
+
     Rectangle {
         id: monCard
         anchors.centerIn: parent
@@ -275,22 +296,9 @@ MenuWindow {
                         }
 
                         // Mini CPU Sparkline
-                        Row {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: Shell.Theme.scaled(18)
-                            spacing: 2
-                            Repeater {
-                                model: Services.ResourceService.cpuHistory
-                                Rectangle {
-                                    required property int modelData
-                                    width: Math.max(2, (parent.width - (23 * 2)) / 24)
-                                    height: Math.max(3, Math.round(parent.height * Math.min(1, modelData / 100)))
-                                    anchors.bottom: parent.bottom
-                                    radius: 2
-                                    color: Shell.Theme.cpuColor
-                                    opacity: 0.35 + 0.65 * Math.min(1, modelData / 100)
-                                }
-                            }
+                        Sparkline {
+                            values: Services.ResourceService.cpuHistory
+                            barColor: Shell.Theme.cpuColor
                         }
 
                         RowLayout {
@@ -328,13 +336,9 @@ MenuWindow {
                             Text { text: (root.gpuInfo.util || 0) + "%"; color: Shell.Colors.secondary; font.family: "JetBrains Mono"; font.pixelSize: Shell.Theme.scaled(15); font.weight: Font.Bold }
                         }
 
-                        Rectangle {
-                            Layout.fillWidth: true; implicitHeight: Shell.Theme.scaled(6); radius: 999; color: Qt.rgba(255, 255, 255, 0.08)
-                            Rectangle {
-                                width: parent.width * Math.max(0, Math.min(1, ((root.gpuInfo.util || 0) > 0 ? (root.gpuInfo.util || 0) : (root.gpuInfo.vramPercent || 0)) / 100))
-                                height: parent.height; radius: 999; color: Shell.Colors.secondary
-                                Behavior on width { NumberAnimation { duration: Shell.Theme.animNormal; easing.type: Easing.OutCubic } }
-                            }
+                        Sparkline {
+                            values: Services.ResourceService.gpuHistory
+                            barColor: Shell.Colors.secondary
                         }
 
                         RowLayout {
@@ -380,13 +384,9 @@ MenuWindow {
                             Text { text: (root.memInfo.percent || 0) + "%"; color: Shell.Theme.memColor; font.family: "JetBrains Mono"; font.pixelSize: Shell.Theme.scaled(14); font.weight: Font.Bold }
                         }
 
-                        Rectangle {
-                            Layout.fillWidth: true; implicitHeight: Shell.Theme.scaled(6); radius: 999; color: Qt.rgba(255, 255, 255, 0.08)
-                            Rectangle {
-                                width: parent.width * Math.max(0, Math.min(1, (root.memInfo.percent || 0) / 100))
-                                height: parent.height; radius: 999; color: Shell.Theme.memColor
-                                Behavior on width { NumberAnimation { duration: Shell.Theme.animNormal; easing.type: Easing.OutCubic } }
-                            }
+                        Sparkline {
+                            values: Services.ResourceService.memHistory
+                            barColor: Shell.Theme.memColor
                         }
 
                         RowLayout {
@@ -428,13 +428,9 @@ MenuWindow {
                             }
                         }
 
-                        Rectangle {
-                            Layout.fillWidth: true; implicitHeight: Shell.Theme.scaled(6); radius: 999; color: Qt.rgba(255, 255, 255, 0.08)
-                            Rectangle {
-                                width: parent.width * Math.max(0, Math.min(1, (root.diskList.length > 0 ? root.diskList[0].percent : Services.ResourceService.fs) / 100))
-                                height: parent.height; radius: 999; color: Shell.Colors.primary
-                                Behavior on width { NumberAnimation { duration: Shell.Theme.animNormal; easing.type: Easing.OutCubic } }
-                            }
+                        Sparkline {
+                            values: Services.ResourceService.netHistory
+                            barColor: Shell.Colors.primary
                         }
 
                         RowLayout {
