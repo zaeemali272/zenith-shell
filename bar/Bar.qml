@@ -209,11 +209,11 @@ PanelWindow {
 
             Timer {
                 id: roamMoveTimer
-                interval: 16
+                interval: 33
                 repeat: true
                 running: roamingCat.visible && !roamCatMouse.containsMouse
                 onTriggered: {
-                    let speed = Math.max(1.4, Theme.scale * 1.6);
+                    let speed = Math.max(2.0, Theme.scale * 2.2);
                     let nx = roamingCat.x + speed;
                     if (nx >= roamingCat.endX) {
                         roamingCat.x = roamingCat.startX;
@@ -228,9 +228,9 @@ PanelWindow {
                 property int frameCount: 0
                 interval: {
                     switch (PowerProfileService.currentProfile) {
-                        case "performance": return 90;
-                        case "balanced": return 130;
-                        default: return 170;
+                        case "performance": return 110;
+                        case "balanced": return 140;
+                        default: return 180;
                     }
                 }
                 running: roamingCat.visible && !roamCatMouse.containsMouse
@@ -241,12 +241,13 @@ PanelWindow {
             Image {
                 id: roamCatSprite
                 anchors.centerIn: parent
+                anchors.verticalCenterOffset: (roamCatFrameTimer.frameCount % 2 === 0 && !roamCatMouse.containsMouse) ? -1 : 0
                 width: Theme.scaled(40)
                 height: Theme.scaled(30)
                 source: "../assets/cat_f" + Math.floor(roamCatFrameTimer.frameCount % 4) + ".png"
                 fillMode: Image.PreserveAspectFit
-                smooth: false
-                opacity: roamCatMouse.containsMouse ? 0.78 : 1.0
+                smooth: true
+                opacity: roamCatMouse.containsMouse ? 0.80 : 1.0
                 visible: false
                 transform: Scale {
                     origin.x: roamCatSprite.width / 2
@@ -310,8 +311,6 @@ PanelWindow {
             transform: Translate {
                 x: barVisual.catDodgeX(leftSide.x + leftSide.width / 2)
                 y: barVisual.catDodgeY(leftSide.x + leftSide.width / 2)
-                Behavior on x { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-                Behavior on y { NumberAnimation { duration: 130; easing.type: Easing.OutBack } }
             }
         }
 
@@ -363,8 +362,6 @@ PanelWindow {
             transform: Translate {
                 x: barVisual.catDodgeX(activeWindowPill.x + activeWindowPill.width / 2)
                 y: barVisual.catDodgeY(activeWindowPill.x + activeWindowPill.width / 2)
-                Behavior on x { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-                Behavior on y { NumberAnimation { duration: 130; easing.type: Easing.OutBack } }
             }
 
             // Subtle divider between Workspaces and Active Window when combined
@@ -634,8 +631,6 @@ PanelWindow {
             transform: Translate {
                 x: barVisual.catDodgeX(centerSide.x + centerSide.width / 2)
                 y: barVisual.catDodgeY(centerSide.x + centerSide.width / 2)
-                Behavior on x { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-                Behavior on y { NumberAnimation { duration: 130; easing.type: Easing.OutBack } }
             }
             
             x: {
@@ -715,8 +710,6 @@ PanelWindow {
                 transform: Translate {
                     x: barVisual.catDodgeX(rightLayout.x + trayWidget.x + trayWidget.width / 2)
                     y: barVisual.catDodgeY(rightLayout.x + trayWidget.x + trayWidget.width / 2)
-                    Behavior on x { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
-                    Behavior on y { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
                 }
             }
 
@@ -740,8 +733,6 @@ PanelWindow {
                 transform: Translate {
                     x: barVisual.catDodgeX(rightLayout.x + resourcesWidget.x + resourcesWidget.width / 2)
                     y: barVisual.catDodgeY(rightLayout.x + resourcesWidget.x + resourcesWidget.width / 2)
-                    Behavior on x { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
-                    Behavior on y { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
                 }
             }
 
@@ -776,8 +767,6 @@ PanelWindow {
                     transform: Translate {
                         x: barVisual.catDodgeX(rightLayout.x + audioBrightRow.x + barVolChip.x + barVolChip.width / 2)
                         y: barVisual.catDodgeY(rightLayout.x + audioBrightRow.x + barVolChip.x + barVolChip.width / 2)
-                        Behavior on x { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
-                        Behavior on y { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
                     }
 
                     Row {
@@ -833,8 +822,6 @@ PanelWindow {
                     transform: Translate {
                         x: barVisual.catDodgeX(rightLayout.x + audioBrightRow.x + barBrightChip.x + barBrightChip.width / 2)
                         y: barVisual.catDodgeY(rightLayout.x + audioBrightRow.x + barBrightChip.x + barBrightChip.width / 2)
-                        Behavior on x { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
-                        Behavior on y { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
                     }
 
                     Row {
@@ -895,8 +882,6 @@ PanelWindow {
                 transform: Translate {
                     x: barVisual.catDodgeX(rightLayout.x + quickSettingsCluster.x + quickSettingsCluster.width / 2)
                     y: barVisual.catDodgeY(rightLayout.x + quickSettingsCluster.x + quickSettingsCluster.width / 2)
-                    Behavior on x { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
-                    Behavior on y { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
                 }
             }
         }
