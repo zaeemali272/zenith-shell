@@ -205,7 +205,28 @@ PanelWindow {
             readonly property real startX: -width
             readonly property real endX: barVisual.width
             readonly property real centerX: x + width / 2
+            readonly property real jumpProgress: {
+                let cx = centerX;
+                let pad = Theme.scaled(6);
+                let lEnd = activeWindowPill.visible ? (activeWindowPill.x + activeWindowPill.width) : (leftSide.x + leftSide.width);
+                let zones = [
+                    { s: leftSide.x - pad, e: lEnd + pad },
+                    { s: centerSide.x - pad, e: centerSide.x + centerSide.width + pad },
+                    { s: rightLayout.x - pad, e: rightLayout.x + rightLayout.width + pad }
+                ];
+                for (let i = 0; i < zones.length; i++) {
+                    let z = zones[i];
+                    if (z.e > z.s && cx >= z.s && cx <= z.e) {
+                        return (cx - z.s) / (z.e - z.s);
+                    }
+                }
+                return -1;
+            }
+            readonly property real jumpArc: jumpProgress >= 0 ? Math.sin(jumpProgress * Math.PI) : 0
+            readonly property real jumpTilt: jumpProgress >= 0 ? (Math.cos(jumpProgress * Math.PI) * -10) : 0
             x: startX
+            anchors.verticalCenterOffset: -jumpArc * Theme.scaled(10)
+            rotation: jumpTilt
 
             Timer {
                 id: roamMoveTimer
