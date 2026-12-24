@@ -196,7 +196,7 @@ PanelWindow {
         // --- ROAMING BAR CAT (continuous one-way rounds; nearby icons nudge aside) ---
         Item {
             id: roamingCat
-            visible: BarSettings.showCat && !HyprlandService.isFullscreen && barVisual.width > 100
+            visible: BarSettings.showCat && BarSettings.roamingCat && !HyprlandService.isFullscreen && barVisual.width > 100
             width: Theme.scaled(42)
             height: Theme.scaled(32)
             anchors.verticalCenter: parent.verticalCenter

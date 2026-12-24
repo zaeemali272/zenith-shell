@@ -276,7 +276,7 @@ Item {
             // ================= CAT WIDGET =================
             Item {
                 id: catSubBtn
-                visible: BarSettings.showCat && Theme.barIsVertical
+                visible: BarSettings.showCat && (Theme.barIsVertical || !BarSettings.roamingCat)
                 height: Theme.scaled(28)
                 implicitHeight: Theme.scaled(28)
                 implicitWidth: visible ? Theme.scaled(35) : 0

@@ -507,6 +507,16 @@ ColumnLayout {
         }
 
         SettingRow {
+            label: "Roaming Bar Cat"
+            description: "Let the cat patrol across the horizontal bar with icon dodge; disable to keep it in the corner"
+            MaterialSwitch {
+                checked: BarSettings.roamingCat
+                onClicked: BarSettings.roamingCat = checked
+                onToggled: BarSettings.roamingCat = checked
+            }
+        }
+
+        SettingRow {
             label: "Enable Media/Weather"
             description: "Display currently playing media tracks and live weather updates in the bar center"
             MaterialSwitch {

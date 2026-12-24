@@ -14,6 +14,7 @@ QtObject {
     property bool showBorder: true
     property bool showTray: true
     property bool showCat: true
+    property bool roamingCat: true
     property bool showLauncherButton: true
     property bool showActiveWindow: true
     property bool combineActiveWindow: true
