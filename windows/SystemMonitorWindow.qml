@@ -224,7 +224,12 @@ MenuWindow {
                             if (s.os) items.push({ icon: "󰣨", text: s.os + (s.arch ? " (" + s.arch + ")" : ""), col: Shell.Theme.blue });
                             if (s.desktop) items.push({ icon: "󰖯", text: s.desktop, col: Shell.Theme.lavender });
                             if (s.uptime) items.push({ icon: "󰔟", text: "Up " + s.uptime, col: Shell.Theme.subtext1 });
-                            if (s.battery) items.push({ icon: "󰁹", text: s.battery.percent + "% (" + s.battery.status + ")", col: Shell.Theme.cpuColor });
+                            if (s.battery) {
+                                let bTxt = s.battery.percent + "%";
+                                if (s.battery.watts > 0) bTxt += " • " + s.battery.watts.toFixed(1) + "W";
+                                if (s.battery.health > 0) bTxt += " • " + s.battery.health + "% HP";
+                                items.push({ icon: "󰁹", text: bTxt, col: Shell.Theme.cpuColor });
+                            }
                             return items;
                         }
 

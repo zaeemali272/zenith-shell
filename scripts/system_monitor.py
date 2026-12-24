@@ -68,7 +68,25 @@ def get_system_info():
         cap = read_file(os.path.join(bat_dir, "capacity"))
         status = read_file(os.path.join(bat_dir, "status"))
         if cap.isdigit():
-            battery = {"percent": int(cap), "status": status or "Unknown"}
+            p_now = read_file(os.path.join(bat_dir, "power_now"))
+            c_now = read_file(os.path.join(bat_dir, "current_now"))
+            v_now = read_file(os.path.join(bat_dir, "voltage_now"))
+            watts = 0.0
+            if p_now.isdigit():
+                watts = round(int(p_now) / 1e6, 1)
+            elif c_now.isdigit() and v_now.isdigit():
+                watts = round((int(c_now) * int(v_now)) / 1e12, 1)
+            e_full = read_file(os.path.join(bat_dir, "energy_full")) or read_file(os.path.join(bat_dir, "charge_full"))
+            e_design = read_file(os.path.join(bat_dir, "energy_full_design")) or read_file(os.path.join(bat_dir, "charge_full_design"))
+            health_pct = 0
+            if e_full.isdigit() and e_design.isdigit() and int(e_design) > 0:
+                health_pct = min(100, round((int(e_full) / int(e_design)) * 100))
+            battery = {
+                "percent": int(cap),
+                "status": status or "Unknown",
+                "watts": watts,
+                "health": health_pct,
+            }
             break
 
     return {
