@@ -65,7 +65,6 @@ Scope {
         function focus(): void { handleCommand("focus"); }
         function loupe(): void { handleCommand("loupe"); }
         function standby(): void { handleCommand("standby"); }
-        function constellation(): void { handleCommand("constellation"); }
         function orbit(): void { handleCommand("orbit"); }
         function jarvis(): void { handleCommand("jarvis"); }
         function radar(): void { handleCommand("radar"); }
@@ -91,7 +90,7 @@ Scope {
             "clipboard", "clip", "emoji", "settings", "config", "lock",
             "screenshot", "snip", "colorpicker", "nightlight", "dnd", "micmute",
             "services", "daemons", "cheatsheet", "help", "keybinds",
-            "display", "displays", "resolution", "project", "radial", "pie", "dropzone", "shelf", "studio", "modes", "focus", "tunnel", "loupe", "ruler", "standby", "constellation", "particles", "orbit", "switcher", "jarvis", "orb", "radar", "netradar", "boss", "shield"
+            "display", "displays", "resolution", "project", "radial", "pie", "dropzone", "shelf", "studio", "modes", "focus", "tunnel", "loupe", "ruler", "standby", "orbit", "switcher", "jarvis", "orb", "radar", "netradar", "boss", "shield"
         ]
         delegate: GlobalShortcut {
             required property string modelData
@@ -133,7 +132,6 @@ Scope {
     property bool focusVisible: false
     property bool loupeVisible: false
     property bool standbyVisible: false
-    property bool constellationVisible: true
     property bool orbitVisible: false
     property bool jarvisVisible: false
     property bool radarVisible: false
@@ -252,8 +250,6 @@ Scope {
             if (!GeneralSettings.enableStandbyMode) return;
             if (!standbyVisible) MenuService.closeAll();
             standbyVisible = !standbyVisible;
-        } else if (lowerAction === "constellation" || lowerAction === "particles") {
-            GeneralSettings.enableConstellation = !GeneralSettings.enableConstellation;
         } else if (lowerAction === "orbit" || lowerAction === "switcher") {
             if (!GeneralSettings.enableWindowOrbit) return;
             if (!orbitVisible) MenuService.closeAll();
@@ -565,16 +561,6 @@ Scope {
             StandbyWindow {
                 shown: true
                 onDismissed: standbyVisible = false
-            }
-        }
-    }
-
-    Loader {
-        id: constellationLoader
-        active: GeneralSettings.enableConstellation && constellationVisible
-        sourceComponent: Component {
-            ConstellationOverlay {
-                enabled: true
             }
         }
     }

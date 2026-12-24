@@ -16,7 +16,6 @@ QtObject {
     property bool enablePowerProfiles: true
 
     // Tools & HUD Toggles
-    property bool enableConstellation: true
     property bool enableSmartCatMood: true
     property bool enableRadialMenu: true
     property bool enableDropzoneShelf: true

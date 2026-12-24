@@ -73,15 +73,6 @@ ColumnLayout {
     }
 
     ToolRow {
-        label: "Constellation Desktop Particles (Alt + P)"
-        description: "Animated cyberpunk particle network above wallpaper reactive to CPU & music"
-        cmdName: "constellation"
-        showOpenBtn: false
-        toolEnabled: GeneralSettings.enableConstellation
-        onToggledTool: (v) => GeneralSettings.enableConstellation = v
-    }
-
-    ToolRow {
         label: "Smart Cat Mood Companion"
         description: "Bar cat reacts to music (♪ Vibing), low battery (Zzz), and high CPU/temp (🔥)"
         showOpenBtn: false

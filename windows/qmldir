@@ -12,7 +12,6 @@ WorkspaceStudioWindow WorkspaceStudioWindow.qml
 FocusTunnelWindow FocusTunnelWindow.qml
 ScreenLoupeWindow ScreenLoupeWindow.qml
 StandbyWindow StandbyWindow.qml
-ConstellationOverlay ConstellationOverlay.qml
 WindowOrbitWindow WindowOrbitWindow.qml
 JarvisOrbWindow JarvisOrbWindow.qml
 NetworkRadarWindow NetworkRadarWindow.qml
