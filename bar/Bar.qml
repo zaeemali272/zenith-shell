@@ -267,79 +267,31 @@ PanelWindow {
                 onTriggered: frameCount++
             }
 
-            // Rocket / Air & Smoke Trail behind the cat while jumping
-            Item {
-                id: catTrail
-                visible: roamingCat.isLeaping && !roamCatMouse.containsMouse && !roamingCat.resting
-                anchors.right: roamCatSprite.left
-                anchors.rightMargin: -Theme.scaled(6)
-                anchors.verticalCenter: roamCatSprite.verticalCenter
-                anchors.verticalCenterOffset: Theme.scaled(3)
-                width: Theme.scaled(34)
-                height: Theme.scaled(18)
-
-                // Speed air lines (extra crisp during rocket leap)
-                Column {
-                    visible: roamingCat.isRocketLeap
-                    anchors.right: jetFlame.left
-                    anchors.rightMargin: Theme.scaled(2)
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: Theme.scaled(3)
-
-                    Rectangle {
-                        width: Theme.scaled(12 + (roamCatFrameTimer.frameCount % 2) * 4)
-                        height: 1.5
-                        radius: 1
-                        color: Theme.subtext1
-                        opacity: 0.65
-                    }
-                    Rectangle {
-                        width: Theme.scaled(8 + ((roamCatFrameTimer.frameCount + 1) % 2) * 4)
-                        height: 1.5
-                        radius: 1
-                        color: Theme.subtext0
-                        opacity: 0.45
-                    }
-                }
-
-                // Trailing smoke puffs
-                Repeater {
-                    model: 3
-                    Rectangle {
-                        required property int index
-                        readonly property int phase: (roamCatFrameTimer.frameCount + index) % 3
-                        width: Theme.scaled(4 + phase * 2)
-                        height: width
-                        radius: width / 2
-                        x: parent.width - Theme.scaled(14 + index * 7 + phase * 2)
-                        y: (parent.height - height) / 2 + ((index % 2 === 0 ? -1 : 1) * Theme.scaled(2))
-                        color: Theme.text
-                        opacity: 0.42 - (phase * 0.12)
-                    }
-                }
-
-                // Glowing rocket fire cone behind tail
-                Rectangle {
-                    id: jetFlame
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: Theme.scaled((roamingCat.isRocketLeap ? 15 : 9) + (roamCatFrameTimer.frameCount % 2) * 3)
-                    height: Theme.scaled(roamingCat.isRocketLeap ? 7 : 5)
-                    radius: height / 2
-                    opacity: roamingCat.isRocketLeap ? 0.92 : 0.65
-                    gradient: Gradient {
-                        orientation: Gradient.Horizontal
-                        GradientStop { position: 0.0; color: "transparent" }
-                        GradientStop { position: 0.45; color: Colors.error }
-                        GradientStop { position: 1.0; color: Colors.primary }
-                    }
+            // Subtle speed afterimage of the cat itself when rocketing
+            Image {
+                id: roamCatGhost
+                visible: roamingCat.isRocketLeap && !roamCatMouse.containsMouse && !roamingCat.resting
+                anchors.centerIn: parent
+                anchors.horizontalCenterOffset: -Theme.scaled(9)
+                anchors.verticalCenterOffset: (roamCatFrameTimer.frameCount % 2 === 0) ? -1 : 0
+                width: Theme.scaled(40)
+                height: Theme.scaled(30)
+                source: roamCatSprite.source
+                fillMode: Image.PreserveAspectFit
+                smooth: true
+                opacity: 0.28
+                transform: Scale {
+                    origin.x: roamCatGhost.width / 2
+                    origin.y: roamCatGhost.height / 2
+                    xScale: -1.18
+                    yScale: 0.86
                 }
             }
 
             Image {
                 id: roamCatSprite
                 anchors.centerIn: parent
-                anchors.verticalCenterOffset: (roamCatFrameTimer.frameCount % 2 === 0 && !roamCatMouse.containsMouse) ? -1 : 0
+                anchors.verticalCenterOffset: (roamCatFrameTimer.frameCount % 2 === 0 && !roamCatMouse.containsMouse && !roamingCat.resting) ? -1 : 0
                 width: Theme.scaled(40)
                 height: Theme.scaled(30)
                 source: "../assets/cat_f" + Math.floor(roamCatFrameTimer.frameCount % 4) + ".png"
@@ -349,7 +301,9 @@ PanelWindow {
                 visible: false
                 transform: Scale {
                     origin.x: roamCatSprite.width / 2
-                    xScale: -1
+                    origin.y: roamCatSprite.height / 2
+                    xScale: roamingCat.isRocketLeap ? -1.26 : (roamingCat.isLeaping ? -1.10 : -1)
+                    yScale: roamingCat.isRocketLeap ? 0.84 : (roamingCat.isLeaping ? 0.92 : 1)
                 }
             }
 
@@ -357,7 +311,7 @@ PanelWindow {
                 anchors.fill: roamCatSprite
                 source: roamCatSprite
                 colorization: 1.0
-                colorizationColor: Theme.catColor
+                colorizationColor: roamingCat.isRocketLeap ? Colors.primary : Theme.catColor
             }
 
             MouseArea {
