@@ -7,3 +7,4 @@ MediaTab MediaTab.qml
 HyprlandTab HyprlandTab.qml
 SystemTab SystemTab.qml
 DisplayTab DisplayTab.qml
+ToolsTab ToolsTab.qml

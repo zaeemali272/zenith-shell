@@ -15,6 +15,20 @@ QtObject {
     property bool enableResources: true
     property bool enablePowerProfiles: true
 
+    // Tools & HUD Toggles
+    property bool enableConstellation: true
+    property bool enableSmartCatMood: true
+    property bool enableRadialMenu: true
+    property bool enableDropzoneShelf: true
+    property bool enableWorkspaceStudio: true
+    property bool enableFocusTunnel: true
+    property bool enableScreenLoupe: true
+    property bool enableStandbyMode: true
+    property bool enableWindowOrbit: true
+    property bool enableJarvisOrb: true
+    property bool enableNetworkRadar: true
+    property bool enableBossShield: true
+
     // Location & Calendar
     property bool autoDetectCountry: true
     property string customCountryCode: "PK"

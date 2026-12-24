@@ -20,7 +20,7 @@ Item {
             Layout.fillWidth: true
             spacing: Theme.scaled(8)
             Repeater {
-                model: ["Todo", "Roadmap", "Timer", "Mail", "Services"]
+                model: ["Todo", "Notes", "Roadmap", "Timer", "Mail", "Services"]
                 delegate: Rectangle {
                     id: toolTabRect
                     implicitWidth: tabRow.implicitWidth + Theme.scaled(26)
@@ -41,7 +41,7 @@ Item {
 
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
-                            text: modelData === "Services" ? "󰒍" : (modelData === "Todo" ? "󰄲" : (modelData === "Roadmap" ? "󰙅" : (modelData === "Mail" ? "󰇮" : "󱎫")))
+                            text: modelData === "Services" ? "󰒍" : (modelData === "Todo" ? "󰄲" : (modelData === "Notes" ? "󱞁" : (modelData === "Roadmap" ? "󰙅" : (modelData === "Mail" ? "󰇮" : "󱎫"))))
                             font.family: Theme.iconFont
                             font.pixelSize: Theme.scaled(14)
                             color: root.activeTool === modelData ? Colors.on_primary : (toolTabMouse.containsMouse ? Theme.text : Theme.subtext0)
@@ -73,9 +73,16 @@ Item {
         StackLayout {
             id: toolStack
             Layout.fillWidth: true; Layout.fillHeight: true
-            currentIndex: ["Todo", "Roadmap", "Timer", "Mail", "Services"].indexOf(root.activeTool)
+            currentIndex: ["Todo", "Notes", "Roadmap", "Timer", "Mail", "Services"].indexOf(root.activeTool)
 
             TodoContent { id: todoContent; Layout.fillWidth: true; Layout.fillHeight: true }
+            Loader {
+                Layout.fillWidth: true; Layout.fillHeight: true
+                property bool hasBeenActive: false
+                onActiveChanged: if (active) hasBeenActive = true
+                active: root.activeTool === "Notes" || hasBeenActive
+                sourceComponent: Component { NotesContent {} }
+            }
 
             Loader {
                 id: roadmapLoader

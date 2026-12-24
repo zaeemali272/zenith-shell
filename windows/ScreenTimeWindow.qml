@@ -19,12 +19,29 @@ MenuWindow {
     Rectangle {
         id: stCard
         anchors.centerIn: parent
-        width: Math.min(parent.width - Shell.Theme.scaled(48), Shell.Theme.scaled(460))
-        height: Math.min(parent.height - Shell.Theme.scaled(80), Shell.Theme.scaled(540))
+        width: Math.min(parent.width - Shell.Theme.scaled(48), Shell.Theme.scaled(500))
+        height: Math.min(parent.height - Shell.Theme.scaled(72), Shell.Theme.scaled(580))
         radius: Shell.Theme.scaled(22)
         color: Shell.Theme.glassBackground
         border.color: Shell.Theme.glassBorder
         border.width: 1
+        clip: true
+
+        // Top subtle accent glow rim
+        Rectangle {
+            anchors.top: parent.top
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: Math.min(parent.width * 0.5, Shell.Theme.scaled(260))
+            height: 2
+            radius: 1
+            opacity: 0.85
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0.0; color: "transparent" }
+                GradientStop { position: 0.5; color: Shell.Colors.primary }
+                GradientStop { position: 1.0; color: "transparent" }
+            }
+        }
 
         // Swallow clicks inside the card so they don't dismiss
         MouseArea {
@@ -151,7 +168,7 @@ MenuWindow {
                                 font.weight: Font.Bold
                             }
                             Text {
-                                text: "of 24h  •  " + Math.round(Services.ScreenTimeService.dailyProgress * 100) + "% used"
+                                text: "of 24h  •  " + Math.round(Services.ScreenTimeService.dailyProgress * 100) + "% used  •  " + Services.ScreenTimeService.remaining24hFormatted + " left"
                                 color: Shell.Theme.subtext0
                                 font.pixelSize: Shell.Theme.scaled(10)
                             }
@@ -341,7 +358,12 @@ MenuWindow {
                                         width: parent.width * (modelData.ratio || 0)
                                         height: parent.height
                                         radius: 999
-                                        color: Shell.Colors.primary
+                                        gradient: Gradient {
+                                            orientation: Gradient.Horizontal
+                                            GradientStop { position: 0.0; color: Shell.Colors.primary }
+                                            GradientStop { position: 1.0; color: Shell.Colors.secondary }
+                                        }
+                                        Behavior on width { NumberAnimation { duration: Shell.Theme.animNormal; easing.type: Easing.OutCubic } }
                                     }
                                 }
                             }

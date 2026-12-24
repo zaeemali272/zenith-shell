@@ -8,4 +8,5 @@ QtObject {
     property bool enableNetwork: true
     property bool enablePowerProfiles: true
     property bool enableWeather: true
+    property bool enableScreenTime: true
 }

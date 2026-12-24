@@ -5,6 +5,7 @@ import "./Right"
 import "../services"
 import "../Settings"
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Hyprland
@@ -172,13 +173,235 @@ PanelWindow {
             easing.type: Easing.OutCubic
         }
 
-        // --- LEFT WELL (Combined mode tonal capsule behind Workspaces) ---
+        // --- ROAMING BAR CAT (rocket-leaps over wide pills, single-hops small ones, rests at battery) ---
+        Item {
+            id: roamingCat
+            visible: BarSettings.showCat && BarSettings.roamingCat && !HyprlandService.isFullscreen && barVisual.width > 100
+            width: Theme.scaled(42)
+            height: Theme.scaled(32)
+            anchors.verticalCenter: parent.verticalCenter
+            z: 20
+
+            readonly property real startX: -width
+            readonly property real endX: barVisual.width
+            readonly property real restX: Math.max(Theme.scaled(20), barVisual.width - width - Theme.scaled(6))
+            readonly property real centerX: x + width / 2
+
+            property bool resting: false
+            property bool _restedThisRound: false
+            readonly property bool catMakingRoom: visible && (resting || x >= (restX - Theme.scaled(42)))
+
+            readonly property var activeZone: {
+                let cx = centerX;
+                let pad = Theme.scaled(4);
+                let lEnd = activeWindowPill.visible ? (activeWindowPill.x + activeWindowPill.width) : (leftSide.x + leftSide.width);
+                let zones = [
+                    { s: leftSide.x - pad, e: lEnd + pad },
+                    { s: centerSide.x - pad, e: centerSide.x + centerSide.width + pad },
+                    { s: rightLayout.x - pad, e: rightLayout.x + rightLayout.width + pad }
+                ];
+                for (let i = 0; i < zones.length; i++) {
+                    let z = zones[i];
+                    if (z.e > z.s && cx >= z.s && cx <= z.e) {
+                        return { p: (cx - z.s) / (z.e - z.s), w: (z.e - z.s) };
+                    }
+                }
+                return null;
+            }
+            readonly property bool isLeaping: activeZone !== null
+            readonly property bool isRocketLeap: isLeaping && activeZone.w > Theme.scaled(120)
+            readonly property real jumpArc: isLeaping ? Math.sin(activeZone.p * Math.PI) : 0
+            readonly property real jumpTilt: isLeaping ? (isRocketLeap ? (Math.cos(activeZone.p * Math.PI) * -14 - 4) : (Math.cos(activeZone.p * Math.PI) * -12)) : 0
+            x: startX
+            anchors.verticalCenterOffset: -jumpArc * Theme.scaled(isRocketLeap ? 11 : 9)
+            rotation: jumpTilt
+
+            Timer {
+                id: roamRestTimer
+                interval: Math.max(100, BarSettings.roamingCatPauseSec * 1000)
+                repeat: false
+                onTriggered: roamingCat.resting = false
+            }
+
+            Timer {
+                id: roamMoveTimer
+                interval: 33
+                repeat: true
+                running: roamingCat.visible && !roamCatMouse.containsMouse && !roamingCat.resting
+                onTriggered: {
+                    let baseSpeed = Math.max(0.8, Theme.scale * BarSettings.roamingCatSpeed);
+                    let speed = roamingCat.isRocketLeap ? (baseSpeed * 2.8) : baseSpeed;
+                    let nx = roamingCat.x + speed;
+
+                    // Pause near the battery icon at the end of the round
+                    if (!roamingCat._restedThisRound && BarSettings.roamingCatPauseSec > 0 && nx >= roamingCat.restX) {
+                        roamingCat.x = roamingCat.restX;
+                        roamingCat._restedThisRound = true;
+                        roamingCat.resting = true;
+                        roamRestTimer.restart();
+                        return;
+                    }
+
+                    if (nx >= roamingCat.endX) {
+                        roamingCat.x = roamingCat.startX;
+                        roamingCat._restedThisRound = false;
+                    } else {
+                        roamingCat.x = nx;
+                    }
+                }
+            }
+
+            Timer {
+                id: roamCatFrameTimer
+                property int frameCount: 0
+                interval: {
+                    let base = 140;
+                    switch (PowerProfileService.currentProfile) {
+                        case "performance": base = 110; break;
+                        case "balanced": base = 140; break;
+                        default: base = 175; break;
+                    }
+                    return Math.max(55, Math.round(base * (2.0 / Math.max(1, BarSettings.roamingCatSpeed))));
+                }
+                running: roamingCat.visible && !roamCatMouse.containsMouse && !roamingCat.resting
+                repeat: true
+                onTriggered: frameCount++
+            }
+
+            // Subtle speed afterimage of the cat itself when rocketing
+            Image {
+                id: roamCatGhost
+                visible: roamingCat.isRocketLeap && !roamCatMouse.containsMouse && !roamingCat.resting
+                anchors.centerIn: parent
+                anchors.horizontalCenterOffset: -Theme.scaled(9)
+                anchors.verticalCenterOffset: (roamCatFrameTimer.frameCount % 2 === 0) ? -1 : 0
+                width: Theme.scaled(40)
+                height: Theme.scaled(30)
+                source: roamCatSprite.source
+                fillMode: Image.PreserveAspectFit
+                smooth: true
+                opacity: 0.28
+                transform: Scale {
+                    origin.x: roamCatGhost.width / 2
+                    origin.y: roamCatGhost.height / 2
+                    xScale: -1.18
+                    yScale: 0.86
+                }
+            }
+
+            Image {
+                id: roamCatSprite
+                anchors.centerIn: parent
+                anchors.verticalCenterOffset: (roamCatFrameTimer.frameCount % 2 === 0 && !roamCatMouse.containsMouse && !roamingCat.resting) ? -1 : 0
+                width: Theme.scaled(40)
+                height: Theme.scaled(30)
+                source: "../assets/cat_f" + Math.floor(roamCatFrameTimer.frameCount % 4) + ".png"
+                fillMode: Image.PreserveAspectFit
+                smooth: true
+                opacity: roamCatMouse.containsMouse ? 0.80 : 1.0
+                visible: false
+                transform: Scale {
+                    origin.x: roamCatSprite.width / 2
+                    origin.y: roamCatSprite.height / 2
+                    xScale: roamingCat.isRocketLeap ? -1.26 : (roamingCat.isLeaping ? -1.10 : -1)
+                    yScale: roamingCat.isRocketLeap ? 0.84 : (roamingCat.isLeaping ? 0.92 : 1)
+                }
+            }
+
+            readonly property string catMood: {
+                if (!GeneralSettings.enableSmartCatMood) return "normal";
+                if (ResourceService.temp >= 78 || ResourceService.cpu >= 85) return "hot";
+                if (BatteryService.percentage > 0 && BatteryService.percentage <= 20 && BatteryService.status !== "charging") return "sleepy";
+                if (MediaPlayerService.isActuallyPlaying) return "vibing";
+                return "normal";
+            }
+
+            MultiEffect {
+                anchors.fill: roamCatSprite
+                source: roamCatSprite
+                colorization: 1.0
+                colorizationColor: {
+                    if (roamingCat.isRocketLeap) return Colors.primary;
+                    if (roamingCat.catMood === "hot") return "#fb923c";
+                    if (roamingCat.catMood === "vibing") return "#c084fc";
+                    if (roamingCat.catMood === "sleepy") return Theme.subtext0;
+                    return Theme.catColor;
+                }
+            }
+
+            // Floating mood indicator badge (♪ / Zzz / 🔥)
+            Text {
+                id: catMoodBadge
+                visible: roamingCat.catMood !== "normal" && !roamingCat.isRocketLeap
+                anchors.left: parent.right
+                anchors.leftMargin: -Theme.scaled(8)
+                anchors.top: parent.top
+                anchors.topMargin: -Theme.scaled(2)
+                text: roamingCat.catMood === "hot" ? "🔥" : (roamingCat.catMood === "sleepy" ? "Zzz" : "♪")
+                font.family: Theme.fontFamily
+                font.pixelSize: roamingCat.catMood === "sleepy" ? Theme.scaled(8) : Theme.scaled(10)
+                font.bold: true
+                color: roamingCat.catMood === "hot" ? "#fb923c" : (roamingCat.catMood === "vibing" ? "#c084fc" : Theme.subtext0)
+                transform: Translate {
+                    y: roamingCat.catMood === "vibing" && (roamCatFrameTimer.frameCount % 2 === 0) ? -Theme.scaled(2) : 0
+                }
+            }
+
+            // Hover mini mood status pill
+            Rectangle {
+                visible: roamCatMouse.containsMouse
+                anchors.top: parent.bottom
+                anchors.topMargin: Theme.scaled(4)
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: catMoodLabel.implicitWidth + Theme.scaled(12)
+                height: Theme.scaled(20)
+                radius: Theme.scaled(8)
+                color: Theme.glassBackground
+                border.width: 1
+                border.color: Theme.glassBorder
+                z: 50
+
+                Text {
+                    id: catMoodLabel
+                    anchors.centerIn: parent
+                    text: {
+                        if (roamingCat.catMood === "hot") return "CPU " + ResourceService.cpu + "% • " + ResourceService.temp + "°C";
+                        if (roamingCat.catMood === "sleepy") return "Zzz " + BatteryService.percentage + "%";
+                        if (roamingCat.catMood === "vibing") return "♪ Vibing";
+                        return "🐾 Meow • " + ResourceService.cpu + "% CPU";
+                    }
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.scaled(9)
+                    font.bold: true
+                    color: Theme.text
+                }
+            }
+
+            MouseArea {
+                id: roamCatMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                onClicked: (mouse) => {
+                    if (mouse.button === Qt.LeftButton) {
+                        QuickSettingsService.toggle("main");
+                    } else if (mouse.button === Qt.RightButton) {
+                        QuickSettingsService.toggle("powerprofile");
+                    }
+                }
+            }
+        }
+
+        // --- LEFT WELL (Combined mode tonal capsule behind Workspaces + optional Active Window) ---
         Rectangle {
             id: leftWell
+            readonly property bool combinedWithActive: BarSettings.combineActiveWindow && activeWindowPill.visible
             visible: Theme.barIsCombined && Theme.barInnerModules
             anchors.verticalCenter: leftSide.verticalCenter
             x: leftSide.x - Theme.scaled(4)
-            width: leftSide.width + Theme.scaled(8)
+            width: leftSide.width + (combinedWithActive ? (activeWindowPill.width + Theme.scaled(6)) : Theme.scaled(8))
+            Behavior on width { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
             height: Theme.pillHeight
             radius: Theme.pillRadius
             color: Theme.barModuleBg
@@ -202,9 +425,10 @@ PanelWindow {
             z: 1
         }
 
-        // Active Window Title pill (works in all horizontal bar modes: combined, filled, sticky, floating)
+        // Active Window Title pill (can sit inside leftWell with Workspaces or as a separate pill)
         Rectangle {
             id: activeWindowPill
+            readonly property bool isInsideLeftWell: BarSettings.combineActiveWindow && Theme.barIsCombined && Theme.barInnerModules
             readonly property var activeTl: Hyprland.activeToplevel
             readonly property var activeIpc: (activeTl && activeTl.lastIpcObject) ? activeTl.lastIpcObject : null
             readonly property string rawTitle: activeTl ? (activeTl.title || "") : ""
@@ -218,28 +442,46 @@ PanelWindow {
 
             visible: BarSettings.showActiveWindow && displayTitle !== "" && fitsSpace
             anchors.left: leftSide.right
-            anchors.leftMargin: Theme.barIsCombined ? Theme.scaled(10) : Theme.pillSpacing
+            anchors.leftMargin: isInsideLeftWell ? Theme.scaled(0) : (Theme.barIsCombined ? Theme.scaled(10) : Theme.pillSpacing)
             anchors.verticalCenter: parent.verticalCenter
-            height: Theme.barIsCombined ? (Theme.pillHeight - Theme.scaled(2)) : Theme.pillHeight
-            width: Math.min(Theme.scaled(230), activeWinRow.implicitWidth + Theme.scaled(20))
-            radius: Theme.pillRadius
+            height: isInsideLeftWell ? (Theme.pillHeight - Theme.scaled(6)) : (Theme.barIsCombined ? (Theme.pillHeight - Theme.scaled(2)) : Theme.pillHeight)
+            width: Math.min(Theme.scaled(220), activeWinRow.implicitWidth + (isInsideLeftWell ? Theme.scaled(22) : Theme.scaled(20)))
+            radius: isInsideLeftWell ? height / 2 : Theme.pillRadius
             color: (activeWinMouse.containsMouse || popupOpen)
                 ? (Theme.barIsCombined ? Theme.barModuleBgHover : Qt.rgba(Theme.accentColor.r, Theme.accentColor.g, Theme.accentColor.b, 0.14))
-                : (Theme.barIsCombined
-                    ? (Theme.barInnerModules ? Theme.barModuleBg : "transparent")
-                    : Theme.pillColor)
+                : (isInsideLeftWell
+                    ? "transparent"
+                    : (Theme.barIsCombined
+                        ? (Theme.barInnerModules ? Theme.barModuleBg : "transparent")
+                        : Theme.pillColor))
             border.color: (activeWinMouse.containsMouse || popupOpen)
                 ? Qt.rgba(Theme.accentColor.r, Theme.accentColor.g, Theme.accentColor.b, 0.45)
-                : (Theme.barIsCombined
-                    ? (Theme.barInnerModules ? Theme.barModuleBorder : "transparent")
-                    : Theme.barPillBorderColor)
+                : (isInsideLeftWell
+                    ? "transparent"
+                    : (Theme.barIsCombined
+                        ? (Theme.barInnerModules ? Theme.barModuleBorder : "transparent")
+                        : Theme.barPillBorderColor))
             border.width: (activeWinMouse.containsMouse || popupOpen)
                 ? 1
-                : (Theme.barIsCombined
-                    ? (Theme.barInnerModules ? 1 : 0)
-                    : Theme.barPillBorderWidth)
+                : (isInsideLeftWell
+                    ? 0
+                    : (Theme.barIsCombined
+                        ? (Theme.barInnerModules ? 1 : 0)
+                        : Theme.barPillBorderWidth))
             opacity: leftSide.opacity
             z: 1
+
+            // Subtle divider between Workspaces and Active Window when combined
+            Rectangle {
+                id: activeWinDivider
+                visible: activeWindowPill.isInsideLeftWell
+                anchors.left: parent.left
+                anchors.leftMargin: Theme.scaled(2)
+                anchors.verticalCenter: parent.verticalCenter
+                width: 1
+                height: Theme.scaled(12)
+                color: Theme.glassBorder
+            }
 
             onVisibleChanged: {
                 if (!visible) {
@@ -298,8 +540,11 @@ PanelWindow {
 
             Row {
                 id: activeWinRow
-                anchors.centerIn: parent
-                spacing: Theme.scaled(7)
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.horizontalCenter: activeWindowPill.isInsideLeftWell ? undefined : parent.horizontalCenter
+                anchors.left: activeWindowPill.isInsideLeftWell ? parent.left : undefined
+                anchors.leftMargin: activeWindowPill.isInsideLeftWell ? Theme.scaled(11) : 0
+                spacing: Theme.scaled(6)
 
                 Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
@@ -553,14 +798,70 @@ PanelWindow {
         RowLayout {
             id: rightLayout
             anchors.right: parent.right
-            anchors.rightMargin: Theme.barIsCombined
+            anchors.rightMargin: (Theme.barIsCombined
                 ? (Theme.barIsEdgeDocked ? Theme.scaled(12) : Theme.scaled(8))
-                : (Theme.barIsFilled ? Theme.scaled(8) : 0)
+                : (Theme.barIsFilled ? Theme.scaled(8) : 0))
+                + (roamingCat.catMakingRoom ? Theme.scaled(36) : 0)
+            Behavior on anchors.rightMargin { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
             anchors.verticalCenter: parent.verticalCenter
             height: Theme.pillHeight
             spacing: Theme.barIsCombined ? Theme.scaled(5) : Theme.pillSpacing
             opacity: BarSettings.entryAnimation ? 0 : 1
             z: 1
+
+            // Live Screen Recording Indicator Pill (click to stop & save)
+            Rectangle {
+                id: recordingPill
+                visible: RecordingService.recording
+                Layout.alignment: Qt.AlignVCenter
+                implicitWidth: recRow.implicitWidth + Theme.scaled(14)
+                height: Theme.pillHeight - Theme.scaled(6)
+                radius: height / 2
+                color: recMouse.containsMouse
+                    ? Qt.rgba(Theme.powerRed.r, Theme.powerRed.g, Theme.powerRed.b, 0.34)
+                    : Qt.rgba(Theme.powerRed.r, Theme.powerRed.g, Theme.powerRed.b, 0.20)
+                border.color: Qt.rgba(Theme.powerRed.r, Theme.powerRed.g, Theme.powerRed.b, 0.55)
+                border.width: 1
+
+                Row {
+                    id: recRow
+                    anchors.centerIn: parent
+                    spacing: Theme.scaled(5)
+
+                    Rectangle {
+                        id: recDot
+                        width: Theme.scaled(7)
+                        height: Theme.scaled(7)
+                        radius: width / 2
+                        color: Theme.powerRed
+                        anchors.verticalCenter: parent.verticalCenter
+
+                        SequentialAnimation on opacity {
+                            loops: Animation.Infinite
+                            running: recordingPill.visible
+                            NumberAnimation { from: 1.0; to: 0.25; duration: 600; easing.type: Easing.InOutSine }
+                            NumberAnimation { from: 0.25; to: 1.0; duration: 600; easing.type: Easing.InOutSine }
+                        }
+                    }
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: RecordingService.formattedTime
+                        font.family: "JetBrains Mono"
+                        font.pixelSize: Theme.scaled(10.5)
+                        font.weight: Font.Bold
+                        color: Theme.powerRed
+                    }
+                }
+
+                MouseArea {
+                    id: recMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: RecordingService.stop()
+                }
+            }
 
             Tray {
                 id: trayWidget

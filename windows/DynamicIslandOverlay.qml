@@ -74,7 +74,7 @@ PanelWindow {
             hideAnim.stop();
             mainCard.opacity = 0;
             mainCard.scale = 0.96;
-            slideTranslate.y = Shell.Theme.barIsVertical ? Shell.Theme.scaled(14) : -Shell.Theme.scaled(14);
+            slideTranslate.y = -Shell.Theme.scaled(14);
             visible = true;
             showAnim.restart();
         } else if (visible) {
@@ -113,7 +113,7 @@ PanelWindow {
         NumberAnimation {
             target: slideTranslate
             property: "y"
-            from: Shell.Theme.barIsVertical ? Shell.Theme.scaled(14) : -Shell.Theme.scaled(14)
+            from: -Shell.Theme.scaled(14)
             to: 0
             duration: Shell.Theme.animNormal
             easing.type: Easing.OutQuint
@@ -144,7 +144,7 @@ PanelWindow {
             NumberAnimation {
                 target: slideTranslate
                 property: "y"
-                to: Shell.Theme.barIsVertical ? Shell.Theme.scaled(14) : -Shell.Theme.scaled(14)
+                to: -Shell.Theme.scaled(14)
                 duration: Shell.Theme.animNormal
                 easing.type: Easing.InCubic
             }
@@ -195,9 +195,8 @@ PanelWindow {
         }
 
         anchors.horizontalCenter: parent.horizontalCenter
-        anchors.verticalCenter: Shell.Theme.barIsVertical ? parent.verticalCenter : undefined
-        anchors.top: Shell.Theme.barIsVertical ? undefined : parent.top
-        anchors.topMargin: Shell.Theme.barIsVertical ? 0 : Shell.Theme.scaled(6)
+        anchors.top: parent.top
+        anchors.topMargin: Shell.Theme.barIsVertical ? Shell.Theme.scaled(10) : Shell.Theme.scaled(6)
         width: DynamicIslandService.activeMode === "launcher" ? Shell.Theme.scaled(560) : Shell.Theme.scaled(593)
         Behavior on width { NumberAnimation { duration: Shell.Theme.animFast; easing.type: Easing.OutCubic } }
         height: {

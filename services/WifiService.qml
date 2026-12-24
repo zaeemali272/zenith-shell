@@ -121,6 +121,7 @@ Item {
         currentState = "connecting";
         currentSsid = ssid;
         updateNetworksConnectedState(ssid, false);
+        actionProc.running = false;
         if (password && password !== "") {
             actionProc.command = ["python3", helperScript, "connect", ssid, password];
         } else {
