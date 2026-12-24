@@ -83,7 +83,8 @@ Window {
                             { name: "Battery", icon: "󰁹" },
                             { name: "Media", icon: "󰎆" },
                             { name: "Hyprland", icon: "󱓞" },
-                            { name: "Displays", icon: "󰍹" }
+                            { name: "Displays", icon: "󰍹" },
+                            { name: "Tools & HUD", icon: "󱁤" }
                         ]
                         delegate: Rectangle {
                             id: tabBtn
@@ -237,6 +238,7 @@ Window {
                         Tabs.MediaTab { Layout.fillWidth: true }
                         Tabs.HyprlandTab { Layout.fillWidth: true }
                         Tabs.DisplayTab { Layout.fillWidth: true }
+                        Tabs.ToolsTab { Layout.fillWidth: true }
                     }
                 }
             }

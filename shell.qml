@@ -59,6 +59,17 @@ Scope {
         function colorpicker(): void { handleCommand("colorpicker"); }
         function nightlight(): void { handleCommand("nightlight"); }
         function cheatsheet(): void { handleCommand("cheatsheet"); }
+        function radial(): void { handleCommand("radial"); }
+        function dropzone(): void { handleCommand("dropzone"); }
+        function studio(): void { handleCommand("studio"); }
+        function focus(): void { handleCommand("focus"); }
+        function loupe(): void { handleCommand("loupe"); }
+        function standby(): void { handleCommand("standby"); }
+        function constellation(): void { handleCommand("constellation"); }
+        function orbit(): void { handleCommand("orbit"); }
+        function jarvis(): void { handleCommand("jarvis"); }
+        function radar(): void { handleCommand("radar"); }
+        function boss(): void { handleCommand("boss"); }
         function dnd(): void { handleCommand("dnd"); }
         function micmute(): void { handleCommand("micmute"); }
         function close(): void { handleCommand("close"); }
@@ -83,7 +94,7 @@ Scope {
             "clipboard", "clip", "emoji", "settings", "config", "lock",
             "screenshot", "snip", "colorpicker", "nightlight", "dnd", "micmute",
             "services", "daemons", "cheatsheet", "help", "keybinds",
-            "display", "displays", "resolution", "project"
+            "display", "displays", "resolution", "project", "radial", "pie", "dropzone", "shelf", "studio", "modes", "focus", "tunnel", "loupe", "ruler", "standby", "constellation", "particles", "orbit", "switcher", "jarvis", "orb", "radar", "netradar", "boss", "shield"
         ]
         delegate: GlobalShortcut {
             required property string modelData
@@ -119,6 +130,17 @@ Scope {
 
     property bool settingsVisible: false
     property bool cheatsheetVisible: false
+    property bool radialVisible: false
+    property bool dropzoneVisible: false
+    property bool studioVisible: false
+    property bool focusVisible: false
+    property bool loupeVisible: false
+    property bool standbyVisible: false
+    property bool constellationVisible: true
+    property bool orbitVisible: false
+    property bool jarvisVisible: false
+    property bool radarVisible: false
+    property bool bossVisible: false
     property int settingsTargetTab: 0
 
     function openSettingsTab(tabIndex) {
@@ -224,6 +246,48 @@ Scope {
             LockService.lock();
         } else if (lowerAction === "cheatsheet" || lowerAction === "help" || lowerAction === "keybinds" || lowerAction === "keys") {
             cheatsheetVisible = !cheatsheetVisible;
+        } else if (lowerAction === "radial" || lowerAction === "pie" || lowerAction === "hud") {
+            if (!GeneralSettings.enableRadialMenu) return;
+            if (!radialVisible) MenuService.closeAll();
+            radialVisible = !radialVisible;
+        } else if (lowerAction === "dropzone" || lowerAction === "shelf" || lowerAction === "pocket") {
+            if (!GeneralSettings.enableDropzoneShelf) return;
+            if (!dropzoneVisible) MenuService.closeAll();
+            dropzoneVisible = !dropzoneVisible;
+        } else if (lowerAction === "studio" || lowerAction === "modes" || lowerAction === "presets") {
+            if (!GeneralSettings.enableWorkspaceStudio) return;
+            if (!studioVisible) MenuService.closeAll();
+            studioVisible = !studioVisible;
+        } else if (lowerAction === "focus" || lowerAction === "tunnel") {
+            if (!GeneralSettings.enableFocusTunnel) return;
+            if (!focusVisible) MenuService.closeAll();
+            focusVisible = !focusVisible;
+        } else if (lowerAction === "loupe" || lowerAction === "magnifier" || lowerAction === "ruler") {
+            if (!GeneralSettings.enableScreenLoupe) return;
+            if (!loupeVisible) MenuService.closeAll();
+            loupeVisible = !loupeVisible;
+        } else if (lowerAction === "standby" || lowerAction === "deskclock") {
+            if (!GeneralSettings.enableStandbyMode) return;
+            if (!standbyVisible) MenuService.closeAll();
+            standbyVisible = !standbyVisible;
+        } else if (lowerAction === "constellation" || lowerAction === "particles") {
+            GeneralSettings.enableConstellation = !GeneralSettings.enableConstellation;
+        } else if (lowerAction === "orbit" || lowerAction === "switcher") {
+            if (!GeneralSettings.enableWindowOrbit) return;
+            if (!orbitVisible) MenuService.closeAll();
+            orbitVisible = !orbitVisible;
+        } else if (lowerAction === "jarvis" || lowerAction === "orb") {
+            if (!GeneralSettings.enableJarvisOrb) return;
+            if (!jarvisVisible) MenuService.closeAll();
+            jarvisVisible = !jarvisVisible;
+        } else if (lowerAction === "radar" || lowerAction === "netradar") {
+            if (!GeneralSettings.enableNetworkRadar) return;
+            if (!radarVisible) MenuService.closeAll();
+            radarVisible = !radarVisible;
+        } else if (lowerAction === "boss" || lowerAction === "shield" || lowerAction === "panic") {
+            if (!GeneralSettings.enableBossShield) return;
+            if (!bossVisible) MenuService.closeAll();
+            bossVisible = !bossVisible;
         } else if (lowerAction === "display" || lowerAction === "displays" || lowerAction === "resolution" || lowerAction === "project") {
             CenterState.toggle("Display");
         } else if (lowerAction === "settings" || lowerAction === "config") {
@@ -275,6 +339,16 @@ Scope {
             ScreenTimeService.windowOpen = false;
             ResourceService.monitorOpen = false;
             cheatsheetVisible = false;
+            radialVisible = false;
+            dropzoneVisible = false;
+            studioVisible = false;
+            focusVisible = false;
+            loupeVisible = false;
+            standbyVisible = false;
+            orbitVisible = false;
+            jarvisVisible = false;
+            radarVisible = false;
+            bossVisible = false;
             idleGcTimer.restart();
         }
     }
@@ -425,6 +499,126 @@ Scope {
             SystemMonitorWindow {
                 shown: true
                 onDismissed: ResourceService.monitorOpen = false
+            }
+        }
+    }
+
+    Loader {
+        id: radialLoader
+        active: radialVisible
+        sourceComponent: Component {
+            RadialMenuWindow {
+                shown: true
+                onDismissed: radialVisible = false
+            }
+        }
+    }
+
+    Loader {
+        id: dropzoneLoader
+        active: dropzoneVisible
+        sourceComponent: Component {
+            DropzoneShelfWindow {
+                shown: true
+                onDismissed: dropzoneVisible = false
+            }
+        }
+    }
+
+    Loader {
+        id: studioLoader
+        active: studioVisible
+        sourceComponent: Component {
+            WorkspaceStudioWindow {
+                shown: true
+                onDismissed: studioVisible = false
+            }
+        }
+    }
+
+    Loader {
+        id: focusLoader
+        active: focusVisible
+        sourceComponent: Component {
+            FocusTunnelWindow {
+                shown: true
+                onDismissed: focusVisible = false
+            }
+        }
+    }
+
+    Loader {
+        id: loupeLoader
+        active: loupeVisible
+        sourceComponent: Component {
+            ScreenLoupeWindow {
+                shown: true
+                onDismissed: loupeVisible = false
+            }
+        }
+    }
+
+    Loader {
+        id: standbyLoader
+        active: standbyVisible
+        sourceComponent: Component {
+            StandbyWindow {
+                shown: true
+                onDismissed: standbyVisible = false
+            }
+        }
+    }
+
+    Loader {
+        id: constellationLoader
+        active: GeneralSettings.enableConstellation && constellationVisible
+        sourceComponent: Component {
+            ConstellationOverlay {
+                enabled: true
+            }
+        }
+    }
+
+    Loader {
+        id: orbitLoader
+        active: orbitVisible
+        sourceComponent: Component {
+            WindowOrbitWindow {
+                shown: true
+                onDismissed: orbitVisible = false
+            }
+        }
+    }
+
+    Loader {
+        id: jarvisLoader
+        active: jarvisVisible
+        sourceComponent: Component {
+            JarvisOrbWindow {
+                shown: true
+                onDismissed: jarvisVisible = false
+            }
+        }
+    }
+
+    Loader {
+        id: radarLoader
+        active: radarVisible
+        sourceComponent: Component {
+            NetworkRadarWindow {
+                shown: true
+                onDismissed: radarVisible = false
+            }
+        }
+    }
+
+    Loader {
+        id: bossLoader
+        active: bossVisible
+        sourceComponent: Component {
+            BossShieldWindow {
+                shown: true
+                onDismissed: bossVisible = false
             }
         }
     }

@@ -308,11 +308,73 @@ PanelWindow {
                 }
             }
 
+            readonly property string catMood: {
+                if (!GeneralSettings.enableSmartCatMood) return "normal";
+                if (ResourceService.temp >= 78 || ResourceService.cpu >= 85) return "hot";
+                if (BatteryService.percentage > 0 && BatteryService.percentage <= 20 && BatteryService.status !== "charging") return "sleepy";
+                if (MediaPlayerService.isActuallyPlaying) return "vibing";
+                return "normal";
+            }
+
             MultiEffect {
                 anchors.fill: roamCatSprite
                 source: roamCatSprite
                 colorization: 1.0
-                colorizationColor: roamingCat.isRocketLeap ? Colors.primary : Theme.catColor
+                colorizationColor: {
+                    if (roamingCat.isRocketLeap) return Colors.primary;
+                    if (roamingCat.catMood === "hot") return "#fb923c";
+                    if (roamingCat.catMood === "vibing") return "#c084fc";
+                    if (roamingCat.catMood === "sleepy") return Theme.subtext0;
+                    return Theme.catColor;
+                }
+            }
+
+            // Floating mood indicator badge (♪ / Zzz / 🔥)
+            Text {
+                id: catMoodBadge
+                visible: roamingCat.catMood !== "normal" && !roamingCat.isRocketLeap
+                anchors.left: parent.right
+                anchors.leftMargin: -Theme.scaled(8)
+                anchors.top: parent.top
+                anchors.topMargin: -Theme.scaled(2)
+                text: roamingCat.catMood === "hot" ? "🔥" : (roamingCat.catMood === "sleepy" ? "Zzz" : "♪")
+                font.family: Theme.fontFamily
+                font.pixelSize: roamingCat.catMood === "sleepy" ? Theme.scaled(8) : Theme.scaled(10)
+                font.bold: true
+                color: roamingCat.catMood === "hot" ? "#fb923c" : (roamingCat.catMood === "vibing" ? "#c084fc" : Theme.subtext0)
+                transform: Translate {
+                    y: roamingCat.catMood === "vibing" && (roamCatFrameTimer.frameCount % 2 === 0) ? -Theme.scaled(2) : 0
+                }
+            }
+
+            // Hover mini mood status pill
+            Rectangle {
+                visible: roamCatMouse.containsMouse
+                anchors.top: parent.bottom
+                anchors.topMargin: Theme.scaled(4)
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: catMoodLabel.implicitWidth + Theme.scaled(12)
+                height: Theme.scaled(20)
+                radius: Theme.scaled(8)
+                color: Theme.glassBackground
+                border.width: 1
+                border.color: Theme.glassBorder
+                z: 50
+
+                Text {
+                    id: catMoodLabel
+                    anchors.centerIn: parent
+                    text: {
+                        if (roamingCat.catMood === "hot") return "CPU " + ResourceService.cpu + "% • " + ResourceService.temp + "°C";
+                        if (roamingCat.catMood === "sleepy") return "Zzz " + BatteryService.percentage + "%";
+                        if (roamingCat.catMood === "vibing") return "♪ Vibing";
+                        return "🐾 Meow • " + ResourceService.cpu + "% CPU";
+                    }
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.scaled(9)
+                    font.bold: true
+                    color: Theme.text
+                }
             }
 
             MouseArea {
