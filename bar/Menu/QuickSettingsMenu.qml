@@ -1,6 +1,7 @@
 import "../.."
 import "../../services"
 import "../../Settings"
+import "../../components"
 import "./components"
 import QtQuick
 import QtQuick.Layouts
@@ -57,7 +58,7 @@ MenuWindow {
     // Outer clicks are dismissed by DismissOverlay; the input mask and the
     // reason a dismiss MouseArea cannot live here are documented in
     // MenuWindow.qml.
-    Rectangle {
+    StyledRect {
         id: mainContent
         anchors.top: parent.top
         anchors.right: parent.right

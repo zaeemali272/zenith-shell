@@ -36,20 +36,22 @@ QtObject {
     readonly property bool isLight: Colors.isLight
     readonly property real menuOpacity: AppearanceSettings.menuOpacity
     readonly property real tooltipOpacity: AppearanceSettings.tooltipOpacity
-    readonly property color glassBackground: isLight
-        ? Qt.rgba(1.0, 1.0, 1.0, Math.min(0.72, Math.max(0.42, AppearanceSettings.menuOpacity * 0.65)))
-        : Qt.alpha(Colors.surface_container_lowest, Math.max(0.1, Math.min(1.0, AppearanceSettings.menuOpacity)))
-    readonly property color tooltipBackground: isLight
-        ? Qt.rgba(1.0, 1.0, 1.0, Math.min(0.80, Math.max(0.50, AppearanceSettings.tooltipOpacity * 0.72)))
-        : Qt.alpha(Colors.surface_container_lowest, Math.max(0.1, Math.min(1.0, AppearanceSettings.tooltipOpacity)))
-    readonly property color glassBorder: isLight ? Qt.rgba(0.0, 0.0, 0.0, 0.22) : Qt.rgba(255, 255, 255, 0.08)
+    readonly property color glassBackground: Qt.alpha(
+        Colors.surface_container_lowest,
+        Math.max(isLight ? 0.58 : 0.1, Math.min(1.0, AppearanceSettings.menuOpacity))
+    )
+    readonly property color tooltipBackground: Qt.alpha(
+        Colors.surface_container_lowest,
+        Math.max(isLight ? 0.68 : 0.1, Math.min(1.0, AppearanceSettings.tooltipOpacity))
+    )
+    readonly property color glassBorder: Qt.rgba(Colors.outline_variant.r, Colors.outline_variant.g, Colors.outline_variant.b, isLight ? 0.48 : 0.36)
     readonly property real glassBlur: AppearanceSettings.glassBlur
 
-    // ===== Production-Grade Consistent Theme Tokens (Dark + Liquid Glass Light) =====
-    readonly property color cardBackground: isLight ? Qt.rgba(1.0, 1.0, 1.0, 0.42) : Qt.rgba(255, 255, 255, 0.035)
-    readonly property color cardBackgroundHover: isLight ? Qt.rgba(1.0, 1.0, 1.0, 0.65) : Qt.rgba(255, 255, 255, 0.07)
-    readonly property color cardBorder: isLight ? Qt.rgba(0.0, 0.0, 0.0, 0.16) : Qt.rgba(255, 255, 255, 0.06)
-    readonly property color itemHover: isLight ? Qt.rgba(0.0, 0.0, 0.0, 0.06) : Qt.rgba(255, 255, 255, 0.06)
+    // ===== Production-Grade Consistent Theme Tokens (Tonal Material 3 Dark + Light) =====
+    readonly property color cardBackground: Qt.rgba(Colors.surface_container_high.r, Colors.surface_container_high.g, Colors.surface_container_high.b, isLight ? 0.64 : 0.54)
+    readonly property color cardBackgroundHover: Qt.rgba(Colors.surface_container_highest.r, Colors.surface_container_highest.g, Colors.surface_container_highest.b, isLight ? 0.84 : 0.72)
+    readonly property color cardBorder: Qt.rgba(Colors.outline_variant.r, Colors.outline_variant.g, Colors.outline_variant.b, isLight ? 0.38 : 0.28)
+    readonly property color itemHover: Qt.rgba(Colors.on_surface.r, Colors.on_surface.g, Colors.on_surface.b, isLight ? 0.08 : 0.07)
     readonly property color itemResting: "transparent"
 
     // Aliases ensuring unified consistency across all shell menus & subcomponents
@@ -66,7 +68,13 @@ QtObject {
     readonly property int animQuick: animFast
     readonly property int animNormal: 210
     readonly property int animSlow: 280
+    readonly property int animSpatialFast: 180
+    readonly property int animSpatial: 260
+    readonly property int animSpatialSlow: 380
+    readonly property int animEffectsFast: 120
+    readonly property int animEffects: 200
     readonly property int animEasing: Easing.OutCubic
+    readonly property int animEmphasizedEasing: Easing.OutQuart
     readonly property int elasticEasing: Easing.OutBack
 
     // ===== Material 3 Expressive & Bubble Tokens =====
@@ -75,8 +83,27 @@ QtObject {
     readonly property int bubbleRadiusLarge: scaled(28)
     readonly property int bubbleRadiusPill: scaled(9999)
 
-    readonly property color surfaceContainer: Colors.surface_container
+    readonly property color primary: Colors.primary
+    readonly property color onPrimary: Colors.on_primary
+    readonly property color primaryContainer: Colors.primary_container
+    readonly property color onPrimaryContainer: Colors.on_primary_container
+    readonly property color secondary: Colors.secondary
+    readonly property color onSecondary: Colors.on_secondary
+    readonly property color secondaryContainer: Colors.secondary_container
+    readonly property color onSecondaryContainer: Colors.on_secondary_container
+    readonly property color tertiary: Colors.tertiary
+    readonly property color onTertiary: Colors.on_tertiary
+    readonly property color tertiaryContainer: Colors.tertiary_container
+    readonly property color onTertiaryContainer: Colors.on_tertiary_container
+    readonly property color surface: Colors.surface
+    readonly property color onSurface: Colors.on_surface
+    readonly property color surfaceVariant: Colors.surface_variant
+    readonly property color onSurfaceVariant: Colors.on_surface_variant
+    readonly property color outline: Colors.outline
+    readonly property color outlineVariant: Colors.outline_variant
+    readonly property color surfaceContainerLowest: Colors.surface_container_lowest
     readonly property color surfaceContainerLow: Colors.surface_container_low
+    readonly property color surfaceContainer: Colors.surface_container
     readonly property color surfaceContainerHigh: Colors.surface_container_high
     readonly property color surfaceContainerHighest: Colors.surface_container_highest
 
@@ -91,10 +118,10 @@ QtObject {
     readonly property color overlay0: Colors.outline
     readonly property color overlay1: Colors.outline
     readonly property color overlay2: Colors.outline
-    readonly property color subtext0: isLight ? Qt.rgba(0.0, 0.0, 0.0, 0.72) : Qt.lighter(Colors.on_surface_variant, 1.08)
-    readonly property color subtext1: isLight ? Qt.rgba(0.0, 0.0, 0.0, 0.72) : Qt.lighter(Colors.on_surface_variant, 1.08)
-    readonly property color subtext2: isLight ? Qt.rgba(0.0, 0.0, 0.0, 0.58) : Qt.rgba(Colors.on_surface_variant.r, Colors.on_surface_variant.g, Colors.on_surface_variant.b, 0.82)
-    readonly property color text: isLight ? "#000000" : Qt.lighter(Colors.on_background, 1.12)
+    readonly property color subtext0: Colors.on_surface_variant
+    readonly property color subtext1: Colors.on_surface_variant
+    readonly property color subtext2: Qt.rgba(Colors.on_surface_variant.r, Colors.on_surface_variant.g, Colors.on_surface_variant.b, 0.78)
+    readonly property color text: Colors.on_surface
     readonly property color lavender: Colors.secondary
     readonly property color blue: Colors.primary
     readonly property color green: Colors.tertiary
@@ -140,29 +167,15 @@ QtObject {
     readonly property int barMarginTop: (barIsSticky || ((barIsCombined || barIsVertical) && barIsEdgeDocked)) ? 0 : scaled(BarSettings.marginTop)
     readonly property int barMarginBottom: (barIsVertical && barIsEdgeDocked) ? 0 : scaled(BarSettings.marginBottom)
     readonly property color barColor: barIsFilled
-        ? (isLight
-            ? Qt.rgba(1.0, 1.0, 1.0, Math.min(0.65, Math.max(0.35, BarSettings.opacity * 0.58)))
-            : Qt.rgba(Colors.background.r, Colors.background.g, Colors.background.b, Math.max(0.05, Math.min(1.0, BarSettings.opacity))))
+        ? Qt.rgba(Colors.background.r, Colors.background.g, Colors.background.b, Math.max(isLight ? 0.52 : 0.05, Math.min(1.0, BarSettings.opacity)))
         : ((barIsCombined || barIsVertical)
-            ? (isLight
-                ? Qt.rgba(1.0, 1.0, 1.0, Math.min(0.80, Math.max(0.42, BarSettings.opacity * 0.72)))
-                : Qt.rgba(Colors.surface_container_lowest.r, Colors.surface_container_lowest.g, Colors.surface_container_lowest.b, Math.max(0.18, Math.min(1.0, BarSettings.opacity))))
+            ? Qt.rgba(Colors.surface_container_lowest.r, Colors.surface_container_lowest.g, Colors.surface_container_lowest.b, Math.max(isLight ? 0.60 : 0.18, Math.min(1.0, BarSettings.opacity)))
             : "#00000000")
-    readonly property color barModuleBg: isLight
-        ? Qt.rgba(0.0, 0.0, 0.0, 0.045)
-        : Qt.rgba(255, 255, 255, 0.048)
-    readonly property color barModuleBgHover: isLight
-        ? Qt.rgba(0.0, 0.0, 0.0, 0.085)
-        : Qt.rgba(255, 255, 255, 0.09)
-    readonly property color barModuleBorder: isLight
-        ? Qt.rgba(0.0, 0.0, 0.0, 0.09)
-        : Qt.rgba(255, 255, 255, 0.075)
-    readonly property color barDividerColor: isLight
-        ? Qt.rgba(0.0, 0.0, 0.0, 0.14)
-        : Qt.rgba(255, 255, 255, 0.16)
-    readonly property color barRimBorderColor: isLight
-        ? Qt.rgba(0.0, 0.0, 0.0, 0.16)
-        : Qt.rgba(255, 255, 255, 0.10)
+    readonly property color barModuleBg: Qt.rgba(Colors.on_surface.r, Colors.on_surface.g, Colors.on_surface.b, isLight ? 0.055 : 0.048)
+    readonly property color barModuleBgHover: Qt.rgba(Colors.on_surface.r, Colors.on_surface.g, Colors.on_surface.b, isLight ? 0.10 : 0.09)
+    readonly property color barModuleBorder: Qt.rgba(Colors.outline_variant.r, Colors.outline_variant.g, Colors.outline_variant.b, isLight ? 0.28 : 0.24)
+    readonly property color barDividerColor: Qt.rgba(Colors.outline_variant.r, Colors.outline_variant.g, Colors.outline_variant.b, isLight ? 0.42 : 0.36)
+    readonly property color barRimBorderColor: Qt.rgba(Colors.outline_variant.r, Colors.outline_variant.g, Colors.outline_variant.b, isLight ? 0.44 : 0.34)
     readonly property color backgroundColor: Colors.surface_container
     readonly property color borderColor: Colors.surface_variant
     readonly property real barOpacity: BarSettings.opacity
@@ -193,9 +206,7 @@ QtObject {
         ? "transparent"
         : ((barIsCombined || barIsVertical)
             ? "transparent"
-            : (isLight
-                ? Qt.rgba(1.0, 1.0, 1.0, Math.min(0.65, Math.max(0.35, BarSettings.opacity * 0.58)))
-                : Qt.rgba(Colors.background.r, Colors.background.g, Colors.background.b, Math.max(0.05, Math.min(1.0, BarSettings.opacity)))))
+            : Qt.rgba(Colors.surface_container_low.r, Colors.surface_container_low.g, Colors.surface_container_low.b, Math.max(isLight ? 0.56 : 0.18, Math.min(1.0, BarSettings.opacity))))
     readonly property int pillSpacing: scaled(PillSettings.spacing)
     readonly property int pillGap: scaled(PillSettings.gap)
     readonly property color pillBorderColor: Colors.outline

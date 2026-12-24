@@ -4,6 +4,7 @@ import "./Menu"
 import "./Right"
 import "../services"
 import "../Settings"
+import "../components"
 import QtQuick
 import QtQuick.Effects
 import QtQuick.Layouts
@@ -50,7 +51,7 @@ PanelWindow {
     color: "transparent"
     visible: !HyprlandService.isFullscreen && !LockService.locked
 
-    Rectangle {
+    StyledRect {
         id: barVisual
 
         anchors.fill: parent
@@ -59,7 +60,6 @@ PanelWindow {
         radius: Theme.barRadius || 0
         border.width: (Theme.barIsCombined && Theme.barShowBorder && !Theme.barIsEdgeDocked) ? 1 : 0
         border.color: Theme.barRimBorderColor
-        antialiasing: true
         opacity: BarSettings.entryAnimation ? 0 : BarSettings.opacity
         y: BarSettings.entryAnimation ? -Theme.barHeight : 0
 

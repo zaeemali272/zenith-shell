@@ -7,6 +7,7 @@ import Quickshell.Wayland
 import "../.."
 import "../../services"
 import "../../Settings"
+import "../../components"
 import "./components"
 
 MenuWindow {
@@ -31,7 +32,7 @@ MenuWindow {
     // Outer clicks are dismissed by DismissOverlay; the input mask and the
     // reason a dismiss MouseArea cannot live here are documented in
     // MenuWindow.qml.
-    Rectangle {
+    StyledRect {
         id: mainContent
         anchors.top: parent.top
         anchors.horizontalCenter: parent.horizontalCenter

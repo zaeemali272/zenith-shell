@@ -8,6 +8,7 @@ import "../Settings" as Settings
 import "./settings/tabs" as Tabs
 import "../bar/Menu"
 import "../bar/Menu/components" as MenuComponents
+import "../components"
 
 MenuWindow {
     id: win
@@ -30,7 +31,7 @@ MenuWindow {
         if (visible) settingsFlickable.forceActiveFocus();
     }
 
-    Rectangle {
+    StyledRect {
         id: container
         anchors.centerIn: parent
         width: 900
