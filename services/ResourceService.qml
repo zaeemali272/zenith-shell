@@ -25,6 +25,69 @@ Item {
     property string netIface: ""
     property int netDown: 0
     property int netUp: 0
+    property int netSpeedMin: 0
+    property int netSpeedMax: 0
+    readonly property int netSpeedTier: {
+        let cur = Math.max(netDown, netUp);
+        if (cur <= 0) return 1;
+        if (netSpeedMax > netSpeedMin && netSpeedMin > 0) {
+            let lo = Math.log(netSpeedMin + 1);
+            let hi = Math.log(netSpeedMax + 1);
+            let ratio = hi > lo ? (Math.log(cur + 1) - lo) / (hi - lo) : 0.5;
+            if (ratio >= 0.75) return 4;
+            if (ratio >= 0.50) return 3;
+            if (ratio >= 0.25) return 2;
+            return 1;
+        }
+        if (cur >= 2500) return 4;
+        if (cur >= 600) return 3;
+        if (cur >= 120) return 2;
+        return 1;
+    }
+
+    readonly property string _boundsPath: PathSettings.stateDir + "/netspeed_bounds.json"
+
+    FileView {
+        id: netBoundsFile
+        path: service._boundsPath
+        printErrors: false
+        onLoaded: {
+            try {
+                let parsed = JSON.parse(text());
+                if (parsed && typeof parsed === "object") {
+                    if (parsed.min > 0) service.netSpeedMin = Math.round(parsed.min);
+                    if (parsed.max > 0) service.netSpeedMax = Math.round(parsed.max);
+                }
+            } catch (e) {}
+        }
+    }
+
+    Process {
+        id: saveNetBoundsProc
+    }
+
+    function _updateNetBounds(downKb, upKb) {
+        let cur = Math.max(downKb || 0, upKb || 0);
+        if (cur <= 0) return;
+        let changed = false;
+        if (service.netSpeedMin <= 0 || cur < service.netSpeedMin) {
+            service.netSpeedMin = cur;
+            changed = true;
+        }
+        if (cur > service.netSpeedMax) {
+            service.netSpeedMax = cur;
+            changed = true;
+        }
+        if (changed && !saveNetBoundsProc.running) {
+            let payload = JSON.stringify({ min: service.netSpeedMin, max: service.netSpeedMax });
+            saveNetBoundsProc.command = [
+                "sh", "-c",
+                "mkdir -p \"$(dirname \"$1\")\" && printf '%s\n' \"$2\" > \"$1\"",
+                "sh", service._boundsPath, payload
+            ];
+            saveNetBoundsProc.running = true;
+        }
+    }
     property var cpuHistory: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
     property var gpuHistory: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
     property var memHistory: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
@@ -91,6 +154,7 @@ Item {
                     if (service.netIface !== (data.net_iface ?? "")) service.netIface = data.net_iface ?? "";
                     service.netDown = data.net_down ?? 0;
                     service.netUp = data.net_up ?? 0;
+                    service._updateNetBounds(service.netDown, service.netUp);
 
                     let hist = service.cpuHistory.slice(1);
                     hist.push(service.cpu);

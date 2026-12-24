@@ -6,7 +6,8 @@ QtObject {
     property bool enableBattery: true
     property bool enableResources: true
     property bool enableNetwork: true
+    property bool showNetSpeedText: false
     property bool enablePowerProfiles: true
     property bool enableWeather: true
-    property bool enableScreenTime: true
+    property bool enableScreenTime: false
 }

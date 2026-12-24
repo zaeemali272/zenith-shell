@@ -24,6 +24,33 @@ Item {
     readonly property string batState: BatteryService.status
     readonly property bool acOnline: BatteryService.acOnline
     property bool catDockedOrLanding: false
+
+    readonly property bool wifiConnected: WifiService.currentState === "connected"
+    readonly property bool airplaneMode: HardwareService.hasWifi && WifiService.isAirplane
+    readonly property bool wiredOnly: !HardwareService.hasWifi && HardwareService.hasEthernet
+    readonly property bool wiredUp: wiredOnly && WifiService.ipv4Address !== ""
+    readonly property bool netOnline: wifiConnected || wiredUp
+    readonly property int netDown: ResourceService.netDown
+    readonly property int netUp: ResourceService.netUp
+
+    function formatNetSpeed(kb) {
+        if (kb <= 0) return "0K";
+        if (kb < 1000) return kb + "K";
+        if (kb < 1000000) return (kb / 1024).toFixed(1) + "M";
+        return (kb / 1048576).toFixed(1) + "G";
+    }
+
+    function wifiSpeedIcon() {
+        if (airplaneMode) return "󰀞";
+        if (!netOnline) return "󰤮";
+        if (wiredOnly) return "󰈀";
+        switch (ResourceService.netSpeedTier) {
+            case 4: return "󰤨";
+            case 3: return "󰤥";
+            case 2: return "󰤢";
+            default: return "󰤟";
+        }
+    }
     readonly property color batFillCol: batPercent <= 15 ? "#ef4444" : Qt.rgba(1, 1, 1, 0.22)
     readonly property color batBorderCol: batPercent <= 15 ? "#ef4444" : "#ffffff"
 
@@ -202,6 +229,71 @@ Item {
                 }
             }
 
+
+            // ================= WIFI + NETSPEED SUB-WIDGET =================
+            Item {
+                id: wifiSubBtn
+                height: Theme.scaled(28)
+                implicitHeight: Theme.scaled(28)
+                implicitWidth: wifiRow.implicitWidth + Theme.scaled(8)
+                Layout.preferredWidth: implicitWidth
+                Layout.preferredHeight: implicitHeight
+                Layout.alignment: Qt.AlignVCenter
+                visible: WidgetSettings.enableNetwork && HardwareService.hasNetworking && !HyprlandService.isFullscreen
+
+                scale: wifiMouse.pressed ? 0.94 : 1.0
+                Behavior on scale { NumberAnimation { duration: Theme.animInstant; easing.type: Easing.OutCubic } }
+
+                RowLayout {
+                    id: wifiRow
+                    anchors.centerIn: parent
+                    spacing: Theme.scaled(4)
+                    opacity: wifiMouse.containsMouse ? 0.72 : 1.0
+                    Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
+
+                    Text {
+                        text: root.wifiSpeedIcon()
+                        font.family: Theme.iconFont
+                        font.pixelSize: (!root.airplaneMode && root.netOnline && !root.wiredOnly)
+                            ? Math.max(11, Theme.iconSize - Theme.scaled(2))
+                            : Theme.iconSize
+                        color: (root.airplaneMode || !root.netOnline) ? Theme.red : Theme.barIconColor
+                        Layout.alignment: Qt.AlignVCenter
+                        Behavior on color { ColorAnimation { duration: Theme.animFast } }
+                    }
+
+                    Text {
+                        visible: WidgetSettings.showNetSpeedText
+                        text: {
+                            if (root.airplaneMode) return "OFF";
+                            if (!root.netOnline) return "DISC";
+                            return root.formatNetSpeed(root.netDown);
+                        }
+                        font.pixelSize: Theme.scaled(10.5)
+                        font.family: "JetBrains Mono"
+                        font.weight: Font.DemiBold
+                        color: (root.airplaneMode || !root.netOnline)
+                            ? Theme.red
+                            : ((root.netDown < 5 && root.netUp < 5) ? Theme.subtext0 : Theme.text)
+                        Layout.alignment: Qt.AlignVCenter
+                    }
+                }
+
+                MouseArea {
+                    id: wifiMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    acceptedButtons: Qt.LeftButton
+                    onContainsMouseChanged: {
+                        if (containsMouse) {
+                            qsHoverOpenTimer.stop();
+                            QuickSettingsService.barTriggerHovered = false;
+                        }
+                    }
+                    onClicked: QuickSettingsService.toggle("network")
+                }
+            }
 
             // ================= BATTERY SUB-WIDGET =================
             Item {

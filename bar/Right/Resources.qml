@@ -93,7 +93,9 @@ Item {
         }
     }
 
-    readonly property bool showNetwork: WidgetSettings.enableNetwork && HardwareService.hasNetworking
+    // Network is now combined into QuickSettingsCluster with Battery
+    readonly property bool showNetwork: false
+    visible: showCpu || showMem || showTemp
 
     // Alert thresholds: auto-show individual resource alongside netspeed when above limit
     readonly property int cpuAlertThreshold: 80

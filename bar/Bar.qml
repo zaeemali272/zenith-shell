@@ -448,21 +448,20 @@ PanelWindow {
             }
         }
 
-        // --- LEFT WELL (Combined mode tonal capsule behind Workspaces + optional Active Window) ---
-        Rectangle {
+        // --- LEFT WELL (Combined capsule behind Workspaces + Active Window) ---
+        StyledRect {
             id: leftWell
-            readonly property bool combinedWithActive: BarSettings.combineActiveWindow && activeWindowPill.visible
-            visible: Theme.barIsCombined && Theme.barInnerModules
+            readonly property bool combinedWithActive: activeWindowPill.isInsideLeftWell && activeWindowPill.visible
+            visible: (Theme.barIsCombined && Theme.barInnerModules) || (!Theme.barIsUnified && combinedWithActive)
             anchors.verticalCenter: leftSide.verticalCenter
-            x: leftSide.x - Theme.scaled(4)
-            width: leftSide.width + (combinedWithActive ? (activeWindowPill.width + Theme.scaled(6)) : Theme.scaled(8))
+            x: leftSide.x - (Theme.barIsCombined ? Theme.scaled(4) : 0)
+            width: leftSide.width + (combinedWithActive ? (activeWindowPill.width + Theme.scaled(6)) : (Theme.barIsCombined ? Theme.scaled(8) : 0))
             Behavior on width { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
             height: Theme.pillHeight
-            radius: Theme.pillRadius
-            color: Theme.barModuleBg
-            border.color: Theme.barModuleBorder
-            border.width: 1
-            antialiasing: true
+            radius: Theme.barIsCombined ? Theme.pillRadius : height / 2
+            color: Theme.barIsCombined ? Theme.barModuleBg : Theme.pillColor
+            border.color: Theme.barIsCombined ? Theme.barModuleBorder : Theme.barPillBorderColor
+            border.width: Theme.barIsCombined ? 1 : Theme.barPillBorderWidth
             opacity: leftSide.opacity
             z: 0
         }
@@ -485,7 +484,7 @@ PanelWindow {
             id: activeWindowPill
             readonly property string effectiveMode: BarSettings.activeWindowMode || (BarSettings.combineActiveWindow ? "combined" : "separate")
             readonly property bool isInsideWorkspace: effectiveMode === "workspace"
-            readonly property bool isInsideLeftWell: !isInsideWorkspace && effectiveMode === "combined" && Theme.barIsCombined && Theme.barInnerModules
+            readonly property bool isInsideLeftWell: !isInsideWorkspace && effectiveMode === "combined" && (Theme.barIsCombined ? Theme.barInnerModules : !Theme.barIsUnified)
             readonly property var activeTl: Hyprland.activeToplevel
             readonly property var activeIpc: (activeTl && activeTl.lastIpcObject) ? activeTl.lastIpcObject : null
             readonly property string rawTitle: activeTl ? (activeTl.title || "") : ""
@@ -503,7 +502,7 @@ PanelWindow {
                 if (c.includes("obsidian") || c.includes("notion") || c.includes("note")) return "󰎚";
                 return "󰣆";
             }
-            readonly property bool fitsSpace: (leftSide.x + leftSide.width + Theme.scaled(16) + width) < (centerSide.x - Theme.scaled(12))
+            readonly property bool fitsSpace: (leftSide.x + leftSide.width + Theme.scaled(16) + width) < (rightLayout.x - Theme.scaled(12))
 
             property bool popupOpen: false
             property bool popupHovered: false
@@ -642,13 +641,14 @@ PanelWindow {
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-                onEntered: {
-                    activeWinHideTimer.stop();
-                    activeWinShowTimer.restart();
-                }
-                onExited: {
-                    activeWinShowTimer.stop();
-                    activeWinHideTimer.restart();
+                onContainsMouseChanged: {
+                    if (containsMouse) {
+                        activeWinHideTimer.stop();
+                        activeWinShowTimer.restart();
+                    } else {
+                        activeWinShowTimer.stop();
+                        activeWinHideTimer.restart();
+                    }
                 }
                 onClicked: (mouse) => {
                     activeWinShowTimer.stop();
@@ -702,8 +702,8 @@ PanelWindow {
                     anchor.rect: activeWindowPill.lockedPopupRect.width > 0
                         ? activeWindowPill.lockedPopupRect
                         : activeWindowPill.mapToItem(null, 0, 0, activeWindowPill.width, activeWindowPill.height)
-                    anchor.edges: Edges.Bottom | Edges.Left
-                    anchor.gravity: Edges.Bottom | Edges.Right
+                    anchor.edges: Edges.Bottom
+                    anchor.gravity: Edges.Bottom
 
                     implicitWidth: activeWinContent.implicitWidth
                     implicitHeight: activeWinContent.implicitHeight + Theme.scaled(14)
@@ -822,7 +822,8 @@ PanelWindow {
                 // Calculate position relative to the bar window
                 let preferredX = (absoluteCenter - marginLeft) - (width / 2);
                 
-                let leftBound = leftSide.x + leftSide.width + Theme.pillGap + (Theme.barIsCombined ? Theme.scaled(8) : 0);
+                let leftEnd = activeWindowPill.visible ? (activeWindowPill.x + activeWindowPill.width) : (leftSide.x + leftSide.width);
+                let leftBound = leftEnd + Theme.pillGap + (Theme.barIsCombined ? Theme.scaled(8) : 0);
                 let rightBound = rightLayout.x - width - Theme.pillGap - (Theme.barIsCombined ? Theme.scaled(8) : 0);
                 
                 // If it can fit in the absolute center, put it there.
@@ -834,7 +835,8 @@ PanelWindow {
             // Hide only if the available space is smaller than the widget itself
             visible: {
                 let extra = Theme.barIsCombined ? Theme.scaled(16) : 0;
-                let availableSpace = rightLayout.x - (leftSide.x + leftSide.width) - (Theme.pillGap * 2) - extra;
+                let leftEnd = activeWindowPill.visible ? (activeWindowPill.x + activeWindowPill.width) : (leftSide.x + leftSide.width);
+                let availableSpace = rightLayout.x - leftEnd - (Theme.pillGap * 2) - extra;
                 return width <= availableSpace;
             }
         }

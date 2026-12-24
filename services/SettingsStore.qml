@@ -27,7 +27,7 @@ Item {
             obj: BarSettings,
             keys: [
                 "backgroundStyle", "height", "combinedHeight", "verticalWidth", "verticalSide",
-                "edgeDocked", "innerModules", "showDividers", "showBorder", "showTray", "showCat", "roamingCat", "roamingCatSpeed", "roamingCatPauseSec", "showLauncherButton", "showActiveWindow", "combineActiveWindow", "showAudioBrightness", "hoverOpenMenus",
+                "edgeDocked", "innerModules", "showDividers", "showBorder", "showTray", "showCat", "roamingCat", "roamingCatOnEventsOnly", "roamingCatSpeed", "roamingCatPauseSec", "showLauncherButton", "showActiveWindow", "activeWindowMode", "combineActiveWindow", "showAudioBrightness", "hoverOpenMenus",
                 "radius", "marginLeft", "marginRight", "marginTop",
                 "marginBottom", "opacity", "multiMonitor", "entryAnimation", "animationDuration", "grayscaleTrayIcons", "themedTrayIcons"
             ]
@@ -91,7 +91,7 @@ Item {
         {
             name: "widget",
             obj: WidgetSettings,
-            keys: ["enableMedia", "enableBattery", "enableResources", "enableNetwork", "enablePowerProfiles", "enableWeather", "enableScreenTime"]
+            keys: ["enableMedia", "enableBattery", "enableResources", "enableNetwork", "showNetSpeedText", "enablePowerProfiles", "enableWeather", "enableScreenTime"]
         },
         {
             name: "workspace",

@@ -27,7 +27,11 @@ Item {
     readonly property string activeRawTitle: activeTl ? (activeTl.title || "") : ""
     readonly property string activeRawClass: activeTl ? ((activeIpc && (activeIpc.initialClass || activeIpc.class)) || (activeTl.wayland && activeTl.wayland.appId) || activeTl.appId || "") : ""
     readonly property string activeDisplayTitle: activeRawTitle !== "" ? activeRawTitle : activeRawClass
-    readonly property string activeGlyph: getAppInfo(activeRawClass, activeRawTitle).glyph
+    readonly property string activeGlyph: {
+        let info = getAppInfo(activeRawClass, activeRawTitle);
+        return (info && info.glyph) ? info.glyph : "󰣆";
+    }
+    readonly property bool isCombinedWithActive: !Theme.barIsUnified && BarSettings.showActiveWindow && (BarSettings.activeWindowMode === "combined" || (BarSettings.activeWindowMode === "" && BarSettings.combineActiveWindow)) && activeDisplayTitle !== ""
 
     Timer {
         id: wsDebounceTimer
@@ -57,13 +61,13 @@ Item {
         height: Theme.pillHeight
         implicitHeight: Theme.pillHeight
         width: row.implicitWidth + (Theme.barIsSticky ? Theme.scaled(10) : Theme.scaled(20))
-        color: Theme.barIsUnified ? "transparent" : (pillHoverArea.containsMouse ? Theme.pillHoverColor : Theme.pillColor)
+        color: (Theme.barIsUnified || workspaceBar.isCombinedWithActive) ? "transparent" : (pillHoverArea.containsMouse ? Theme.pillHoverColor : Theme.pillColor)
         radius: Theme.barIsSticky ? 0 : height / 2
         topLeftRadius: Theme.barIsSticky ? 0 : height / 2
         topRightRadius: Theme.barIsSticky ? 0 : height / 2
         bottomLeftRadius: Theme.barIsSticky ? 0 : height / 2
         bottomRightRadius: Theme.barIsSticky ? Theme.scaled(14) : height / 2
-        border.width: Theme.barPillBorderWidth
+        border.width: workspaceBar.isCombinedWithActive ? 0 : Theme.barPillBorderWidth
         border.color: Theme.barPillBorderColor
         antialiasing: true
 
@@ -180,9 +184,9 @@ Item {
                     Behavior on color { ColorAnimation { duration: Theme.animFast } }
                     Behavior on radius { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
 
-                    // Elastic Bubble Bounce on Hover & Click
-                    scale: wsMouse.pressed ? 0.85 : (wsMouse.containsMouse ? 1.2 : 1.0)
-                    Behavior on scale { NumberAnimation { duration: Theme.animFast; easing.type: Theme.elasticEasing; easing.overshoot: 1.15 } }
+                    // Subtle Hover & Press Feedback
+                    scale: wsMouse.pressed ? 0.94 : (wsMouse.containsMouse ? 1.05 : 1.0)
+                    Behavior on scale { NumberAnimation { duration: Theme.animFast; easing.type: Theme.animEasing } }
 
                     MouseArea {
                         id: wsMouse

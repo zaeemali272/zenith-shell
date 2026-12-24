@@ -626,6 +626,28 @@ ColumnLayout {
         }
 
         SettingRow {
+            settingEnabled: WidgetSettings.enableNetwork
+            label: "Show Live Net Speed Text"
+            description: "Display numeric KB/s or MB/s next to the WiFi icon; when off, WiFi curved bars reflect live speed against your laptop's all-time min/max"
+            MaterialSwitch {
+                checked: WidgetSettings.showNetSpeedText
+                onClicked: WidgetSettings.showNetSpeedText = checked
+                onToggled: WidgetSettings.showNetSpeedText = checked
+            }
+        }
+
+        SettingRow {
+            settingEnabled: WidgetSettings.enableResources
+            label: "Show Screen Time on Hover"
+            description: "Reveal today's screen time inside the resources pill when hovering"
+            MaterialSwitch {
+                checked: WidgetSettings.enableScreenTime
+                onClicked: WidgetSettings.enableScreenTime = checked
+                onToggled: WidgetSettings.enableScreenTime = checked
+            }
+        }
+
+        SettingRow {
             label: "Enable Resources"
             description: "Monitor live CPU load and RAM allocation in the status bar"
             MaterialSwitch {
