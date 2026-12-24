@@ -184,7 +184,7 @@ PanelWindow {
 
             readonly property real startX: -width
             readonly property real endX: barVisual.width
-            readonly property real restX: Math.max(Theme.scaled(20), barVisual.width - width - Theme.scaled(14))
+            readonly property real restX: Math.max(Theme.scaled(20), barVisual.width - width - Theme.scaled(6))
             readonly property real centerX: x + width / 2
 
             property bool resting: false
@@ -735,9 +735,10 @@ PanelWindow {
         RowLayout {
             id: rightLayout
             anchors.right: parent.right
-            anchors.rightMargin: Theme.barIsCombined
+            anchors.rightMargin: (Theme.barIsCombined
                 ? (Theme.barIsEdgeDocked ? Theme.scaled(12) : Theme.scaled(8))
-                : (Theme.barIsFilled ? Theme.scaled(8) : 0)
+                : (Theme.barIsFilled ? Theme.scaled(8) : 0))
+                + ((BarSettings.showCat && BarSettings.roamingCat) ? Theme.scaled(36) : 0)
             anchors.verticalCenter: parent.verticalCenter
             height: Theme.pillHeight
             spacing: Theme.barIsCombined ? Theme.scaled(5) : Theme.pillSpacing
