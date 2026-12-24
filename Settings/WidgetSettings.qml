@@ -9,5 +9,6 @@ QtObject {
     property bool showNetSpeedText: false
     property bool enablePowerProfiles: true
     property bool enableWeather: true
-    property bool enableScreenTime: false
+    property bool enableScreenTime: true
+    property bool showScreenTimeOnHover: false
 }

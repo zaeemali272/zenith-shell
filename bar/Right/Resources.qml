@@ -93,9 +93,8 @@ Item {
         }
     }
 
-    // Network is now combined into QuickSettingsCluster with Battery
-    readonly property bool showNetwork: false
-    visible: showCpu || showMem || showTemp
+    readonly property bool showNetwork: WidgetSettings.enableNetwork && HardwareService.hasNetworking
+    property bool joinedInCluster: false
 
     // Alert thresholds: auto-show individual resource alongside netspeed when above limit
     readonly property int cpuAlertThreshold: 80
@@ -174,16 +173,16 @@ Item {
         id: outerContainer
         height: Theme.pillHeight
         implicitHeight: Theme.pillHeight
-        width: contentLayout.implicitWidth + Theme.scaled(20)
+        width: contentLayout.implicitWidth + (root.joinedInCluster ? Theme.scaled(10) : (Theme.barIsSticky ? Theme.scaled(15) : Theme.scaled(20)))
         implicitWidth: width
         radius: Theme.barIsSticky ? 0 : height / 2
         topLeftRadius: Theme.barIsSticky ? 0 : height / 2
         topRightRadius: Theme.barIsSticky ? 0 : height / 2
         bottomLeftRadius: Theme.barIsSticky ? Theme.scaled(14) : height / 2
         bottomRightRadius: Theme.barIsSticky ? Theme.scaled(14) : height / 2
-        color: Theme.pillColor
-        border.color: Theme.barPillBorderColor
-        border.width: Theme.barPillBorderWidth
+        color: root.joinedInCluster ? "transparent" : Theme.pillColor
+        border.color: root.joinedInCluster ? "transparent" : Theme.barPillBorderColor
+        border.width: root.joinedInCluster ? 0 : Theme.barPillBorderWidth
         antialiasing: true
 
         Behavior on width {
@@ -243,7 +242,7 @@ Item {
 
                     // Network Icon
                     Text {
-                        text: root.airplaneMode ? "󰀞" : (!root.online ? "󰤮" : (root.wiredOnly ? "󰈀" : Theme.netIcon))
+                        text: root.airplaneMode ? "󰀞" : (!root.online ? "󰤮" : (root.wiredOnly ? "󰈀" : Theme.wifiIconForTier(ResourceService.netSpeedTier)))
                         font.family: Theme.iconFont
                         font.pixelSize: (!root.airplaneMode && root.online && !root.wiredOnly) ? Math.max(10, Theme.iconSize - Theme.scaled(3)) : Theme.iconSize
                         color: (root.airplaneMode || !root.online) ? Theme.powerRed : Theme.barIconColor
@@ -251,8 +250,9 @@ Item {
                         Behavior on color { ColorAnimation { duration: Theme.animFast } }
                     }
 
-                    // Network Reading
+                    // Network Reading (hidden by default; opt-in via WidgetSettings.showNetSpeedText)
                     Text {
+                        visible: WidgetSettings.showNetSpeedText
                         text: {
                             if (root.airplaneMode) return "OFF";
                             if (!root.online) return "DISC";
@@ -522,7 +522,7 @@ Item {
             // ================= SCREEN TIME (COMPACT, HOVER ONLY) =================
             Item {
                 id: screenTimeItem
-                visible: WidgetSettings.enableResources && WidgetSettings.enableScreenTime && root.anyHovered
+                visible: WidgetSettings.enableResources && WidgetSettings.showScreenTimeOnHover && root.anyHovered
                 implicitWidth: stBarRow.implicitWidth + Theme.scaled(10)
                 height: Theme.pillHeight - Theme.scaled(6)
                 Layout.alignment: Qt.AlignVCenter

@@ -71,8 +71,8 @@ Item {
         border.color: Theme.barPillBorderColor
         antialiasing: true
 
-        Behavior on width { NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutBack; easing.overshoot: 1.1 } }
-        Behavior on color { ColorAnimation { duration: Theme.animFast } }
+        Behavior on width { NumberAnimation { duration: Theme.animFast; easing.type: Theme.animEasing } }
+        Behavior on color { ColorAnimation { duration: Theme.animEffectsFast } }
 
         MouseArea {
             id: pillHoverArea
@@ -178,11 +178,11 @@ Item {
                     // Remove border from non-active workspaces
                     border.width: 0
 
-                    // Bouncy Morphing Animations
-                    Behavior on width { NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutBack; easing.overshoot: 1.1 } }
-                    Behavior on height { NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutBack; easing.overshoot: 1.1 } }
-                    Behavior on color { ColorAnimation { duration: Theme.animFast } }
-                    Behavior on radius { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
+                    // Smooth Morphing Animations
+                    Behavior on width { NumberAnimation { duration: Theme.animFast; easing.type: Theme.animEasing } }
+                    Behavior on height { NumberAnimation { duration: Theme.animFast; easing.type: Theme.animEasing } }
+                    Behavior on color { ColorAnimation { duration: Theme.animEffectsFast } }
+                    Behavior on radius { NumberAnimation { duration: Theme.animFast; easing.type: Theme.animEasing } }
 
                     // Subtle Hover & Press Feedback
                     scale: wsMouse.pressed ? 0.94 : (wsMouse.containsMouse ? 1.05 : 1.0)

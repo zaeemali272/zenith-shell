@@ -234,7 +234,7 @@ PanelWindow {
 
             readonly property real startX: -width
             readonly property real dockX: Math.max(Theme.scaled(20), rightLayout.x + rightLayout.width - width - Theme.scaled(8))
-            readonly property real approachX: Math.max(Theme.scaled(20), dockX - Theme.scaled(68))
+            readonly property real approachX: Math.max(Theme.scaled(20), dockX - Theme.scaled(115))
             readonly property real centerX: x + width / 2
 
             readonly property bool catMakingRoom: false
@@ -477,6 +477,7 @@ PanelWindow {
             height: Theme.pillHeight
             opacity: BarSettings.entryAnimation ? 0 : 1
             z: 1
+            Behavior on x { NumberAnimation { duration: Theme.animFast; easing.type: Theme.animEasing } }
         }
 
         // Active Window Title pill (separate pill, combined inside leftWell, or hidden when inside workspace)
@@ -509,6 +510,7 @@ PanelWindow {
             property rect lockedPopupRect: Qt.rect(0, 0, 0, 0)
 
             visible: BarSettings.showActiveWindow && !isInsideWorkspace && displayTitle !== "" && fitsSpace
+            Behavior on width { NumberAnimation { duration: Theme.animFast; easing.type: Theme.animEasing } }
             anchors.left: leftSide.right
             anchors.leftMargin: isInsideLeftWell ? Theme.scaled(0) : (Theme.barIsCombined ? Theme.scaled(10) : Theme.pillSpacing)
             anchors.verticalCenter: parent.verticalCenter
@@ -813,6 +815,7 @@ PanelWindow {
             height: Theme.pillHeight
             opacity: BarSettings.entryAnimation ? 0 : 1
             z: 1
+            Behavior on x { NumberAnimation { duration: Theme.animFast; easing.type: Theme.animEasing } }
             
             x: {
                 let screenW = (screen ? screen.width : Theme.screenWidth);
@@ -870,6 +873,24 @@ PanelWindow {
             border.color: Theme.barModuleBorder
             border.width: 1
             antialiasing: true
+            opacity: rightLayout.opacity
+            z: 0
+        }
+
+        // --- RIGHT STATUS WELL (joins Resources/WiFi + Battery/QuickSettingsCluster into one pill) ---
+        StyledRect {
+            id: rightStatusWell
+            readonly property bool joinCluster: !Theme.barIsUnified && resourcesWidget.visible && quickSettingsCluster.visible
+            visible: joinCluster
+            anchors.verticalCenter: rightLayout.verticalCenter
+            x: rightLayout.x + resourcesWidget.x
+            width: (quickSettingsCluster.x + quickSettingsCluster.width) - resourcesWidget.x
+            Behavior on width { NumberAnimation { duration: Theme.animFast; easing.type: Theme.animEasing } }
+            height: Theme.pillHeight
+            radius: Theme.barIsSticky ? 0 : height / 2
+            color: Theme.pillColor
+            border.color: Theme.barPillBorderColor
+            border.width: Theme.barPillBorderWidth
             opacity: rightLayout.opacity
             z: 0
         }
@@ -965,6 +986,7 @@ PanelWindow {
             Resources { 
                 id: resourcesWidget
                 visible: (WidgetSettings.enableResources || (WidgetSettings.enableNetwork && HardwareService.hasNetworking)) && !Theme.isSmallScreen
+                joinedInCluster: rightStatusWell.joinCluster
             }
 
             // Combined divider: (Resources) | Audio & Brightness
@@ -1103,6 +1125,8 @@ PanelWindow {
             QuickSettingsCluster {
                 id: quickSettingsCluster
                 catDockedOrLanding: bar.roamingCatDocked || bar.roamingCatLanding
+                catDocked: bar.roamingCatDocked
+                joinedInCluster: rightStatusWell.joinCluster
             }
         }
     }

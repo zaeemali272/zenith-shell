@@ -68,6 +68,56 @@ ColumnLayout {
     }
 
     SettingRow {
+        label: "Bar Icon Style"
+        description: "Choose glyph style for status bar icons (Curved WiFi reflects live net speed)"
+
+        Rectangle {
+            width: Shell.Theme.scaled(312)
+            height: Shell.Theme.scaled(34)
+            radius: Shell.Theme.scaled(9)
+            color: Shell.Theme.cardBackground
+            border.color: Shell.Theme.cardBorder
+            border.width: 1
+
+            RowLayout {
+                anchors.fill: parent
+                anchors.margins: Shell.Theme.scaled(3)
+                spacing: Shell.Theme.scaled(3)
+
+                Repeater {
+                    model: [
+                        { id: "filled", label: "Filled" },
+                        { id: "outlined", label: "Outlined" },
+                        { id: "curved", label: "Curved" },
+                        { id: "rounded", label: "Rounded" }
+                    ]
+                    delegate: Rectangle {
+                        readonly property bool active: (AppearanceSettings.iconStyle || "filled") === modelData.id
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        radius: Shell.Theme.scaled(6)
+                        color: active ? Shell.Theme.accentColor : (iconStyleMouse.containsMouse ? Shell.Theme.cardBackgroundHover : "transparent")
+                        Text {
+                            anchors.centerIn: parent
+                            text: modelData.label
+                            font.pixelSize: Shell.Theme.scaled(10)
+                            font.weight: active ? Font.DemiBold : Font.Medium
+                            color: active ? Shell.Colors.on_primary : Shell.Theme.subtext0
+                        }
+                        MouseArea {
+                            id: iconStyleMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: AppearanceSettings.iconStyle = modelData.id
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    SettingRow {
         label: "Themed Status Bar Icons"
         description: "Tint all status bar glyphs automatically with the current theme accent color"
         MaterialSwitch {

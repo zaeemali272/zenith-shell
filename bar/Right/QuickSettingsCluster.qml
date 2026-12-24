@@ -24,33 +24,8 @@ Item {
     readonly property string batState: BatteryService.status
     readonly property bool acOnline: BatteryService.acOnline
     property bool catDockedOrLanding: false
-
-    readonly property bool wifiConnected: WifiService.currentState === "connected"
-    readonly property bool airplaneMode: HardwareService.hasWifi && WifiService.isAirplane
-    readonly property bool wiredOnly: !HardwareService.hasWifi && HardwareService.hasEthernet
-    readonly property bool wiredUp: wiredOnly && WifiService.ipv4Address !== ""
-    readonly property bool netOnline: wifiConnected || wiredUp
-    readonly property int netDown: ResourceService.netDown
-    readonly property int netUp: ResourceService.netUp
-
-    function formatNetSpeed(kb) {
-        if (kb <= 0) return "0K";
-        if (kb < 1000) return kb + "K";
-        if (kb < 1000000) return (kb / 1024).toFixed(1) + "M";
-        return (kb / 1048576).toFixed(1) + "G";
-    }
-
-    function wifiSpeedIcon() {
-        if (airplaneMode) return "󰀞";
-        if (!netOnline) return "󰤮";
-        if (wiredOnly) return "󰈀";
-        switch (ResourceService.netSpeedTier) {
-            case 4: return "󰤨";
-            case 3: return "󰤥";
-            case 2: return "󰤢";
-            default: return "󰤟";
-        }
-    }
+    property bool catDocked: false
+    property bool joinedInCluster: false
     readonly property color batFillCol: batPercent <= 15 ? "#ef4444" : Qt.rgba(1, 1, 1, 0.22)
     readonly property color batBorderCol: batPercent <= 15 ? "#ef4444" : "#ffffff"
 
@@ -125,16 +100,16 @@ Item {
         id: outerContainer
         height: Theme.pillHeight
         implicitHeight: Theme.pillHeight
-        width: clusterRow.implicitWidth + (Theme.barIsSticky ? Theme.scaled(15) : Theme.scaled(18))
+        width: clusterRow.implicitWidth + (root.joinedInCluster ? Theme.scaled(10) : (Theme.barIsSticky ? Theme.scaled(15) : Theme.scaled(18)))
         implicitWidth: width
         radius: Theme.barIsSticky ? 0 : height / 2
         topLeftRadius: Theme.barIsSticky ? 0 : height / 2
         topRightRadius: Theme.barIsSticky ? 0 : height / 2
         bottomLeftRadius: Theme.barIsSticky ? Theme.scaled(14) : height / 2
         bottomRightRadius: Theme.barIsSticky ? 0 : height / 2
-        color: Theme.pillColor
-        border.color: Theme.barPillBorderColor
-        border.width: Theme.barPillBorderWidth
+        color: root.joinedInCluster ? "transparent" : Theme.pillColor
+        border.color: root.joinedInCluster ? "transparent" : Theme.barPillBorderColor
+        border.width: root.joinedInCluster ? 0 : Theme.barPillBorderWidth
         antialiasing: true
 
         Behavior on width {
@@ -230,71 +205,6 @@ Item {
             }
 
 
-            // ================= WIFI + NETSPEED SUB-WIDGET =================
-            Item {
-                id: wifiSubBtn
-                height: Theme.scaled(28)
-                implicitHeight: Theme.scaled(28)
-                implicitWidth: wifiRow.implicitWidth + Theme.scaled(8)
-                Layout.preferredWidth: implicitWidth
-                Layout.preferredHeight: implicitHeight
-                Layout.alignment: Qt.AlignVCenter
-                visible: WidgetSettings.enableNetwork && HardwareService.hasNetworking && !HyprlandService.isFullscreen
-
-                scale: wifiMouse.pressed ? 0.94 : 1.0
-                Behavior on scale { NumberAnimation { duration: Theme.animInstant; easing.type: Easing.OutCubic } }
-
-                RowLayout {
-                    id: wifiRow
-                    anchors.centerIn: parent
-                    spacing: Theme.scaled(4)
-                    opacity: wifiMouse.containsMouse ? 0.72 : 1.0
-                    Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
-
-                    Text {
-                        text: root.wifiSpeedIcon()
-                        font.family: Theme.iconFont
-                        font.pixelSize: (!root.airplaneMode && root.netOnline && !root.wiredOnly)
-                            ? Math.max(11, Theme.iconSize - Theme.scaled(2))
-                            : Theme.iconSize
-                        color: (root.airplaneMode || !root.netOnline) ? Theme.red : Theme.barIconColor
-                        Layout.alignment: Qt.AlignVCenter
-                        Behavior on color { ColorAnimation { duration: Theme.animFast } }
-                    }
-
-                    Text {
-                        visible: WidgetSettings.showNetSpeedText
-                        text: {
-                            if (root.airplaneMode) return "OFF";
-                            if (!root.netOnline) return "DISC";
-                            return root.formatNetSpeed(root.netDown);
-                        }
-                        font.pixelSize: Theme.scaled(10.5)
-                        font.family: "JetBrains Mono"
-                        font.weight: Font.DemiBold
-                        color: (root.airplaneMode || !root.netOnline)
-                            ? Theme.red
-                            : ((root.netDown < 5 && root.netUp < 5) ? Theme.subtext0 : Theme.text)
-                        Layout.alignment: Qt.AlignVCenter
-                    }
-                }
-
-                MouseArea {
-                    id: wifiMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    acceptedButtons: Qt.LeftButton
-                    onContainsMouseChanged: {
-                        if (containsMouse) {
-                            qsHoverOpenTimer.stop();
-                            QuickSettingsService.barTriggerHovered = false;
-                        }
-                    }
-                    onClicked: QuickSettingsService.toggle("network")
-                }
-            }
-
             // ================= BATTERY SUB-WIDGET =================
             Item {
                 id: batSubBtn
@@ -376,16 +286,15 @@ Item {
                 Layout.preferredWidth: implicitWidth
                 Layout.preferredHeight: implicitHeight
                 Layout.alignment: Qt.AlignVCenter
-                opacity: visible ? 1.0 : 0.0
                 Behavior on implicitWidth { NumberAnimation { duration: Theme.animNormal; easing.type: Theme.animEasing } }
-                Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Theme.animEasing } }
 
                 scale: catMouse.pressed ? 0.94 : 1.0
-                Behavior on scale { NumberAnimation { duration: Theme.animInstant; easing.type: Easing.OutCubic } }
+                Behavior on scale { NumberAnimation { duration: Theme.animInstant; easing.type: Theme.animEasing } }
 
                 Image {
                     id: catSprite
                     anchors.centerIn: parent
+                    visible: BarSettings.showCat && (Theme.barIsVertical || !BarSettings.roamingCat || root.catDocked)
                     source: "../../assets/cat_f" + Math.floor(frameTimer.frameCount % 4) + ".png"
                     width: Theme.scaled(35)
                     height: Theme.scaled(26)

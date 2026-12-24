@@ -628,7 +628,7 @@ ColumnLayout {
         SettingRow {
             settingEnabled: WidgetSettings.enableNetwork
             label: "Show Live Net Speed Text"
-            description: "Display numeric KB/s or MB/s next to the WiFi icon; when off, WiFi curved bars reflect live speed against your laptop's all-time min/max"
+            description: "Display numeric KB/s or MB/s next to the WiFi icon (hidden by default)"
             MaterialSwitch {
                 checked: WidgetSettings.showNetSpeedText
                 onClicked: WidgetSettings.showNetSpeedText = checked
@@ -639,11 +639,11 @@ ColumnLayout {
         SettingRow {
             settingEnabled: WidgetSettings.enableResources
             label: "Show Screen Time on Hover"
-            description: "Reveal today's screen time inside the resources pill when hovering"
+            description: "Reveal today's screen time inside the resources pill when hovering (off by default)"
             MaterialSwitch {
-                checked: WidgetSettings.enableScreenTime
-                onClicked: WidgetSettings.enableScreenTime = checked
-                onToggled: WidgetSettings.enableScreenTime = checked
+                checked: WidgetSettings.showScreenTimeOnHover
+                onClicked: WidgetSettings.showScreenTimeOnHover = checked
+                onToggled: WidgetSettings.showScreenTimeOnHover = checked
             }
         }
 
@@ -669,7 +669,7 @@ ColumnLayout {
 
         SettingRow {
             label: "Enable Screen Time"
-            description: "Show active screen time in the system monitor on hover and on the lock screen"
+            description: "Track app usage and show screen time on the lock screen"
             MaterialSwitch {
                 checked: WidgetSettings.enableScreenTime
                 onClicked: WidgetSettings.enableScreenTime = checked

@@ -265,25 +265,36 @@ QtObject {
     readonly property color lowColor: Colors.secondary
     readonly property color criticalColor: Colors.error
 
-    // ===== Icons (Nerd Font) =====
-    readonly property string chargingIcon: "󰂄"
+    // ===== Icons (Nerd Font, reactive to AppearanceSettings.iconStyle) =====
+    readonly property string iconStyle: AppearanceSettings.iconStyle || "filled"
+    readonly property string chargingIcon: iconStyle === "outlined" ? "󰂆" : "󰂄"
     readonly property string pluggedIcon: "󰚥"
-    readonly property string iconHigh: "󰁹"
-    readonly property string iconMidHigh: "󰂀"
-    readonly property string iconMid: "󰁿"
-    readonly property string iconLow: "󰁾"
-    readonly property string iconCritical: "󰁼"
-    readonly property string volMute: "󰝟"
+    readonly property string iconHigh: iconStyle === "outlined" ? "󰂎" : "󰁹"
+    readonly property string iconMidHigh: iconStyle === "outlined" ? "󰂀" : "󰂀"
+    readonly property string iconMid: iconStyle === "outlined" ? "󰁿" : "󰁿"
+    readonly property string iconLow: iconStyle === "outlined" ? "󰁽" : "󰁾"
+    readonly property string iconCritical: iconStyle === "outlined" ? "󰁺" : "󰁼"
+    readonly property string volMute: iconStyle === "outlined" ? "󰸈" : "󰝟"
     readonly property string volLow: "󰕿"
     readonly property string volMid: "󰖀"
-    readonly property string volHigh: "󰕾"
-    readonly property string btIcon: "󰂯"
-    readonly property string netIcon: ""
+    readonly property string volHigh: iconStyle === "rounded" ? "󰓃" : "󰕾"
+    readonly property string btIcon: iconStyle === "outlined" ? "󰂲" : "󰂯"
+    readonly property string netIcon: iconStyle === "outlined" ? "󰖩" : (iconStyle === "rounded" ? "󰀂" : "")
     readonly property string netUpIcon: ""
     readonly property string netDownIcon: ""
     readonly property string cpuIcon: ""
     readonly property string memIcon: ""
     readonly property string tempIcon: ""
+
+    function wifiIconForTier(tier) {
+        if (iconStyle === "curved") {
+            if (tier >= 4) return "󰤨";
+            if (tier === 3) return "󰤥";
+            if (tier === 2) return "󰤢";
+            return "󰤟";
+        }
+        return netIcon;
+    }
 
     function batteryLevel(percent) {
         if (percent <= critical) return "critical";

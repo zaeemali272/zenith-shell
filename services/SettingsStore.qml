@@ -18,7 +18,7 @@ Item {
             keys: [
                 "menuOpacity", "tooltipOpacity", "settingsOpacity", "glassBlur",
                 "fontFamily", "fontSize", "iconSize", "iconFont",
-                "menuRadius", "menuPadding", "menuSpacing", "iconTheme",
+                "menuRadius", "menuPadding", "menuSpacing", "iconTheme", "iconStyle",
                 "themedBarIcons", "barIconsColor", "themeCatColor", "catPermanentColor", "thunarTheme"
             ]
         },
@@ -91,7 +91,7 @@ Item {
         {
             name: "widget",
             obj: WidgetSettings,
-            keys: ["enableMedia", "enableBattery", "enableResources", "enableNetwork", "showNetSpeedText", "enablePowerProfiles", "enableWeather", "enableScreenTime"]
+            keys: ["enableMedia", "enableBattery", "enableResources", "enableNetwork", "showNetSpeedText", "enablePowerProfiles", "enableWeather", "enableScreenTime", "showScreenTimeOnHover"]
         },
         {
             name: "workspace",
