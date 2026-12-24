@@ -599,7 +599,7 @@ MenuWindow {
                                     height: Shell.Theme.scaled(18)
                                     appName: modelData.name || ""
                                     desktopEntry: modelData.appId || ""
-                                    iconName: (modelData.appId || "").toLowerCase()
+                                    iconName: modelData.iconName || (modelData.appId || "").toLowerCase()
                                 }
                             }
 

@@ -229,25 +229,32 @@ def get_open_websites():
 
 
 def normalize_pkg(comm):
-    low = comm.lower().strip()
+    clean = comm.lstrip(".").strip()
+    low = re.sub(r"-wrapp(ed)?$|-wra$", "", clean.lower()).strip()
+
+    if low.startswith(("kworker", "ksoftirqd", "kswapd", "rcu", "migration", "watchdog", "irq/")):
+        return ("linux-kernel", "Linux Kernel", "system-run")
     if low in ("brave", "brave-origin", "chrome_crashpad_handler", "chrome_crashpad") or low.startswith("brave"):
-        return ("brave-browser", "Brave")
+        return ("brave-browser", "Brave", "brave-browser")
     if low.startswith("zen"):
-        return ("zen", "Zen Browser")
+        return ("zen", "Zen Browser", "zen")
     if low.startswith("firefox"):
-        return ("firefox", "Firefox")
+        return ("firefox", "Firefox", "firefox")
     if low.startswith("python"):
-        return ("python", "Python")
-    if low.startswith("antigravity"):
-        return ("antigravity", "Antigravity")
-    if low.startswith("quickshell"):
-        return ("quickshell", "Quickshell")
+        return ("python", "Python", "python")
+    if low in ("agy", "antigravity") or low.startswith("antigravity"):
+        return ("antigravity", "Antigravity", "antigravity")
+    if low.startswith("quickshell") or low == "qs":
+        return ("quickshell", "Quickshell", "utilities-terminal")
     if low in ("kitty", "kitten"):
-        return ("kitty", "Kitty")
-    if low in ("hyprland", "xdg-desktop-portal-hyprland", "hyprpolkitagent"):
-        return ("hyprland", "Hyprland")
-    clean = comm.lstrip(".")
-    return (low, clean[:1].upper() + clean[1:] if clean else comm)
+        return ("kitty", "Kitty", "kitty")
+    if low in ("hyprland", "xdg-desktop-portal-hyprland", "hyprpolkitagent", "hyprsunset", "awww-daemon"):
+        return ("hyprland", "Hyprland", "preferences-desktop-display")
+    if low in ("pipewire", "wireplumber", "pipewire-pulse"):
+        return ("pipewire", "PipeWire Audio", "audio-card")
+    if low.startswith("systemd") or low in ("dbus-daemon", "dbus-broker"):
+        return ("systemd", "Systemd", "preferences-system")
+    return (low, clean[:1].upper() + clean[1:] if clean else comm, low)
 
 
 def get_grouped_packages(sort_by="cpu"):
@@ -269,12 +276,13 @@ def get_grouped_packages(sort_by="cpu"):
             comm = " ".join(parts[1:-3])
             if comm == "ps":
                 continue
-            key, label = normalize_pkg(comm)
+            key, label, icon_name = normalize_pkg(comm)
             if key not in groups:
                 groups[key] = {
                     "key": key,
                     "name": label,
                     "appId": key,
+                    "iconName": icon_name,
                     "pid": pid,
                     "count": 0,
                     "cpu": 0.0,
@@ -300,6 +308,7 @@ def get_grouped_packages(sort_by="cpu"):
         items.append({
             "pid": g["pid"],
             "appId": g["appId"],
+            "iconName": g["iconName"],
             "name": g["name"],
             "count": g["count"],
             "cpu": round(g["cpu"], 1),
