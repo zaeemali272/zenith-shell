@@ -236,7 +236,11 @@ def get_open_websites():
                 clean = re.sub(r"\s*[-–—]\s*Brave(\s+Origin)?\s*$", "", title, flags=re.IGNORECASE).strip()
                 if clean and clean not in seen:
                     seen.add(clean)
-                    websites.append({"browser": "Brave", "title": clean})
+                    websites.append({
+                        "browser": "Brave",
+                        "title": clean,
+                        "address": c.get("address", ""),
+                    })
     except Exception:
         pass
     return websites

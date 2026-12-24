@@ -5,6 +5,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Wayland
 import "components"
 import "../" as Shell
@@ -438,9 +439,19 @@ MenuWindow {
 
                         RowLayout {
                             Layout.fillWidth: true
-                            Text { text: "↓ " + root.fmtSpeed(Services.ResourceService.netDown) + "   ↑ " + root.fmtSpeed(Services.ResourceService.netUp); color: Shell.Theme.subtext1; font.pixelSize: Shell.Theme.scaled(10) }
-                            Item { Layout.fillWidth: true }
-                            Text { text: Services.ResourceService.netIface || "offline"; color: Shell.Theme.subtext0; font.pixelSize: Shell.Theme.scaled(10) }
+                            Text {
+                                text: root.diskList.length > 1
+                                    ? root.diskList.map(d => d.mount + " " + d.percent + "%").join("  •  ")
+                                    : ("↓ " + root.fmtSpeed(Services.ResourceService.netDown) + "   ↑ " + root.fmtSpeed(Services.ResourceService.netUp))
+                                color: Shell.Theme.subtext1; font.pixelSize: Shell.Theme.scaled(10)
+                                elide: Text.ElideRight; Layout.fillWidth: true
+                            }
+                            Text {
+                                text: root.diskList.length > 1
+                                    ? ("↓ " + root.fmtSpeed(Services.ResourceService.netDown) + " ↑ " + root.fmtSpeed(Services.ResourceService.netUp))
+                                    : (Services.ResourceService.netIface || "offline")
+                                color: Shell.Theme.subtext0; font.pixelSize: Shell.Theme.scaled(10)
+                            }
                         }
                     }
                 }
@@ -471,8 +482,12 @@ MenuWindow {
                             implicitWidth: Math.min(Shell.Theme.scaled(360), webRow.implicitWidth + Shell.Theme.scaled(16))
                             implicitHeight: Shell.Theme.scaled(26)
                             radius: 999
-                            color: Qt.rgba(Shell.Colors.primary.r, Shell.Colors.primary.g, Shell.Colors.primary.b, 0.12)
-                            border.color: Qt.rgba(Shell.Colors.primary.r, Shell.Colors.primary.g, Shell.Colors.primary.b, 0.30)
+                            color: webMouse.containsMouse
+                                ? Qt.rgba(Shell.Colors.primary.r, Shell.Colors.primary.g, Shell.Colors.primary.b, 0.24)
+                                : Qt.rgba(Shell.Colors.primary.r, Shell.Colors.primary.g, Shell.Colors.primary.b, 0.12)
+                            border.color: webMouse.containsMouse
+                                ? Shell.Colors.primary
+                                : Qt.rgba(Shell.Colors.primary.r, Shell.Colors.primary.g, Shell.Colors.primary.b, 0.30)
                             border.width: 1
 
                             RowLayout {
@@ -489,6 +504,20 @@ MenuWindow {
                                     font.weight: Font.Medium
                                     elide: Text.ElideRight
                                     Layout.fillWidth: true
+                                }
+                            }
+
+                            MouseArea {
+                                id: webMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    let addr = modelData.address ? String(modelData.address) : "";
+                                    root.dismissed();
+                                    if (addr !== "") {
+                                        Hyprland.dispatch('hl.dsp.focus({ window = "address:' + addr + '" })');
+                                    }
                                 }
                             }
                         }
