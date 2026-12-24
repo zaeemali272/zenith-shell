@@ -129,7 +129,7 @@ Item {
             interval: 240
             repeat: false
             onTriggered: {
-                if (BarSettings.hoverOpenMenus && qsClusterHover.hovered && !batMouse.containsMouse
+                if (BarSettings.hoverOpenMenus && qsClusterHover.hovered && !batMouse.containsMouse && !catMouse.containsMouse
                     && !QuickSettingsService.qsVisible && !DynamicIslandService.active) {
                     QuickSettingsService.hoverOpen("main");
                 }
@@ -139,7 +139,7 @@ Item {
         HoverHandler {
             id: qsClusterHover
             onHoveredChanged: {
-                let effectiveHover = hovered && !batMouse.containsMouse;
+                let effectiveHover = hovered && !batMouse.containsMouse && !catMouse.containsMouse;
                 QuickSettingsService.barTriggerHovered = effectiveHover;
                 if (effectiveHover && BarSettings.hoverOpenMenus && !QuickSettingsService.qsVisible && !DynamicIslandService.active) {
                     qsHoverOpenTimer.restart();
@@ -276,7 +276,7 @@ Item {
             // ================= CAT WIDGET =================
             Item {
                 id: catSubBtn
-                visible: BarSettings.showCat
+                visible: BarSettings.showCat && (Theme.barIsVertical || !BarSettings.roamingCat)
                 height: Theme.scaled(28)
                 implicitHeight: Theme.scaled(28)
                 implicitWidth: visible ? Theme.scaled(35) : 0
@@ -330,6 +330,12 @@ Item {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    onContainsMouseChanged: {
+                        if (containsMouse) {
+                            qsHoverOpenTimer.stop();
+                            QuickSettingsService.barTriggerHovered = false;
+                        }
+                    }
                     onClicked: (mouse) => {
                         if (mouse.button === Qt.LeftButton) {
                             QuickSettingsService.toggle("main");

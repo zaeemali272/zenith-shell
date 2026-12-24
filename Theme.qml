@@ -185,7 +185,7 @@ QtObject {
         ? Math.max(scaled(28), barHeight - scaled(12))
         : scaled(BarSettings.height ? BarSettings.height : PillSettings.height)
     readonly property int pillRadius: barIsCombined
-        ? (barIsEdgeDocked ? scaled(10) : Math.round(pillHeight / 2))
+        ? Math.round(pillHeight / 2)
         : scaled(BarSettings.radius ? BarSettings.radius : PillSettings.radius)
     readonly property int pillPadding: scaled(PillSettings.padding)
     readonly property int extraPillPadding: scaled(PillSettings.extraPadding)

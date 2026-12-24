@@ -520,7 +520,7 @@ Item {
             // ================= SCREEN TIME (COMPACT, HOVER ONLY) =================
             Item {
                 id: screenTimeItem
-                visible: WidgetSettings.enableResources && root.anyHovered
+                visible: WidgetSettings.enableResources && WidgetSettings.enableScreenTime && root.anyHovered
                 implicitWidth: stBarRow.implicitWidth + Theme.scaled(10)
                 height: Theme.pillHeight - Theme.scaled(6)
                 Layout.alignment: Qt.AlignVCenter
@@ -661,14 +661,23 @@ Item {
                     }
                 }
 
-                // Full-window transparent hover detection overlay
+                // Full-window transparent hover & click overlay
                 MouseArea {
                     id: resHoverArea
                     anchors.fill: parent
                     z: 99
                     hoverEnabled: true
-                    acceptedButtons: Qt.NoButton
+                    cursorShape: Qt.PointingHandCursor
+                    acceptedButtons: Qt.LeftButton | Qt.MiddleButton
                     onContainsMouseChanged: resTooltipPopup.updateHoverState()
+                    onClicked: (mouse) => {
+                        root.tooltipOpen = false;
+                        if (mouse.button === Qt.MiddleButton) {
+                            root.launchBtop();
+                        } else {
+                            ResourceService.monitorOpen = true;
+                        }
+                    }
                 }
             }
         }

@@ -32,6 +32,7 @@ Item {
 
     readonly property double dailyProgress: Math.max(0, Math.min(1, todaySeconds / dailyGoalSeconds))
     readonly property string todayFormatted: formatDuration(todaySeconds)
+    readonly property string remaining24hFormatted: formatDuration(Math.max(0, dailyGoalSeconds - todaySeconds))
     readonly property string sessionFormatted: formatDuration(sessionSeconds)
     readonly property string uptimeFormatted: formatDuration(uptimeSeconds)
 
@@ -60,6 +61,10 @@ Item {
     function _prettyAppName(rawId) {
         if (!rawId) return "Desktop";
         let s = String(rawId).trim();
+        let low = s.toLowerCase();
+        if (low.indexOf("brave") !== -1) return "Brave";
+        if (low === "zen") return "Zen Browser";
+        if (low === "kitty") return "Kitty";
         // Handle reverse-DNS appIds like org.mozilla.firefox or com.obsproject.Studio
         if (s.indexOf(".") !== -1) {
             let parts = s.split(".");

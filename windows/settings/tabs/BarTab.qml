@@ -457,6 +457,16 @@ ColumnLayout {
         }
 
         SettingRow {
+            label: "Combine Active Window"
+            description: "Place the focused window title inside the Workspaces capsule"
+            MaterialSwitch {
+                checked: BarSettings.combineActiveWindow
+                onClicked: BarSettings.combineActiveWindow = checked
+                onToggled: BarSettings.combineActiveWindow = checked
+            }
+        }
+
+        SettingRow {
             label: "Show Volume & Brightness"
             description: "Display interactive volume and brightness percentage chips (scroll to adjust)"
             MaterialSwitch {
@@ -493,6 +503,38 @@ ColumnLayout {
                 checked: BarSettings.showCat
                 onClicked: BarSettings.showCat = checked
                 onToggled: BarSettings.showCat = checked
+            }
+        }
+
+        SettingRow {
+            label: "Roaming Bar Cat"
+            description: "Let the cat patrol across the horizontal bar with rocket leaps; disable to keep it in the corner"
+            MaterialSwitch {
+                checked: BarSettings.roamingCat
+                onClicked: BarSettings.roamingCat = checked
+                onToggled: BarSettings.roamingCat = checked
+            }
+        }
+
+        SettingRow {
+            visible: BarSettings.showCat && BarSettings.roamingCat
+            label: "Cat Run Speed"
+            description: "How fast the roaming cat runs across the bar (1 = slow, 8 = fast)"
+            NumberInput {
+                from: 1; to: 8; step: 1
+                value: Math.round(BarSettings.roamingCatSpeed)
+                onValueModified: BarSettings.roamingCatSpeed = value
+            }
+        }
+
+        SettingRow {
+            visible: BarSettings.showCat && BarSettings.roamingCat
+            label: "Cat Rest Time (s)"
+            description: "Seconds the cat pauses near the battery icon at the end of each round (0 = no pause)"
+            NumberInput {
+                from: 0; to: 15; step: 1
+                value: BarSettings.roamingCatPauseSec
+                onValueModified: BarSettings.roamingCatPauseSec = value
             }
         }
 
@@ -543,6 +585,16 @@ ColumnLayout {
                 checked: WidgetSettings.enableNetwork
                 onClicked: WidgetSettings.enableNetwork = checked
                 onToggled: WidgetSettings.enableNetwork = checked
+            }
+        }
+
+        SettingRow {
+            label: "Enable Screen Time"
+            description: "Show active screen time in the system monitor on hover and on the lock screen"
+            MaterialSwitch {
+                checked: WidgetSettings.enableScreenTime
+                onClicked: WidgetSettings.enableScreenTime = checked
+                onToggled: WidgetSettings.enableScreenTime = checked
             }
         }
 

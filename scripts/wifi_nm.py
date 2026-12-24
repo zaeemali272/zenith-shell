@@ -198,11 +198,15 @@ def main():
             ssid = sys.argv[2]
             password = sys.argv[3] if len(sys.argv) >= 4 else ""
             if password:
-                res = run_cmd(["nmcli", "dev", "wifi", "connect", ssid, "password", password])
+                # Clear any stale/broken profile for this SSID so nmcli creates a clean one with the new password
+                subprocess.run(["nmcli", "connection", "delete", "id", ssid], capture_output=True, timeout=5)
+                res = subprocess.run(["nmcli", "dev", "wifi", "connect", ssid, "password", password], capture_output=True, text=True, timeout=25)
             else:
-                res = run_cmd(["nmcli", "dev", "wifi", "connect", ssid])
-            print(res)
-            return
+                res = subprocess.run(["nmcli", "dev", "wifi", "connect", ssid], capture_output=True, text=True, timeout=25)
+            out = (res.stdout or res.stderr or "").strip()
+            if out:
+                print(out)
+            sys.exit(res.returncode)
         elif cmd == "disconnect":
             dev = run_cmd(["sh", "-c", "nmcli -t -f DEVICE,TYPE dev | grep ':wifi' | cut -d: -f1 | head -n1"])
             if dev:

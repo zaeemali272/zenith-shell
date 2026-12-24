@@ -1264,7 +1264,7 @@ PanelWindow {
                             interval: 240
                             repeat: false
                             onTriggered: {
-                                if (BarSettings.hoverOpenMenus && (vCatQsHover.hovered || vQsBtnHover.hovered)
+                                if (BarSettings.hoverOpenMenus && vQsBtnHover.hovered
                                     && !QuickSettingsService.qsVisible && !DynamicIslandService.active) {
                                     QuickSettingsService.hoverOpen("main");
                                 }
@@ -1273,15 +1273,7 @@ PanelWindow {
 
                         HoverHandler {
                             id: vCatQsHover
-                            onHoveredChanged: {
-                                QuickSettingsService.barTriggerHovered = hovered;
-                                if (hovered && BarSettings.hoverOpenMenus && !QuickSettingsService.qsVisible && !DynamicIslandService.active) {
-                                    vQsHoverOpenTimer.restart();
-                                } else {
-                                    vQsHoverOpenTimer.stop();
-                                    QuickSettingsService.scheduleHoverCheck();
-                                }
-                            }
+                            enabled: false
                         }
 
                         MouseArea {

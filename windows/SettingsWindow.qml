@@ -23,6 +23,11 @@ MenuWindow {
         if (targetTab > 0) {
             view.currentIndex = targetTab;
         }
+        settingsFlickable.forceActiveFocus();
+    }
+
+    onVisibleChanged: {
+        if (visible) settingsFlickable.forceActiveFocus();
     }
 
     Rectangle {
@@ -68,7 +73,8 @@ MenuWindow {
                             { name: "Battery", icon: "󰁹" },
                             { name: "Media", icon: "󰎆" },
                             { name: "Hyprland", icon: "󱓞" },
-                            { name: "Displays", icon: "󰍹" }
+                            { name: "Displays", icon: "󰍹" },
+                            { name: "Tools & HUD", icon: "󱁤" }
                         ]
                         delegate: Rectangle {
                             id: tabBtn
@@ -162,6 +168,7 @@ MenuWindow {
 
                 Flickable {
                     id: settingsFlickable
+                    focus: true
                     MenuComponents.FastWheel {}
                     anchors.fill: parent
                     anchors.margins: 10
@@ -169,6 +176,27 @@ MenuWindow {
                     boundsBehavior: Flickable.StopAtBounds
                     contentWidth: width
                     contentHeight: (view.children && view.children[view.currentIndex] ? view.children[view.currentIndex].implicitHeight : 0) + 40
+
+                    function scrollBy(delta) {
+                        let maxY = Math.max(0, contentHeight - height);
+                        contentY = Math.max(0, Math.min(maxY, contentY + delta));
+                    }
+
+                    Keys.onDownPressed: (event) => {
+                        view.currentIndex = Math.min(view.count - 1, view.currentIndex + 1);
+                        event.accepted = true;
+                    }
+                    Keys.onUpPressed: (event) => {
+                        view.currentIndex = Math.max(0, view.currentIndex - 1);
+                        event.accepted = true;
+                    }
+                    Keys.onPressed: (event) => {
+                        if (event.key === Qt.Key_PageDown) { scrollBy(height * 0.8); event.accepted = true; }
+                        else if (event.key === Qt.Key_PageUp) { scrollBy(-height * 0.8); event.accepted = true; }
+                        else if (event.key === Qt.Key_Home) { contentY = 0; event.accepted = true; }
+                        else if (event.key === Qt.Key_End) { contentY = Math.max(0, contentHeight - height); event.accepted = true; }
+                        else if (event.key === Qt.Key_Escape) { win.visible = false; event.accepted = true; }
+                    }
 
                     ScrollBar.vertical: ScrollBar {
                         parent: settingsFlickable
@@ -200,6 +228,7 @@ MenuWindow {
                         Tabs.MediaTab { Layout.fillWidth: true }
                         Tabs.HyprlandTab { Layout.fillWidth: true }
                         Tabs.DisplayTab { Layout.fillWidth: true }
+                        Tabs.ToolsTab { Layout.fillWidth: true }
                     }
                 }
             }

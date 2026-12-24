@@ -5,3 +5,15 @@ CheatsheetWindow CheatsheetWindow.qml
 ScreenCorners ScreenCorners.qml
 ScreenTimeWindow ScreenTimeWindow.qml
 ScreenshotOverlay ScreenshotOverlay.qml
+SystemMonitorWindow SystemMonitorWindow.qml
+RadialMenuWindow RadialMenuWindow.qml
+DropzoneShelfWindow DropzoneShelfWindow.qml
+WorkspaceStudioWindow WorkspaceStudioWindow.qml
+FocusTunnelWindow FocusTunnelWindow.qml
+ScreenLoupeWindow ScreenLoupeWindow.qml
+StandbyWindow StandbyWindow.qml
+ConstellationOverlay ConstellationOverlay.qml
+WindowOrbitWindow WindowOrbitWindow.qml
+JarvisOrbWindow JarvisOrbWindow.qml
+NetworkRadarWindow NetworkRadarWindow.qml
+BossShieldWindow BossShieldWindow.qml

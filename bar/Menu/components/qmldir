@@ -24,6 +24,7 @@ MailContent MailContent.qml
 RoadmapDetail RoadmapDetail.qml
 ThemeContent ThemeContent.qml
 QuickActionsContent QuickActionsContent.qml
+NotesContent NotesContent.qml
 ServicesContent ServicesContent.qml
 SettingsContent SettingsContent.qml
 

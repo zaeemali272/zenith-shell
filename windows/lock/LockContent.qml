@@ -1398,6 +1398,7 @@ Item {
         // Screen Time & Usage Card (opposite Pixel Snake, below SYSTEM)
         Rectangle {
             id: screenTimeCard
+            visible: WidgetSettings.enableScreenTime
             Layout.fillWidth: true
             implicitHeight: stCol.implicitHeight + Theme.scaled(26)
             radius: root.panelRadius
