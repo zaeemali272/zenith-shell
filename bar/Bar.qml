@@ -173,7 +173,7 @@ PanelWindow {
             easing.type: Easing.OutCubic
         }
 
-        // --- ROAMING BAR CAT (hops over pills/text, runs flat in blank spaces) ---
+        // --- ROAMING BAR CAT (rocket-leaps over wide pills, single-hops small ones, rests at battery) ---
         Item {
             id: roamingCat
             visible: BarSettings.showCat && BarSettings.roamingCat && !HyprlandService.isFullscreen && barVisual.width > 100
@@ -184,8 +184,13 @@ PanelWindow {
 
             readonly property real startX: -width
             readonly property real endX: barVisual.width
+            readonly property real restX: Math.max(Theme.scaled(20), barVisual.width - width - Theme.scaled(14))
             readonly property real centerX: x + width / 2
-            readonly property real hopPhase: {
+
+            property bool resting: false
+            property bool _restedThisRound: false
+
+            readonly property var activeZone: {
                 let cx = centerX;
                 let pad = Theme.scaled(4);
                 let lEnd = activeWindowPill.visible ? (activeWindowPill.x + activeWindowPill.width) : (leftSide.x + leftSide.width);
@@ -194,31 +199,51 @@ PanelWindow {
                     { s: centerSide.x - pad, e: centerSide.x + centerSide.width + pad },
                     { s: rightLayout.x - pad, e: rightLayout.x + rightLayout.width + pad }
                 ];
-                let hopLen = Math.max(40, Theme.scaled(64));
                 for (let i = 0; i < zones.length; i++) {
                     let z = zones[i];
                     if (z.e > z.s && cx >= z.s && cx <= z.e) {
-                        return ((cx - z.s) % hopLen) / hopLen;
+                        return { p: (cx - z.s) / (z.e - z.s), w: (z.e - z.s) };
                     }
                 }
-                return -1;
+                return null;
             }
-            readonly property real jumpArc: hopPhase >= 0 ? Math.sin(hopPhase * Math.PI) : 0
-            readonly property real jumpTilt: hopPhase >= 0 ? (Math.cos(hopPhase * Math.PI) * -12) : 0
+            readonly property bool isLeaping: activeZone !== null
+            readonly property bool isRocketLeap: isLeaping && activeZone.w > Theme.scaled(120)
+            readonly property real jumpArc: isLeaping ? Math.sin(activeZone.p * Math.PI) : 0
+            readonly property real jumpTilt: isLeaping ? (isRocketLeap ? (Math.cos(activeZone.p * Math.PI) * -14 - 4) : (Math.cos(activeZone.p * Math.PI) * -12)) : 0
             x: startX
-            anchors.verticalCenterOffset: -jumpArc * Theme.scaled(9)
+            anchors.verticalCenterOffset: -jumpArc * Theme.scaled(isRocketLeap ? 11 : 9)
             rotation: jumpTilt
+
+            Timer {
+                id: roamRestTimer
+                interval: Math.max(100, BarSettings.roamingCatPauseSec * 1000)
+                repeat: false
+                onTriggered: roamingCat.resting = false
+            }
 
             Timer {
                 id: roamMoveTimer
                 interval: 33
                 repeat: true
-                running: roamingCat.visible && !roamCatMouse.containsMouse
+                running: roamingCat.visible && !roamCatMouse.containsMouse && !roamingCat.resting
                 onTriggered: {
-                    let speed = Math.max(2.0, Theme.scale * 2.2);
+                    let baseSpeed = Math.max(0.8, Theme.scale * BarSettings.roamingCatSpeed);
+                    let speed = roamingCat.isRocketLeap ? (baseSpeed * 2.8) : baseSpeed;
                     let nx = roamingCat.x + speed;
+
+                    // Pause near the battery icon at the end of the round
+                    if (!roamingCat._restedThisRound && BarSettings.roamingCatPauseSec > 0 && nx >= roamingCat.restX) {
+                        roamingCat.x = roamingCat.restX;
+                        roamingCat._restedThisRound = true;
+                        roamingCat.resting = true;
+                        roamRestTimer.restart();
+                        return;
+                    }
+
                     if (nx >= roamingCat.endX) {
                         roamingCat.x = roamingCat.startX;
+                        roamingCat._restedThisRound = false;
                     } else {
                         roamingCat.x = nx;
                     }
@@ -229,13 +254,15 @@ PanelWindow {
                 id: roamCatFrameTimer
                 property int frameCount: 0
                 interval: {
+                    let base = 140;
                     switch (PowerProfileService.currentProfile) {
-                        case "performance": return 110;
-                        case "balanced": return 140;
-                        default: return 180;
+                        case "performance": base = 110; break;
+                        case "balanced": base = 140; break;
+                        default: base = 175; break;
                     }
+                    return Math.max(55, Math.round(base * (2.0 / Math.max(1, BarSettings.roamingCatSpeed))));
                 }
-                running: roamingCat.visible && !roamCatMouse.containsMouse
+                running: roamingCat.visible && !roamCatMouse.containsMouse && !roamingCat.resting
                 repeat: true
                 onTriggered: frameCount++
             }

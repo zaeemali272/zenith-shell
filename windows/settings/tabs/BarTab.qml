@@ -508,11 +508,33 @@ ColumnLayout {
 
         SettingRow {
             label: "Roaming Bar Cat"
-            description: "Let the cat patrol across the horizontal bar with icon dodge; disable to keep it in the corner"
+            description: "Let the cat patrol across the horizontal bar with rocket leaps; disable to keep it in the corner"
             MaterialSwitch {
                 checked: BarSettings.roamingCat
                 onClicked: BarSettings.roamingCat = checked
                 onToggled: BarSettings.roamingCat = checked
+            }
+        }
+
+        SettingRow {
+            visible: BarSettings.showCat && BarSettings.roamingCat
+            label: "Cat Run Speed"
+            description: "How fast the roaming cat runs across the bar (1 = slow, 8 = fast)"
+            NumberInput {
+                from: 1; to: 8; step: 1
+                value: Math.round(BarSettings.roamingCatSpeed)
+                onValueModified: BarSettings.roamingCatSpeed = value
+            }
+        }
+
+        SettingRow {
+            visible: BarSettings.showCat && BarSettings.roamingCat
+            label: "Cat Rest Time (s)"
+            description: "Seconds the cat pauses near the battery icon at the end of each round (0 = no pause)"
+            NumberInput {
+                from: 0; to: 15; step: 1
+                value: BarSettings.roamingCatPauseSec
+                onValueModified: BarSettings.roamingCatPauseSec = value
             }
         }
 
