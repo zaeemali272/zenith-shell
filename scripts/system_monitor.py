@@ -129,27 +129,41 @@ def get_gpu_info():
             pass
 
     gpu_label = _detect_gpu_name()
-    for card in sorted(glob.glob("/sys/class/drm/card[0-9]/device")):
+    for card in sorted(glob.glob("/sys/class/drm/card*/device")):
+        if "-" in os.path.basename(os.path.dirname(card)):
+            continue
         busy = read_file(os.path.join(card, "gpu_busy_percent"))
         if busy != "":
             vram_used = read_file(os.path.join(card, "mem_info_vram_used"))
             vram_total = read_file(os.path.join(card, "mem_info_vram_total"))
+            vram_u_mb = int(int(vram_used) / (1024 * 1024)) if vram_used.isdigit() else 0
+            vram_t_mb = int(int(vram_total) / (1024 * 1024)) if vram_total.isdigit() else 0
+            vram_pct = round((vram_u_mb / vram_t_mb) * 100) if vram_t_mb > 0 else 0
             temp_val = 0
             for hw in glob.glob(os.path.join(card, "hwmon/hwmon*/temp1_input")):
                 t = read_file(hw)
                 if t.isdigit():
                     temp_val = int(int(t) / 1000)
                     break
+            gpu_freq = ""
+            for line in read_file(os.path.join(card, "pp_dpm_sclk")).splitlines():
+                if "*" in line:
+                    m = re.search(r"(\d+\s*M[Hh]z)", line)
+                    if m:
+                        gpu_freq = m.group(1)
+                    break
             return {
                 "available": True,
                 "name": gpu_label,
                 "util": int(float(busy)),
-                "vramUsedMb": int(int(vram_used) / (1024 * 1024)) if vram_used.isdigit() else 0,
-                "vramTotalMb": int(int(vram_total) / (1024 * 1024)) if vram_total.isdigit() else 0,
+                "vramUsedMb": vram_u_mb,
+                "vramTotalMb": vram_t_mb,
+                "vramPercent": vram_pct,
+                "freq": gpu_freq,
                 "temp": temp_val,
             }
 
-    return {"available": False, "name": gpu_label, "util": 0, "vramUsedMb": 0, "vramTotalMb": 0, "temp": 0}
+    return {"available": False, "name": gpu_label, "util": 0, "vramUsedMb": 0, "vramTotalMb": 0, "vramPercent": 0, "freq": "", "temp": 0}
 
 
 def get_mem_info():

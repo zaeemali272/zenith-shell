@@ -330,7 +330,7 @@ MenuWindow {
                         Rectangle {
                             Layout.fillWidth: true; implicitHeight: Shell.Theme.scaled(6); radius: 999; color: Qt.rgba(255, 255, 255, 0.08)
                             Rectangle {
-                                width: parent.width * Math.max(0, Math.min(1, (root.gpuInfo.util || 0) / 100))
+                                width: parent.width * Math.max(0, Math.min(1, ((root.gpuInfo.util || 0) > 0 ? (root.gpuInfo.util || 0) : (root.gpuInfo.vramPercent || 0)) / 100))
                                 height: parent.height; radius: 999; color: Shell.Colors.secondary
                                 Behavior on width { NumberAnimation { duration: Shell.Theme.animNormal; easing.type: Easing.OutCubic } }
                             }
@@ -339,13 +339,13 @@ MenuWindow {
                         RowLayout {
                             Layout.fillWidth: true
                             Text {
-                                text: root.gpuInfo.vramTotalMb > 0 ? ("VRAM " + root.gpuInfo.vramUsedMb + " / " + root.gpuInfo.vramTotalMb + " MB") : "Shared Memory"
+                                text: root.gpuInfo.vramTotalMb > 0 ? ("VRAM " + root.gpuInfo.vramUsedMb + "/" + root.gpuInfo.vramTotalMb + " MB (" + (root.gpuInfo.vramPercent || 0) + "%)") : "Shared Memory"
                                 color: Shell.Theme.subtext1; font.pixelSize: Shell.Theme.scaled(10)
                             }
                             Item { Layout.fillWidth: true }
                             Text {
-                                visible: (root.gpuInfo.temp || 0) > 0
-                                text: "Temp " + root.gpuInfo.temp + "°C"
+                                visible: (root.gpuInfo.freq || "") !== "" || (root.gpuInfo.temp || 0) > 0
+                                text: ((root.gpuInfo.freq || "") !== "" ? (root.gpuInfo.freq + ((root.gpuInfo.temp || 0) > 0 ? "  •  " : "")) : "") + ((root.gpuInfo.temp || 0) > 0 ? (root.gpuInfo.temp + "°C") : "")
                                 color: Shell.Theme.subtext0; font.pixelSize: Shell.Theme.scaled(10)
                             }
                         }
