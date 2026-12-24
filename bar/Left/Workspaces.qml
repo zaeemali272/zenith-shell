@@ -20,12 +20,49 @@ Item {
 
     readonly property HyprlandMonitor monitor: (QsWindow.window && QsWindow.window.monitor) ? QsWindow.window.monitor : null
     property int updateCounter: 0
+    property bool activeWinHovered: false
+    property Item activeWinAnchorItem: null
+    property int hoveredWorkspaceId: -1
+    property string hoveredWorkspaceName: ""
 
     readonly property bool showActiveInWorkspace: BarSettings.showActiveWindow && BarSettings.activeWindowMode === "workspace"
-    readonly property var activeTl: Hyprland.activeToplevel
+    readonly property var activeTl: {
+        workspaceBar.updateCounter;
+        if (Hyprland.activeToplevel) return Hyprland.activeToplevel;
+        let ws = Hyprland.focusedWorkspace;
+        if (ws && Hyprland.toplevels && Hyprland.toplevels.values) {
+            let tls = Hyprland.toplevels.values;
+            for (let i = 0; i < tls.length; i++) {
+                let t = tls[i];
+                if (t && t.workspace && t.workspace.id === ws.id) return t;
+            }
+        }
+        return null;
+    }
     readonly property var activeIpc: (activeTl && activeTl.lastIpcObject) ? activeTl.lastIpcObject : null
-    readonly property string activeRawTitle: activeTl ? (activeTl.title || "") : ""
-    readonly property string activeRawClass: activeTl ? ((activeIpc && (activeIpc.initialClass || activeIpc.class)) || (activeTl.wayland && activeTl.wayland.appId) || activeTl.appId || "") : ""
+    readonly property string activeRawTitle: {
+        workspaceBar.updateCounter;
+        if (activeTl && activeTl.title) return activeTl.title;
+        let ws = Hyprland.focusedWorkspace;
+        if (ws && ws.lastIpcObject && ws.lastIpcObject.lastwindowtitle) return String(ws.lastIpcObject.lastwindowtitle);
+        return "";
+    }
+    readonly property string activeRawClass: {
+        workspaceBar.updateCounter;
+        if (activeTl) return (activeIpc && (activeIpc.initialClass || activeIpc.class)) || (activeTl.wayland && activeTl.wayland.appId) || activeTl.appId || "";
+        let ws = Hyprland.focusedWorkspace;
+        if (ws && ws.lastIpcObject && ws.lastIpcObject.lastwindow) return String(ws.lastIpcObject.lastwindow);
+        return "";
+    }
+    readonly property int activeToplevelWsId: {
+        workspaceBar.updateCounter;
+        if (activeTl) {
+            if (activeTl.workspace && activeTl.workspace.id !== undefined) return activeTl.workspace.id;
+            if (activeIpc && activeIpc.workspace && activeIpc.workspace.id !== undefined) return activeIpc.workspace.id;
+        }
+        if (Hyprland.focusedWorkspace && activeRawTitle !== "") return Hyprland.focusedWorkspace.id;
+        return -1;
+    }
     readonly property string activeDisplayTitle: activeRawTitle !== "" ? activeRawTitle : activeRawClass
     readonly property string activeGlyph: {
         let info = getAppInfo(activeRawClass, activeRawTitle);
@@ -36,6 +73,22 @@ Item {
     Timer {
         id: wsDebounceTimer
         interval: 35
+        repeat: false
+        onTriggered: workspaceBar.updateCounter++
+    }
+
+    Connections {
+        target: workspaceBar.activeTl
+        ignoreUnknownSignals: true
+        function onWorkspaceChanged() { workspaceBar.updateCounter++; }
+        function onTitleChanged() { workspaceBar.updateCounter++; }
+        function onLastIpcObjectChanged() { workspaceBar.updateCounter++; }
+    }
+
+    Timer {
+        id: startupSyncTimer
+        interval: 250
+        running: true
         repeat: false
         onTriggered: workspaceBar.updateCounter++
     }
@@ -62,7 +115,6 @@ Item {
         implicitHeight: Theme.pillHeight
         width: row.implicitWidth + (Theme.barIsSticky ? Theme.scaled(10) : Theme.scaled(20))
         color: (Theme.barIsUnified || workspaceBar.isCombinedWithActive) ? "transparent" : (pillHoverArea.containsMouse ? Theme.pillHoverColor : Theme.pillColor)
-        radius: Theme.barIsSticky ? 0 : height / 2
         topLeftRadius: Theme.barIsSticky ? 0 : height / 2
         topRightRadius: Theme.barIsSticky ? 0 : height / 2
         bottomLeftRadius: Theme.barIsSticky ? 0 : height / 2
@@ -122,7 +174,14 @@ Item {
                     readonly property bool isIconsMode: WorkspaceSettings.displayStyle === "icons"
                     readonly property bool isHybridMode: WorkspaceSettings.displayStyle === "hybrid" || WorkspaceSettings.displayStyle === "numbers + icons"
                     readonly property bool hasIcons: (isIconsMode || isHybridMode) && wsGlyphs.length > 0
-                    readonly property bool hasActiveTitleInside: isCurrentActive && workspaceBar.showActiveInWorkspace && workspaceBar.activeDisplayTitle !== ""
+                    readonly property bool hasActiveTitleInside: isCurrentActive && workspaceBar.showActiveInWorkspace && workspaceBar.activeDisplayTitle !== "" && modelData && (workspaceBar.activeToplevelWsId === modelData.id || (workspaceBar.activeToplevelWsId === -1 && isOccupied))
+
+                    onHasActiveTitleInsideChanged: {
+                        if (!hasActiveTitleInside && workspaceBar.activeWinAnchorItem === wsBubble && !wsMouse.containsMouse) {
+                            workspaceBar.activeWinHovered = false;
+                            workspaceBar.activeWinAnchorItem = null;
+                        }
+                    }
 
                     // Bubble Dimensions
                     height: isCurrentActive 
@@ -194,6 +253,18 @@ Item {
                         anchors.margins: -Theme.scaled(4)
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
+                        onContainsMouseChanged: {
+                            if (modelData) {
+                                if (containsMouse) {
+                                    workspaceBar.hoveredWorkspaceId = modelData.id;
+                                    workspaceBar.hoveredWorkspaceName = modelData.name ? String(modelData.name) : String(modelData.id);
+                                    workspaceBar.activeWinAnchorItem = wsBubble;
+                                    workspaceBar.activeWinHovered = true;
+                                } else if (workspaceBar.activeWinAnchorItem === wsBubble) {
+                                    workspaceBar.activeWinHovered = false;
+                                }
+                            }
+                        }
                         onClicked: {
                             if (modelData) {
                                 if (typeof modelData.activate === "function") {
@@ -235,7 +306,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             text: workspaceBar.activeGlyph
                             font.family: Theme.iconFont
-                            font.pixelSize: Theme.scaled(11.5)
+                            font.pixelSize: Theme.barStatusIconSize
                             color: Colors.on_primary
                             antialiasing: true
                         }

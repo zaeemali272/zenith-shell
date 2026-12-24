@@ -8,13 +8,6 @@ QtObject {
     property bool screenCorners: false
     property int screenCornerRadius: 18
 
-    // Feature Toggles
-    property bool enableMedia: true
-    property bool enableWeather: true
-    property bool enableTodoList: true
-    property bool enableResources: true
-    property bool enablePowerProfiles: true
-
     // Tools & HUD Toggles
     property bool enableSmartCatMood: true
     property bool enableRadialMenu: true

@@ -217,6 +217,8 @@ QtObject {
     // ===== Typography =====
     readonly property int fontSize: scaled(AppearanceSettings.fontSize)
     readonly property int iconSize: scaled(AppearanceSettings.iconSize)
+    readonly property int barStatusIconSize: scaled(15)
+    readonly property int barStatusTextSize: scaled(12)
     readonly property string fontFamily: AppearanceSettings.fontFamily ? AppearanceSettings.fontFamily : "Nunito"
     readonly property string iconFont: AppearanceSettings.iconFont ? AppearanceSettings.iconFont : "JetBrainsMono Nerd Font"
     readonly property color fontColor: text
@@ -294,6 +296,41 @@ QtObject {
             return "󰤟";
         }
         return netIcon;
+    }
+
+    function volumeIconFor(muted, pct) {
+        if (muted || pct <= 0) return volMute;
+        if (iconStyle === "outlined") {
+            if (pct <= 33) return "󰕿";
+            if (pct <= 66) return "󰖀";
+            return "󰕾";
+        }
+        if (iconStyle === "rounded") return pct > 100 ? "󰓃" : "󰕾";
+        if (iconStyle === "curved") {
+            if (pct <= 33) return "󰕿";
+            if (pct <= 66) return "󰖀";
+            return "󰕾";
+        }
+        if (pct <= 33) return volLow;
+        if (pct <= 66) return volMid;
+        return volHigh;
+    }
+
+    function brightnessIconFor(pct) {
+        if (iconStyle === "outlined") {
+            if (pct <= 33) return "󰃞";
+            if (pct <= 66) return "󰃟";
+            return "󰃠";
+        }
+        if (iconStyle === "rounded") return "󰖨";
+        if (pct <= 33) return "󰃞";
+        if (pct <= 66) return "󰃟";
+        return "󰃠";
+    }
+
+    function micIconFor(muted) {
+        if (iconStyle === "outlined") return muted ? "󰍭" : "󰍬";
+        return muted ? "󰍭" : "󰍬";
     }
 
     function batteryLevel(percent) {

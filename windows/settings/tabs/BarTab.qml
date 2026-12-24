@@ -334,7 +334,7 @@ ColumnLayout {
         }
 
         SettingRow {
-            visible: !Shell.Theme.barIsSticky && !((Shell.Theme.barIsCombined || Shell.Theme.barIsVertical) && BarSettings.edgeDocked)
+            settingEnabled: !Shell.Theme.barIsSticky && !((Shell.Theme.barIsCombined || Shell.Theme.barIsVertical) && BarSettings.edgeDocked)
             label: "Top Margin"
             description: "Outer gap between the top screen edge and the bar"
             NumberInput {
@@ -345,9 +345,9 @@ ColumnLayout {
         }
 
         SettingRow {
-            visible: Shell.Theme.barIsVertical && !BarSettings.edgeDocked
+            settingEnabled: !Shell.Theme.barIsSticky && !(Shell.Theme.barIsVertical && BarSettings.edgeDocked)
             label: "Bottom Margin"
-            description: "Outer gap between the bottom screen edge and the floating vertical rail"
+            description: "Outer gap below the bar (or from the bottom edge in vertical mode)"
             NumberInput {
                 from: 0; to: 40; step: 1
                 value: BarSettings.marginBottom
@@ -356,7 +356,7 @@ ColumnLayout {
         }
 
         SettingRow {
-            visible: !Shell.Theme.barIsSticky && !((Shell.Theme.barIsCombined || Shell.Theme.barIsVertical) && BarSettings.edgeDocked) && (!Shell.Theme.barIsVertical || Shell.Theme.barIsLeft)
+            settingEnabled: !Shell.Theme.barIsSticky && !((Shell.Theme.barIsCombined || Shell.Theme.barIsVertical) && BarSettings.edgeDocked) && (!Shell.Theme.barIsVertical || Shell.Theme.barIsLeft)
             label: "Left Margin"
             description: "Outer gap from the left screen edge"
             NumberInput {
@@ -367,7 +367,7 @@ ColumnLayout {
         }
 
         SettingRow {
-            visible: !Shell.Theme.barIsSticky && !((Shell.Theme.barIsCombined || Shell.Theme.barIsVertical) && BarSettings.edgeDocked) && (!Shell.Theme.barIsVertical || Shell.Theme.barIsRight)
+            settingEnabled: !Shell.Theme.barIsSticky && !((Shell.Theme.barIsCombined || Shell.Theme.barIsVertical) && BarSettings.edgeDocked) && (!Shell.Theme.barIsVertical || Shell.Theme.barIsRight)
             label: "Right Margin"
             description: "Outer gap from the right screen edge"
             NumberInput {
@@ -562,6 +562,55 @@ ColumnLayout {
 
         SettingRow {
             settingEnabled: BarSettings.showCat && BarSettings.roamingCat
+            label: "Cat Roam Style"
+            description: "Under Swoop arcs beneath widgets; Portal Hop opens entry/exit portals around widgets"
+
+            Rectangle {
+                width: Shell.Theme.scaled(196)
+                height: Shell.Theme.scaled(32)
+                radius: Shell.Theme.scaled(9)
+                color: Shell.Theme.cardBackground
+                border.color: Shell.Theme.cardBorder
+                border.width: 1
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.margins: Shell.Theme.scaled(3)
+                    spacing: Shell.Theme.scaled(3)
+
+                    Repeater {
+                        model: [
+                            { id: "swoop", label: "Under Swoop" },
+                            { id: "portal", label: "Portal Hop" }
+                        ]
+                        delegate: Rectangle {
+                            readonly property bool active: (BarSettings.roamingCatStyle || "swoop") === modelData.id
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            radius: Shell.Theme.scaled(6)
+                            color: active ? Shell.Theme.accentColor : (catStyleMouse.containsMouse ? Shell.Theme.cardBackgroundHover : "transparent")
+                            Text {
+                                anchors.centerIn: parent
+                                text: modelData.label
+                                font.pixelSize: Shell.Theme.scaled(10)
+                                font.weight: active ? Font.DemiBold : Font.Medium
+                                color: active ? Shell.Colors.on_primary : Shell.Theme.subtext0
+                            }
+                            MouseArea {
+                                id: catStyleMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: BarSettings.roamingCatStyle = modelData.id
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        SettingRow {
+            settingEnabled: BarSettings.showCat && BarSettings.roamingCat
             label: "Roam Only On Events"
             description: "Keep the cat running inside the battery pill and only patrol when a workspace, window, volume, or notification event occurs"
             MaterialSwitch {
@@ -622,6 +671,17 @@ ColumnLayout {
                 checked: WidgetSettings.enableBattery
                 onClicked: WidgetSettings.enableBattery = checked
                 onToggled: WidgetSettings.enableBattery = checked
+            }
+        }
+
+        SettingRow {
+            settingEnabled: !Shell.Theme.barIsUnified
+            label: "Combine Resources & Battery Pill"
+            description: "Join WiFi/Resources and Battery/Cat into one shared pill in Default mode"
+            MaterialSwitch {
+                checked: BarSettings.combineResourcesWithBattery
+                onClicked: BarSettings.combineResourcesWithBattery = checked
+                onToggled: BarSettings.combineResourcesWithBattery = checked
             }
         }
 

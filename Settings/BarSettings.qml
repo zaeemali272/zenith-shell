@@ -16,6 +16,7 @@ QtObject {
     property bool showCat: true
     property bool roamingCat: true
     property bool roamingCatOnEventsOnly: false
+    property string roamingCatStyle: "swoop" // "swoop" | "portal"
     property real roamingCatSpeed: 2.0
     property int roamingCatPauseSec: 3
     property bool showLauncherButton: true
@@ -23,11 +24,12 @@ QtObject {
     property string activeWindowMode: "combined" // "separate" | "combined" | "workspace"
     property bool combineActiveWindow: true
     property bool showAudioBrightness: true
+    property bool combineResourcesWithBattery: true
     property bool hoverOpenMenus: true
     property int radius: 18
     property int marginLeft: 5
     property int marginRight: 5
-    property int marginTop: 5
+    property int marginTop: 8
     property int marginBottom: 0
     property real opacity: 0.92
     property bool multiMonitor: true

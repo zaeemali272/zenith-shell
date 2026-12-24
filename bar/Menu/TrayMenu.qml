@@ -67,12 +67,13 @@ PopupWindow {
 
         root.menuHandle = handle;
         root.currentItem = item;
+        MenuService.activeBarTooltip = "tray";
         root.anchor.window = visualParent.QsWindow.window;
         root.anchor.rect = visualParent.mapToItem(null, 0, 0, visualParent.width, visualParent.height);
         root.anchor.edges = edges || Edges.Bottom;
         root.anchor.gravity = edges || Edges.Bottom;
 
-        stackView.replace(subMenuComp, { handle: handle, isSubMenu: false });
+        stackView.replace(subMenuComp, { handle: handle, isSubMenu: false }, StackView.Immediate);
 
         exitAnim.stop();
         root.visible = true;
@@ -157,6 +158,8 @@ PopupWindow {
         antialiasing: true
         focus: true
         transformOrigin: Item.TopRight
+        layer.enabled: enterAnim.running || exitAnim.running
+        layer.smooth: true
 
         Keys.onEscapePressed: (event) => {
             if (stackView.depth > 1) stackView.pop();
@@ -168,12 +171,14 @@ PopupWindow {
         implicitHeight: stackView.implicitHeight + Theme.scaled(16)
 
         Behavior on implicitHeight {
+            enabled: stackView.depth > 1
             NumberAnimation {
                 duration: Theme.animFast
                 easing.type: Easing.OutCubic
             }
         }
         Behavior on implicitWidth {
+            enabled: stackView.depth > 1
             NumberAnimation {
                 duration: Theme.animFast
                 easing.type: Easing.OutCubic

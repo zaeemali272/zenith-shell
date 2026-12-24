@@ -7,6 +7,7 @@ QtObject {
     id: root
 
     property var openMenus: []
+    property string activeBarTooltip: ""
 
     function register(menu) {
         if (!openMenus.includes(menu)) {
@@ -39,6 +40,7 @@ QtObject {
 
     function closeAll() {
         openMenus = [];
+        activeBarTooltip = "";
         closeRequested();
     }
 }

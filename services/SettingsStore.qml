@@ -27,7 +27,7 @@ Item {
             obj: BarSettings,
             keys: [
                 "backgroundStyle", "height", "combinedHeight", "verticalWidth", "verticalSide",
-                "edgeDocked", "innerModules", "showDividers", "showBorder", "showTray", "showCat", "roamingCat", "roamingCatOnEventsOnly", "roamingCatSpeed", "roamingCatPauseSec", "showLauncherButton", "showActiveWindow", "activeWindowMode", "combineActiveWindow", "showAudioBrightness", "hoverOpenMenus",
+                "edgeDocked", "innerModules", "showDividers", "showBorder", "showTray", "showCat", "roamingCat", "roamingCatOnEventsOnly", "roamingCatStyle", "roamingCatSpeed", "roamingCatPauseSec", "showLauncherButton", "showActiveWindow", "activeWindowMode", "combineActiveWindow", "showAudioBrightness", "combineResourcesWithBattery", "hoverOpenMenus",
                 "radius", "marginLeft", "marginRight", "marginTop",
                 "marginBottom", "opacity", "multiMonitor", "entryAnimation", "animationDuration", "grayscaleTrayIcons", "themedTrayIcons"
             ]
@@ -47,8 +47,11 @@ Item {
             obj: GeneralSettings,
             keys: [
                 "themeAppearance", "screenCorners", "screenCornerRadius",
-                "enableMedia", "enableWeather", "enableTodoList", "enableResources",
-                "enablePowerProfiles", "autoDetectCountry", "customCountryCode",
+                "enableSmartCatMood", "enableRadialMenu", "enableDropzoneShelf",
+                "enableWorkspaceStudio", "enableFocusTunnel", "enableScreenLoupe",
+                "enableStandbyMode", "enableWindowOrbit", "enableJarvisOrb",
+                "enableNetworkRadar", "enableBossShield",
+                "autoDetectCountry", "customCountryCode",
                 "weatherLocation", "firstDayOfWeek", "showWeekNumbers", "showHolidays",
                 "debounceInterval", "hideTimerInterval"
             ]

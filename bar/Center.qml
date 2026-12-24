@@ -203,7 +203,6 @@ RowLayout {
     // --- MASTERWORK JOINED CENTER PILL / DYNAMIC ISLAND ---
     Rectangle {
         id: centerPill
-        radius: Theme.barIsSticky ? 0 : (Theme.barIsCombined ? Theme.pillRadius : height / 2)
         topLeftRadius: Theme.barIsSticky ? 0 : (Theme.barIsCombined ? Theme.pillRadius : height / 2)
         topRightRadius: Theme.barIsSticky ? 0 : (Theme.barIsCombined ? Theme.pillRadius : height / 2)
         bottomLeftRadius: Theme.barIsSticky ? Theme.scaled(14) : (Theme.barIsCombined ? Theme.pillRadius : height / 2)
@@ -341,7 +340,7 @@ RowLayout {
 
                     Text {
                         font.family: Theme.iconFont
-                        font.pixelSize: Theme.iconSize
+                        font.pixelSize: Theme.scaled(16)
                         text: WeatherService.getIcon(WeatherService.weatherCode)
                         color: mprisMouse.containsMouse 
                             ? Qt.rgba(Theme.barIconColor.r, Theme.barIconColor.g, Theme.barIconColor.b, 0.65) 
@@ -408,7 +407,7 @@ RowLayout {
                 Text {
                     visible: ClockSettings.showClock
                     font.family: Theme.iconFont
-                    font.pixelSize: Theme.iconSize
+                    font.pixelSize: Theme.scaled(16)
                     text: "󰥔"
                     color: clockMouse.containsMouse 
                         ? Qt.rgba(Theme.barIconColor.r, Theme.barIconColor.g, Theme.barIconColor.b, 0.65) 
@@ -832,7 +831,7 @@ RowLayout {
                         width: Math.max(0, Math.min(parent.width, islandOsdTrack.visualPos * parent.width))
                         radius: parent.radius
                         color: (root.islandOsdValue <= 0) ? root.iosRed : "#ffffff"
-                        Behavior on width { enabled: !islandOsdMouse.pressed; NumberAnimation { duration: 60; easing.type: Easing.OutQuad } }
+                        Behavior on width { enabled: !islandOsdMouse.pressed; SmoothedAnimation { velocity: 2200; duration: -1 } }
                     }
                 }
 

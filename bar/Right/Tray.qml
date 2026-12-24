@@ -24,7 +24,6 @@ Rectangle {
     width: trayRow.implicitWidth + Theme.pillPadding + Theme.extraPillPadding
     implicitWidth: width
     color: Theme.pillColor
-    radius: Theme.barIsSticky ? 0 : Theme.pillRadius
     topLeftRadius: Theme.barIsSticky ? 0 : Theme.pillRadius
     topRightRadius: Theme.barIsSticky ? 0 : Theme.pillRadius
     bottomLeftRadius: Theme.barIsSticky ? Theme.scaled(14) : Theme.pillRadius

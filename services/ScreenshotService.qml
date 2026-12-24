@@ -27,7 +27,11 @@ Item {
     property var windowRects: [] // [{ x, y, w, h, title, appClass }]
 
     function open(initialMode, initialAction) {
-        if (active || prepProc.running) return;
+        if (active) {
+            cancel();
+            return;
+        }
+        if (prepProc.running) return;
         mode = (initialMode === "window" || initialMode === "fullscreen") ? initialMode : "region";
         if (initialAction === "copy" || initialAction === "copy_save" || initialAction === "ocr" || initialAction === "record") {
             action = initialAction;
@@ -103,7 +107,7 @@ Item {
 
     Timer {
         id: delayTimer
-        interval: 160
+        interval: 20
         repeat: false
         onTriggered: {
             prepProc.running = false;
@@ -125,7 +129,7 @@ Item {
             "ws=m.get(\"activeWorkspace\",{}).get(\"id\",-1); " +
             "wins=[{\"x\":c[\"at\"][0]-mx,\"y\":c[\"at\"][1]-my,\"w\":c[\"size\"][0],\"h\":c[\"size\"][1],\"title\":c.get(\"title\",\"\"),\"appClass\":c.get(\"class\",\"\")} " +
             "for c in clis if c.get(\"mapped\") and not c.get(\"hidden\") and c.get(\"workspace\",{}).get(\"id\")==ws]; " +
-            "subprocess.run([\"grim\",\"-o\",m[\"name\"],sys.argv[3]],check=True); " +
+            "subprocess.run([\"grim\",\"-l\",\"0\",\"-o\",m[\"name\"],sys.argv[3]],check=True); " +
             "print(json.dumps({\"name\":m[\"name\"],\"x\":mx,\"y\":my,\"w\":mw/ms,\"h\":mh/ms,\"scale\":ms,\"windows\":wins}))' " +
             "\"$MON_JSON\" \"$CLI_JSON\" \"$1\"",
             "_", root.freezePath

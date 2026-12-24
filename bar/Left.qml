@@ -8,6 +8,11 @@ import Quickshell
 Row {
     spacing: Theme.barIsCombined ? Theme.scaled(8) : Theme.scaled(10)
 
+    readonly property alias activeWinHovered: workspacesItem.activeWinHovered
+    readonly property alias activeWinAnchorItem: workspacesItem.activeWinAnchorItem
+    readonly property alias hoveredWorkspaceId: workspacesItem.hoveredWorkspaceId
+    readonly property alias hoveredWorkspaceName: workspacesItem.hoveredWorkspaceName
+
     // End-4 style Launcher / Overview button
     Rectangle {
         id: launcherBtn
@@ -48,6 +53,7 @@ Row {
     }
 
     Workspaces {
+        id: workspacesItem
     }
 
 }

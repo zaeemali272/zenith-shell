@@ -31,7 +31,7 @@ Item {
 
     Timer {
         id: applyTimer
-        interval: 35
+        interval: 12
         repeat: false
         onTriggered: {
             if (service._targetPercent < 1) return;
@@ -41,7 +41,7 @@ Item {
             }
             let p = service._targetPercent;
             service._targetPercent = -1;
-            setProc.command = ["bash", PathSettings.scriptsDir + "/set_brightness.sh", String(p)];
+            setProc.command = ["sh", "-c", "brightnessctl -q set \"$1%\" 2>/dev/null || bash \"$2\" \"$1\"", "sh", String(p), PathSettings.scriptsDir + "/set_brightness.sh"];
             setProc.running = true;
         }
     }

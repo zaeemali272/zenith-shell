@@ -54,9 +54,20 @@ Item {
         onTriggered: {
             if (root.anyHovered && !QuickSettingsService.qsVisible && !DynamicIslandService.active) {
                 tooltipHideTimer.stop();
+                MenuService.activeBarTooltip = "resources";
                 let rect = outerContainer.mapToItem(null, 0, 0, outerContainer.width, outerContainer.height);
                 root.lockedTooltipRect = Qt.rect(rect.x, rect.y, rect.width, rect.height);
                 root.tooltipOpen = true;
+            }
+        }
+    }
+
+    Connections {
+        target: MenuService
+        function onActiveBarTooltipChanged() {
+            if (MenuService.activeBarTooltip !== "resources") {
+                tooltipShowTimer.stop();
+                root.tooltipOpen = false;
             }
         }
     }
@@ -69,6 +80,7 @@ Item {
             if (!root.anyHovered && !root.tooltipHovered) {
                 root.tooltipOpen = false;
                 root.lockedTooltipRect = Qt.rect(0, 0, 0, 0);
+                if (MenuService.activeBarTooltip === "resources") MenuService.activeBarTooltip = "";
             }
         }
     }
@@ -173,9 +185,8 @@ Item {
         id: outerContainer
         height: Theme.pillHeight
         implicitHeight: Theme.pillHeight
-        width: contentLayout.implicitWidth + (root.joinedInCluster ? Theme.scaled(10) : (Theme.barIsSticky ? Theme.scaled(15) : Theme.scaled(20)))
+        width: contentLayout.implicitWidth + (root.joinedInCluster ? 0 : (Theme.barIsSticky ? Theme.scaled(15) : Theme.scaled(20)))
         implicitWidth: width
-        radius: Theme.barIsSticky ? 0 : height / 2
         topLeftRadius: Theme.barIsSticky ? 0 : height / 2
         topRightRadius: Theme.barIsSticky ? 0 : height / 2
         bottomLeftRadius: Theme.barIsSticky ? Theme.scaled(14) : height / 2
@@ -222,7 +233,7 @@ Item {
                 id: netItem
                 visible: root.showNetwork
                 implicitHeight: Theme.scaled(26)
-                implicitWidth: netRow.implicitWidth + Theme.scaled(10)
+                implicitWidth: netRow.implicitWidth + (root.joinedInCluster ? 0 : Theme.scaled(10))
                 Layout.alignment: Qt.AlignVCenter
 
                 scale: netMouse.pressed ? 0.94 : 1.0
@@ -244,7 +255,7 @@ Item {
                     Text {
                         text: root.airplaneMode ? "󰀞" : (!root.online ? "󰤮" : (root.wiredOnly ? "󰈀" : Theme.wifiIconForTier(ResourceService.netSpeedTier)))
                         font.family: Theme.iconFont
-                        font.pixelSize: (!root.airplaneMode && root.online && !root.wiredOnly) ? Math.max(10, Theme.iconSize - Theme.scaled(3)) : Theme.iconSize
+                        font.pixelSize: Theme.barStatusIconSize
                         color: (root.airplaneMode || !root.online) ? Theme.powerRed : Theme.barIconColor
                         Layout.alignment: Qt.AlignVCenter
                         Behavior on color { ColorAnimation { duration: Theme.animFast } }
@@ -255,12 +266,12 @@ Item {
                         visible: WidgetSettings.showNetSpeedText
                         text: {
                             if (root.airplaneMode) return "OFF";
-                            if (!root.online) return "DISC";
+                            if (!root.netOnline) return "DISC";
                             if (root.netMode === 0) return root.formatSpeed(root.downSpeed);
                             if (root.netMode === 1) return root.formatSpeed(root.upSpeed);
                             return root.formatSpeedCompact(root.downSpeed) + " " + root.formatSpeedCompact(root.upSpeed);
                         }
-                        font.pixelSize: Theme.fontSize
+                        font.pixelSize: Theme.barStatusTextSize
                         font.family: "JetBrains Mono"
                         font.weight: Font.DemiBold
                         color: (root.airplaneMode || !root.online)
@@ -328,7 +339,7 @@ Item {
                         text: Theme.cpuIcon
                         color: root.cpuColor(root.cpu)
                         font.family: Theme.iconFont
-                        font.pixelSize: Theme.iconSize
+                        font.pixelSize: Theme.barStatusIconSize
                         Layout.alignment: Qt.AlignVCenter
                         Behavior on color { ColorAnimation { duration: Theme.animFast } }
                     }
@@ -336,7 +347,7 @@ Item {
                     Text {
                         text: root.cpu + "%"
                         color: root.cpu >= 80 ? Theme.powerRed : (root.cpu >= 60 ? Theme.powerYellow : Theme.fontColor)
-                        font.pixelSize: Theme.fontSize
+                        font.pixelSize: Theme.barStatusTextSize
                         font.family: Theme.fontFamily
                         font.weight: Font.DemiBold
                         Layout.alignment: Qt.AlignVCenter
@@ -402,7 +413,7 @@ Item {
                         text: Theme.memIcon
                         color: root.memColor(root.mem)
                         font.family: Theme.iconFont
-                        font.pixelSize: Theme.iconSize
+                        font.pixelSize: Theme.barStatusIconSize
                         Layout.alignment: Qt.AlignVCenter
                         Behavior on color { ColorAnimation { duration: Theme.animFast } }
                     }
@@ -410,7 +421,7 @@ Item {
                     Text {
                         text: root.ramShowGb ? (ResourceService.memUsedGb.toFixed(1) + "G") : (root.mem + "%")
                         color: root.mem >= 85 ? Theme.powerRed : (root.mem >= 70 ? Theme.powerYellow : Theme.fontColor)
-                        font.pixelSize: Theme.fontSize
+                        font.pixelSize: Theme.barStatusTextSize
                         font.family: Theme.fontFamily
                         font.weight: Font.DemiBold
                         Layout.alignment: Qt.AlignVCenter
@@ -475,7 +486,7 @@ Item {
                         text: Theme.tempIcon
                         color: root.tempColor(root.temp)
                         font.family: Theme.iconFont
-                        font.pixelSize: Theme.iconSize
+                        font.pixelSize: Theme.barStatusIconSize
                         Layout.alignment: Qt.AlignVCenter
                         Behavior on color { ColorAnimation { duration: Theme.animFast } }
                     }
@@ -483,7 +494,7 @@ Item {
                     Text {
                         text: root.tempShowLoad ? (ResourceService.load.toFixed(1) + "L") : (root.temp + "°C")
                         color: root.temp >= 90 ? Theme.powerRed : (root.temp >= 75 ? Theme.powerYellow : Theme.fontColor)
-                        font.pixelSize: Theme.fontSize
+                        font.pixelSize: Theme.barStatusTextSize
                         font.family: Theme.fontFamily
                         font.weight: Font.DemiBold
                         Layout.alignment: Qt.AlignVCenter

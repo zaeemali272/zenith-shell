@@ -41,9 +41,20 @@ Item {
             if (batMouse.containsMouse && !QuickSettingsService.qsVisible && !DynamicIslandService.active
                 && HardwareService.hasBattery && WidgetSettings.enableBattery) {
                 batHideTimer.stop();
+                MenuService.activeBarTooltip = "battery";
                 let rect = batSubBtn.mapToItem(null, 0, 0, batSubBtn.width, batSubBtn.height);
                 root.lockedBatRect = Qt.rect(rect.x, rect.y, rect.width, rect.height);
                 root.batteryPopupOpen = true;
+            }
+        }
+    }
+
+    Connections {
+        target: MenuService
+        function onActiveBarTooltipChanged() {
+            if (MenuService.activeBarTooltip !== "battery") {
+                batShowTimer.stop();
+                root.batteryPopupOpen = false;
             }
         }
     }
@@ -56,6 +67,7 @@ Item {
             if (!batMouse.containsMouse && !root.batteryPopupHovered) {
                 root.batteryPopupOpen = false;
                 root.lockedBatRect = Qt.rect(0, 0, 0, 0);
+                if (MenuService.activeBarTooltip === "battery") MenuService.activeBarTooltip = "";
             }
         }
     }
@@ -81,12 +93,8 @@ Item {
     }
 
     function batteryIcon(p, state, ac) {
-        if (state === "charging" || ac) return "󰚥";
-        if (p >= 90) return "";
-        if (p >= 65) return "";
-        if (p >= 40) return "";
-        if (p >= 15) return "";
-        return "";
+        if (state === "charging" || ac) return Theme.pluggedIcon;
+        return Theme.batteryIcon(p, false);
     }
 
     function batteryColor(p, state, ac) {
@@ -100,9 +108,8 @@ Item {
         id: outerContainer
         height: Theme.pillHeight
         implicitHeight: Theme.pillHeight
-        width: clusterRow.implicitWidth + (root.joinedInCluster ? Theme.scaled(10) : (Theme.barIsSticky ? Theme.scaled(15) : Theme.scaled(18)))
+        width: clusterRow.implicitWidth + (root.joinedInCluster ? 0 : (Theme.barIsSticky ? Theme.scaled(15) : Theme.scaled(18)))
         implicitWidth: width
-        radius: Theme.barIsSticky ? 0 : height / 2
         topLeftRadius: Theme.barIsSticky ? 0 : height / 2
         topRightRadius: Theme.barIsSticky ? 0 : height / 2
         bottomLeftRadius: Theme.barIsSticky ? Theme.scaled(14) : height / 2
@@ -127,38 +134,20 @@ Item {
             onClicked: QuickSettingsService.toggle("main")
         }
 
-        Timer {
-            id: qsHoverOpenTimer
-            interval: 240
-            repeat: false
-            onTriggered: {
-                if (BarSettings.hoverOpenMenus && qsClusterHover.hovered && !batMouse.containsMouse && !catMouse.containsMouse
-                    && !QuickSettingsService.qsVisible && !DynamicIslandService.active) {
-                    QuickSettingsService.hoverOpen("main");
-                }
-            }
-        }
-
         HoverHandler {
             id: qsClusterHover
             onHoveredChanged: {
-                let effectiveHover = hovered && !batMouse.containsMouse && !catMouse.containsMouse;
-                QuickSettingsService.barTriggerHovered = effectiveHover;
-                if (effectiveHover && BarSettings.hoverOpenMenus && !QuickSettingsService.qsVisible && !DynamicIslandService.active) {
-                    qsHoverOpenTimer.restart();
-                } else {
-                    qsHoverOpenTimer.stop();
-                    QuickSettingsService.scheduleHoverCheck();
-                }
+                QuickSettingsService.barTriggerHovered = hovered && !batMouse.containsMouse && !catMouse.containsMouse;
             }
         }
 
         RowLayout {
             id: clusterRow
             anchors.verticalCenter: parent.verticalCenter
-            anchors.left: parent.left
-            anchors.leftMargin: Theme.barIsSticky ? Theme.scaled(10) : Theme.scaled(9)
-            spacing: Theme.scaled(4)
+            anchors.horizontalCenter: Theme.barIsSticky ? undefined : parent.horizontalCenter
+            anchors.left: Theme.barIsSticky ? parent.left : undefined
+            anchors.leftMargin: Theme.barIsSticky ? Theme.scaled(10) : 0
+            spacing: root.joinedInCluster ? Theme.scaled(2) : Theme.scaled(4)
 
             // ================= MICROPHONE SUB-WIDGET =================
             Item {
@@ -177,9 +166,9 @@ Item {
                 Text {
                     id: micIcon
                     anchors.centerIn: parent
-                    text: VolumeService.micMuted ? "󰍭" : "󰍬"
+                    text: Theme.micIconFor(VolumeService.micMuted)
                     font.family: Theme.iconFont
-                    font.pixelSize: Theme.iconSize
+                    font.pixelSize: Theme.barStatusIconSize
                     color: micMouse.containsMouse
                         ? (VolumeService.micMuted ? Qt.rgba(Theme.red.r, Theme.red.g, Theme.red.b, 0.65) : Qt.rgba(Theme.barIconColor.r, Theme.barIconColor.g, Theme.barIconColor.b, 0.65))
                         : (VolumeService.micMuted ? Theme.red : Theme.barIconColor)
@@ -210,7 +199,7 @@ Item {
                 id: batSubBtn
                 height: Theme.scaled(28)
                 implicitHeight: Theme.scaled(28)
-                implicitWidth: batLayout.implicitWidth + Theme.scaled(8)
+                implicitWidth: batLayout.implicitWidth + (root.joinedInCluster ? 0 : Theme.scaled(8))
                 Layout.preferredWidth: implicitWidth
                 Layout.preferredHeight: implicitHeight
                 Layout.alignment: Qt.AlignVCenter
@@ -223,7 +212,7 @@ Item {
                 RowLayout {
                     id: batLayout
                     anchors.centerIn: parent
-                    spacing: Theme.scaled(4)
+                    spacing: root.joinedInCluster ? Theme.scaled(2) : Theme.scaled(4)
                     opacity: batMouse.containsMouse ? 0.70 : 1.0
                     Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
 
@@ -240,7 +229,7 @@ Item {
                     Text {
                         visible: root.batPercent < 20
                         text: (root.batPercent >= 0 ? root.batPercent : 0) + "%"
-                        font.pixelSize: Theme.fontSize
+                        font.pixelSize: Theme.barStatusTextSize
                         font.family: Theme.fontFamily
                         font.weight: Font.DemiBold
                         color: root.batteryColor(root.batPercent, root.batState, root.acOnline)
@@ -282,7 +271,7 @@ Item {
                 visible: BarSettings.showCat && (Theme.barIsVertical || !BarSettings.roamingCat || root.catDockedOrLanding)
                 height: Theme.scaled(28)
                 implicitHeight: Theme.scaled(28)
-                implicitWidth: visible ? Theme.scaled(35) : 0
+                implicitWidth: visible ? Theme.scaled(30) : 0
                 Layout.preferredWidth: implicitWidth
                 Layout.preferredHeight: implicitHeight
                 Layout.alignment: Qt.AlignVCenter
@@ -294,14 +283,15 @@ Item {
                 Image {
                     id: catSprite
                     anchors.centerIn: parent
+                    anchors.horizontalCenterOffset: Theme.scaled(2)
                     visible: BarSettings.showCat && (Theme.barIsVertical || !BarSettings.roamingCat || root.catDocked)
                     source: "../../assets/cat_f" + Math.floor(frameTimer.frameCount % 4) + ".png"
-                    width: Theme.scaled(35)
-                    height: Theme.scaled(26)
+                    width: Theme.scaled(38)
+                    height: Theme.scaled(28)
                     fillMode: Image.PreserveAspectFit
                     cache: true // 4 frames cycle constantly; never re-decode
-                    sourceSize: Qt.size(Math.round(Theme.scaled(35) * (Screen.devicePixelRatio || 1)),
-                                        Math.round(Theme.scaled(26) * (Screen.devicePixelRatio || 1)))
+                    sourceSize: Qt.size(Math.round(Theme.scaled(38) * (Screen.devicePixelRatio || 1)),
+                                        Math.round(Theme.scaled(28) * (Screen.devicePixelRatio || 1)))
                     opacity: catMouse.containsMouse ? 0.75 : 1.0
                     Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
 
@@ -337,7 +327,6 @@ Item {
                     acceptedButtons: Qt.LeftButton | Qt.RightButton
                     onContainsMouseChanged: {
                         if (containsMouse) {
-                            qsHoverOpenTimer.stop();
                             QuickSettingsService.barTriggerHovered = false;
                         }
                     }
