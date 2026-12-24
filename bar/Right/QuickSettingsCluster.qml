@@ -23,6 +23,7 @@ Item {
     readonly property int batPercent: Math.max(0, Math.min(100, BatteryService.percentage))
     readonly property string batState: BatteryService.status
     readonly property bool acOnline: BatteryService.acOnline
+    property bool catDockedOrLanding: false
     readonly property color batFillCol: batPercent <= 15 ? "#ef4444" : Qt.rgba(1, 1, 1, 0.22)
     readonly property color batBorderCol: batPercent <= 15 ? "#ef4444" : "#ffffff"
 
@@ -276,13 +277,16 @@ Item {
             // ================= CAT WIDGET =================
             Item {
                 id: catSubBtn
-                visible: BarSettings.showCat && (Theme.barIsVertical || !BarSettings.roamingCat)
+                visible: BarSettings.showCat && (Theme.barIsVertical || !BarSettings.roamingCat || root.catDockedOrLanding)
                 height: Theme.scaled(28)
                 implicitHeight: Theme.scaled(28)
                 implicitWidth: visible ? Theme.scaled(35) : 0
                 Layout.preferredWidth: implicitWidth
                 Layout.preferredHeight: implicitHeight
                 Layout.alignment: Qt.AlignVCenter
+                opacity: visible ? 1.0 : 0.0
+                Behavior on implicitWidth { NumberAnimation { duration: Theme.animNormal; easing.type: Theme.animEasing } }
+                Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Theme.animEasing } }
 
                 scale: catMouse.pressed ? 0.94 : 1.0
                 Behavior on scale { NumberAnimation { duration: Theme.animInstant; easing.type: Easing.OutCubic } }
@@ -319,7 +323,7 @@ Item {
                             default: return 200;
                         }
                     }
-                    running: !HyprlandService.isFullscreen && !LockService.locked
+                    running: catSubBtn.visible && !HyprlandService.isFullscreen && !LockService.locked
                     repeat: true
                     onTriggered: frameCount++
                 }

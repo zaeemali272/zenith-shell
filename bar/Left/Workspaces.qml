@@ -21,6 +21,14 @@ Item {
     readonly property HyprlandMonitor monitor: (QsWindow.window && QsWindow.window.monitor) ? QsWindow.window.monitor : null
     property int updateCounter: 0
 
+    readonly property bool showActiveInWorkspace: BarSettings.showActiveWindow && BarSettings.activeWindowMode === "workspace"
+    readonly property var activeTl: Hyprland.activeToplevel
+    readonly property var activeIpc: (activeTl && activeTl.lastIpcObject) ? activeTl.lastIpcObject : null
+    readonly property string activeRawTitle: activeTl ? (activeTl.title || "") : ""
+    readonly property string activeRawClass: activeTl ? ((activeIpc && (activeIpc.initialClass || activeIpc.class)) || (activeTl.wayland && activeTl.wayland.appId) || activeTl.appId || "") : ""
+    readonly property string activeDisplayTitle: activeRawTitle !== "" ? activeRawTitle : activeRawClass
+    readonly property string activeGlyph: getAppInfo(activeRawClass, activeRawTitle).glyph
+
     Timer {
         id: wsDebounceTimer
         interval: 35
@@ -110,6 +118,7 @@ Item {
                     readonly property bool isIconsMode: WorkspaceSettings.displayStyle === "icons"
                     readonly property bool isHybridMode: WorkspaceSettings.displayStyle === "hybrid" || WorkspaceSettings.displayStyle === "numbers + icons"
                     readonly property bool hasIcons: (isIconsMode || isHybridMode) && wsGlyphs.length > 0
+                    readonly property bool hasActiveTitleInside: isCurrentActive && workspaceBar.showActiveInWorkspace && workspaceBar.activeDisplayTitle !== ""
 
                     // Bubble Dimensions
                     height: isCurrentActive 
@@ -117,6 +126,9 @@ Item {
                         : (hasIcons ? Theme.scaled(20) : (isOccupied ? Theme.scaled(10) : Theme.scaled(8)))
 
                     width: {
+                        if (hasActiveTitleInside) {
+                            return Math.min(Theme.scaled(196), Math.max(Theme.scaled(WorkspaceSettings.activeWidth || 42), wsActiveTitleRow.implicitWidth + Theme.scaled(16)));
+                        }
                         if (isCurrentActive) {
                             if (isHybridMode && wsGlyphs.length > 0) {
                                 return Math.max(Theme.scaled(WorkspaceSettings.activeWidth || 42), Theme.scaled(30 + Math.min(2, wsGlyphs.length) * 14));
@@ -189,6 +201,54 @@ Item {
                         }
                     }
 
+                    // Content 0: Active Workspace + Active Window Title (when activeWindowMode === "workspace")
+                    Row {
+                        id: wsActiveTitleRow
+                        anchors.centerIn: parent
+                        spacing: Theme.scaled(5)
+                        visible: wsBubble.hasActiveTitleInside
+                        opacity: visible ? 1.0 : 0.0
+                        Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Theme.animEasing } }
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: modelData ? modelData.id.toString() : ""
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.scaled(11)
+                            font.weight: Font.Bold
+                            color: Colors.on_primary
+                            antialiasing: true
+                        }
+
+                        Rectangle {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 1
+                            height: Theme.scaled(11)
+                            color: Qt.rgba(Colors.on_primary.r, Colors.on_primary.g, Colors.on_primary.b, 0.35)
+                        }
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: workspaceBar.activeGlyph
+                            font.family: Theme.iconFont
+                            font.pixelSize: Theme.scaled(11.5)
+                            color: Colors.on_primary
+                            antialiasing: true
+                        }
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Math.min(implicitWidth, Theme.scaled(124))
+                            text: workspaceBar.activeDisplayTitle
+                            elide: Text.ElideRight
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.scaled(11)
+                            font.weight: Font.Medium
+                            color: Colors.on_primary
+                            antialiasing: true
+                        }
+                    }
+
                     // Content 1: Active Workspace Number (visible only when active and not showing icons)
                     Text {
                         anchors.centerIn: parent
@@ -197,7 +257,7 @@ Item {
                         font.pixelSize: Theme.fontSize
                         font.weight: Font.DemiBold
                         color: Colors.on_primary
-                        visible: isCurrentActive && !hasIcons
+                        visible: isCurrentActive && !hasIcons && !wsBubble.hasActiveTitleInside
                         opacity: visible ? 1.0 : 0.0
 
                         Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
@@ -207,7 +267,7 @@ Item {
                     Row {
                         anchors.centerIn: parent
                         spacing: Theme.scaled(4)
-                        visible: isHybridMode && wsBubble.wsGlyphs.length > 0
+                        visible: !wsBubble.hasActiveTitleInside && isHybridMode && wsBubble.wsGlyphs.length > 0
                         opacity: visible ? 1.0 : 0.0
 
                         Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
@@ -240,7 +300,7 @@ Item {
                     Row {
                         anchors.centerIn: parent
                         spacing: Theme.scaled(3)
-                        visible: hasIcons && !isHybridMode
+                        visible: !wsBubble.hasActiveTitleInside && hasIcons && !isHybridMode
                         opacity: visible ? 1.0 : 0.0
 
                         Behavior on opacity { NumberAnimation { duration: Theme.animFast } }

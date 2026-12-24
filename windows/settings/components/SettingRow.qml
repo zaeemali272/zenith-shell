@@ -7,7 +7,12 @@ Rectangle {
     property string label: ""
     property string description: ""
     property alias helperText: settingRowRoot.description
+    property bool settingEnabled: true
     default property alias content: rowContent.data
+
+    enabled: settingEnabled
+    opacity: settingEnabled ? 1.0 : 0.42
+    Behavior on opacity { NumberAnimation { duration: Shell.Theme.animEffectsFast; easing.type: Shell.Theme.animEasing } }
     
     Layout.fillWidth: true
     implicitHeight: Math.max(Shell.Theme.scaled(56), settingCol.implicitHeight + Shell.Theme.scaled(18))

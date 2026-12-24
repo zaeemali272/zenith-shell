@@ -15,10 +15,12 @@ QtObject {
     property bool showTray: true
     property bool showCat: true
     property bool roamingCat: true
+    property bool roamingCatOnEventsOnly: false
     property real roamingCatSpeed: 2.0
     property int roamingCatPauseSec: 3
     property bool showLauncherButton: true
     property bool showActiveWindow: true
+    property string activeWindowMode: "combined" // "separate" | "combined" | "workspace"
     property bool combineActiveWindow: true
     property bool showAudioBrightness: true
     property bool hoverOpenMenus: true

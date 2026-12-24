@@ -448,7 +448,7 @@ ColumnLayout {
 
         SettingRow {
             label: "Show Active Window Title"
-            description: "Display the focused window title next to workspaces in Combined mode"
+            description: "Display the focused window icon and title in the status bar"
             MaterialSwitch {
                 checked: BarSettings.showActiveWindow
                 onClicked: BarSettings.showActiveWindow = checked
@@ -457,12 +457,55 @@ ColumnLayout {
         }
 
         SettingRow {
-            label: "Combine Active Window"
-            description: "Place the focused window title inside the Workspaces capsule"
-            MaterialSwitch {
-                checked: BarSettings.combineActiveWindow
-                onClicked: BarSettings.combineActiveWindow = checked
-                onToggled: BarSettings.combineActiveWindow = checked
+            settingEnabled: BarSettings.showActiveWindow
+            label: "Active Window Layout"
+            description: "Choose separate pill, combined next to workspaces, or embedded inside the active workspace pill"
+
+            Rectangle {
+                width: Shell.Theme.scaled(276)
+                height: Shell.Theme.scaled(32)
+                radius: Shell.Theme.scaled(9)
+                color: Shell.Theme.cardBackground
+                border.color: Shell.Theme.cardBorder
+                border.width: 1
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.margins: Shell.Theme.scaled(3)
+                    spacing: Shell.Theme.scaled(3)
+
+                    Repeater {
+                        model: [
+                            { id: "separate", label: "Separate" },
+                            { id: "combined", label: "Combined" },
+                            { id: "workspace", label: "In Workspace" }
+                        ]
+                        delegate: Rectangle {
+                            readonly property bool active: (BarSettings.activeWindowMode || (BarSettings.combineActiveWindow ? "combined" : "separate")) === modelData.id
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            radius: Shell.Theme.scaled(6)
+                            color: active ? Shell.Theme.accentColor : (awModeMouse.containsMouse ? Shell.Theme.cardBackgroundHover : "transparent")
+                            Text {
+                                anchors.centerIn: parent
+                                text: modelData.label
+                                font.pixelSize: Shell.Theme.scaled(10)
+                                font.weight: active ? Font.DemiBold : Font.Medium
+                                color: active ? Shell.Colors.on_primary : Shell.Theme.subtext0
+                            }
+                            MouseArea {
+                                id: awModeMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    BarSettings.activeWindowMode = modelData.id;
+                                    BarSettings.combineActiveWindow = (modelData.id === "combined");
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
 
@@ -507,8 +550,9 @@ ColumnLayout {
         }
 
         SettingRow {
+            settingEnabled: BarSettings.showCat
             label: "Roaming Bar Cat"
-            description: "Let the cat patrol across the horizontal bar with rocket leaps; disable to keep it in the corner"
+            description: "Let the cat patrol across the bar and leap into the battery pill; disable to keep her inside the pill"
             MaterialSwitch {
                 checked: BarSettings.roamingCat
                 onClicked: BarSettings.roamingCat = checked
@@ -517,7 +561,18 @@ ColumnLayout {
         }
 
         SettingRow {
-            visible: BarSettings.showCat && BarSettings.roamingCat
+            settingEnabled: BarSettings.showCat && BarSettings.roamingCat
+            label: "Roam Only On Events"
+            description: "Keep the cat running inside the battery pill and only patrol when a workspace, window, volume, or notification event occurs"
+            MaterialSwitch {
+                checked: BarSettings.roamingCatOnEventsOnly
+                onClicked: BarSettings.roamingCatOnEventsOnly = checked
+                onToggled: BarSettings.roamingCatOnEventsOnly = checked
+            }
+        }
+
+        SettingRow {
+            settingEnabled: BarSettings.showCat && BarSettings.roamingCat
             label: "Cat Run Speed"
             description: "How fast the roaming cat runs across the bar (1 = slow, 8 = fast)"
             NumberInput {
@@ -528,9 +583,11 @@ ColumnLayout {
         }
 
         SettingRow {
-            visible: BarSettings.showCat && BarSettings.roamingCat
+            settingEnabled: BarSettings.showCat && BarSettings.roamingCat && !BarSettings.roamingCatOnEventsOnly
             label: "Cat Rest Time (s)"
-            description: "Seconds the cat pauses near the battery icon at the end of each round (0 = no pause)"
+            description: BarSettings.roamingCatOnEventsOnly
+                ? "Disabled in Event-Only mode (cat stays running in the battery pill until the next event)"
+                : "Seconds the cat runs inside the battery pill before starting the next round (0 = brief hop)"
             NumberInput {
                 from: 0; to: 15; step: 1
                 value: BarSettings.roamingCatPauseSec

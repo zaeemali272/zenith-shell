@@ -51,6 +51,56 @@ PanelWindow {
     color: "transparent"
     visible: !HyprlandService.isFullscreen && !LockService.locked
 
+    property bool roamingCatDocked: BarSettings.roamingCatOnEventsOnly
+    property bool roamingCatLanding: false
+
+    function triggerEventRoam() {
+        if (BarSettings.showCat && BarSettings.roamingCat && BarSettings.roamingCatOnEventsOnly && bar.roamingCatDocked) {
+            roamingCat.x = roamingCat.startX;
+            bar.roamingCatLanding = false;
+            bar.roamingCatDocked = false;
+        }
+    }
+
+    Connections {
+        target: BarSettings
+        function onRoamingCatOnEventsOnlyChanged() {
+            if (!BarSettings.roamingCatOnEventsOnly && bar.roamingCatDocked) {
+                roamDockedTimer.restart();
+            }
+        }
+        function onRoamingCatChanged() {
+            if (!BarSettings.roamingCat) {
+                bar.roamingCatDocked = false;
+                bar.roamingCatLanding = false;
+            } else if (BarSettings.roamingCatOnEventsOnly) {
+                bar.roamingCatDocked = true;
+                bar.roamingCatLanding = false;
+            }
+        }
+    }
+
+    Connections {
+        target: Hyprland
+        function onFocusedWorkspaceChanged() { bar.triggerEventRoam(); }
+        function onActiveToplevelChanged() { bar.triggerEventRoam(); }
+    }
+
+    Connections {
+        target: VolumeService
+        function onOutputVolumeChanged() { bar.triggerEventRoam(); }
+    }
+
+    Connections {
+        target: BatteryService
+        function onAcOnlineChanged() { bar.triggerEventRoam(); }
+    }
+
+    Connections {
+        target: NotificationService
+        function onNotificationsChanged() { bar.triggerEventRoam(); }
+    }
+
     StyledRect {
         id: barVisual
 
@@ -173,23 +223,21 @@ PanelWindow {
             easing.type: Easing.OutCubic
         }
 
-        // --- ROAMING BAR CAT (rocket-leaps over wide pills, single-hops small ones, rests at battery) ---
+        // --- ROAMING BAR CAT (leaps across pills and jumps into the battery pill) ---
         Item {
             id: roamingCat
-            visible: BarSettings.showCat && BarSettings.roamingCat && !HyprlandService.isFullscreen && barVisual.width > 100
+            visible: BarSettings.showCat && BarSettings.roamingCat && !bar.roamingCatDocked && !HyprlandService.isFullscreen && barVisual.width > 100
             width: Theme.scaled(42)
             height: Theme.scaled(32)
             anchors.verticalCenter: parent.verticalCenter
             z: 20
 
             readonly property real startX: -width
-            readonly property real endX: barVisual.width
-            readonly property real restX: Math.max(Theme.scaled(20), barVisual.width - width - Theme.scaled(6))
+            readonly property real dockX: Math.max(Theme.scaled(20), rightLayout.x + rightLayout.width - width - Theme.scaled(8))
+            readonly property real approachX: Math.max(Theme.scaled(20), dockX - Theme.scaled(68))
             readonly property real centerX: x + width / 2
 
-            property bool resting: false
-            property bool _restedThisRound: false
-            readonly property bool catMakingRoom: visible && (resting || x >= (restX - Theme.scaled(42)))
+            readonly property bool catMakingRoom: false
 
             readonly property var activeZone: {
                 let cx = centerX;
@@ -217,37 +265,44 @@ PanelWindow {
             rotation: jumpTilt
 
             Timer {
-                id: roamRestTimer
-                interval: Math.max(100, BarSettings.roamingCatPauseSec * 1000)
+                id: roamDockedTimer
+                interval: BarSettings.roamingCatPauseSec > 0 ? (BarSettings.roamingCatPauseSec * 1000) : 900
                 repeat: false
-                onTriggered: roamingCat.resting = false
+                onTriggered: {
+                    if (!BarSettings.roamingCatOnEventsOnly) {
+                        roamingCat.x = roamingCat.startX;
+                        bar.roamingCatLanding = false;
+                        bar.roamingCatDocked = false;
+                    }
+                }
             }
 
             Timer {
                 id: roamMoveTimer
                 interval: 33
                 repeat: true
-                running: roamingCat.visible && !roamCatMouse.containsMouse && !roamingCat.resting
+                running: roamingCat.visible && !roamCatMouse.containsMouse
                 onTriggered: {
                     let baseSpeed = Math.max(0.8, Theme.scale * BarSettings.roamingCatSpeed);
                     let speed = roamingCat.isRocketLeap ? (baseSpeed * 2.8) : baseSpeed;
                     let nx = roamingCat.x + speed;
 
-                    // Pause near the battery icon at the end of the round
-                    if (!roamingCat._restedThisRound && BarSettings.roamingCatPauseSec > 0 && nx >= roamingCat.restX) {
-                        roamingCat.x = roamingCat.restX;
-                        roamingCat._restedThisRound = true;
-                        roamingCat.resting = true;
-                        roamRestTimer.restart();
+                    // Expand the battery/quick-settings pill as the cat leaps into it
+                    if (nx >= roamingCat.approachX && !bar.roamingCatLanding) {
+                        bar.roamingCatLanding = true;
+                    }
+
+                    // Land inside the battery pill and keep running there
+                    if (nx >= roamingCat.dockX) {
+                        bar.roamingCatDocked = true;
+                        bar.roamingCatLanding = false;
+                        if (!BarSettings.roamingCatOnEventsOnly) {
+                            roamDockedTimer.restart();
+                        }
                         return;
                     }
 
-                    if (nx >= roamingCat.endX) {
-                        roamingCat.x = roamingCat.startX;
-                        roamingCat._restedThisRound = false;
-                    } else {
-                        roamingCat.x = nx;
-                    }
+                    roamingCat.x = nx;
                 }
             }
 
@@ -263,7 +318,7 @@ PanelWindow {
                     }
                     return Math.max(55, Math.round(base * (2.0 / Math.max(1, BarSettings.roamingCatSpeed))));
                 }
-                running: roamingCat.visible && !roamCatMouse.containsMouse && !roamingCat.resting
+                running: roamingCat.visible && !roamCatMouse.containsMouse
                 repeat: true
                 onTriggered: frameCount++
             }
@@ -271,7 +326,7 @@ PanelWindow {
             // Subtle speed afterimage of the cat itself when rocketing
             Image {
                 id: roamCatGhost
-                visible: roamingCat.isRocketLeap && !roamCatMouse.containsMouse && !roamingCat.resting
+                visible: roamingCat.isRocketLeap && !roamCatMouse.containsMouse
                 anchors.centerIn: parent
                 anchors.horizontalCenterOffset: -Theme.scaled(9)
                 anchors.verticalCenterOffset: (roamCatFrameTimer.frameCount % 2 === 0) ? -1 : 0
@@ -292,7 +347,7 @@ PanelWindow {
             Image {
                 id: roamCatSprite
                 anchors.centerIn: parent
-                anchors.verticalCenterOffset: (roamCatFrameTimer.frameCount % 2 === 0 && !roamCatMouse.containsMouse && !roamingCat.resting) ? -1 : 0
+                anchors.verticalCenterOffset: (roamCatFrameTimer.frameCount % 2 === 0 && !roamCatMouse.containsMouse) ? -1 : 0
                 width: Theme.scaled(40)
                 height: Theme.scaled(30)
                 source: "../assets/cat_f" + Math.floor(roamCatFrameTimer.frameCount % 4) + ".png"
@@ -425,22 +480,36 @@ PanelWindow {
             z: 1
         }
 
-        // Active Window Title pill (can sit inside leftWell with Workspaces or as a separate pill)
-        Rectangle {
+        // Active Window Title pill (separate pill, combined inside leftWell, or hidden when inside workspace)
+        StyledRect {
             id: activeWindowPill
-            readonly property bool isInsideLeftWell: BarSettings.combineActiveWindow && Theme.barIsCombined && Theme.barInnerModules
+            readonly property string effectiveMode: BarSettings.activeWindowMode || (BarSettings.combineActiveWindow ? "combined" : "separate")
+            readonly property bool isInsideWorkspace: effectiveMode === "workspace"
+            readonly property bool isInsideLeftWell: !isInsideWorkspace && effectiveMode === "combined" && Theme.barIsCombined && Theme.barInnerModules
             readonly property var activeTl: Hyprland.activeToplevel
             readonly property var activeIpc: (activeTl && activeTl.lastIpcObject) ? activeTl.lastIpcObject : null
             readonly property string rawTitle: activeTl ? (activeTl.title || "") : ""
             readonly property string rawClass: activeTl ? ((activeIpc && (activeIpc.initialClass || activeIpc.class)) || (activeTl.wayland && activeTl.wayland.appId) || activeTl.appId || "") : ""
             readonly property string displayTitle: rawTitle !== "" ? rawTitle : rawClass
+            readonly property string symbolicGlyph: {
+                let c = (rawClass || "").toLowerCase();
+                let t = (rawTitle || "").toLowerCase();
+                if (c.includes("kitty") || c.includes("alacritty") || c.includes("foot") || c.includes("wezterm") || c.includes("ghostty") || c.includes("konsole") || c.includes("term")) return "󰆍";
+                if (c.includes("firefox") || c === "zen" || c.includes("zen-browser") || c.includes("chrom") || c.includes("brave") || c.includes("vivaldi") || c.includes("edge")) return "󰈹";
+                if (c.includes("code") || c.includes("vscod") || c.includes("zed") || c.includes("nvim") || c.includes("cursor") || t.startsWith("nvim")) return "󰨞";
+                if (c.includes("discord") || c.includes("vesktop") || c.includes("telegram") || c.includes("slack")) return "󰙯";
+                if (c.includes("spotify") || c.includes("music") || c.includes("mpv") || c.includes("vlc")) return "󰎆";
+                if (c.includes("thunar") || c.includes("nautilus") || c.includes("dolphin") || c.includes("files")) return "󰉋";
+                if (c.includes("obsidian") || c.includes("notion") || c.includes("note")) return "󰎚";
+                return "󰣆";
+            }
             readonly property bool fitsSpace: (leftSide.x + leftSide.width + Theme.scaled(16) + width) < (centerSide.x - Theme.scaled(12))
 
             property bool popupOpen: false
             property bool popupHovered: false
             property rect lockedPopupRect: Qt.rect(0, 0, 0, 0)
 
-            visible: BarSettings.showActiveWindow && displayTitle !== "" && fitsSpace
+            visible: BarSettings.showActiveWindow && !isInsideWorkspace && displayTitle !== "" && fitsSpace
             anchors.left: leftSide.right
             anchors.leftMargin: isInsideLeftWell ? Theme.scaled(0) : (Theme.barIsCombined ? Theme.scaled(10) : Theme.pillSpacing)
             anchors.verticalCenter: parent.verticalCenter
@@ -546,13 +615,13 @@ PanelWindow {
                 anchors.leftMargin: activeWindowPill.isInsideLeftWell ? Theme.scaled(11) : 0
                 spacing: Theme.scaled(6)
 
-                Rectangle {
+                Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: Theme.scaled(6)
-                    height: Theme.scaled(6)
-                    radius: 3
-                    color: Theme.accentColor
-                    opacity: (activeWinMouse.containsMouse || activeWindowPill.popupOpen) ? 1.0 : 0.8
+                    text: activeWindowPill.symbolicGlyph
+                    font.family: Theme.iconFont
+                    font.pixelSize: Theme.scaled(12.5)
+                    color: (activeWinMouse.containsMouse || activeWindowPill.popupOpen) ? Theme.accentColor : Theme.barIconColor
+                    Behavior on color { ColorAnimation { duration: Theme.animEffectsFast } }
                 }
 
                 Text {
@@ -583,10 +652,19 @@ PanelWindow {
                 }
                 onClicked: (mouse) => {
                     activeWinShowTimer.stop();
-                    activeWindowPill.popupOpen = false;
-                    if (mouse.button === Qt.RightButton) Hyprland.dispatch("togglefloating", "");
-                    else if (mouse.button === Qt.MiddleButton) Hyprland.dispatch("killactive", "");
-                    else DynamicIslandService.toggle("launcher");
+                    if (mouse.button === Qt.RightButton) {
+                        activeWindowPill.popupOpen = false;
+                        Hyprland.dispatch("togglefloating");
+                    } else if (mouse.button === Qt.MiddleButton) {
+                        activeWindowPill.popupOpen = false;
+                        Hyprland.dispatch("killactive");
+                    } else {
+                        if (!activeWindowPill.popupOpen) {
+                            let rect = activeWindowPill.mapToItem(null, 0, 0, activeWindowPill.width, activeWindowPill.height);
+                            activeWindowPill.lockedPopupRect = Qt.rect(rect.x, rect.y, rect.width, rect.height);
+                        }
+                        activeWindowPill.popupOpen = !activeWindowPill.popupOpen;
+                    }
                 }
             }
 
@@ -1022,6 +1100,7 @@ PanelWindow {
             
             QuickSettingsCluster {
                 id: quickSettingsCluster
+                catDockedOrLanding: bar.roamingCatDocked || bar.roamingCatLanding
             }
         }
     }

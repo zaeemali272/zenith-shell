@@ -137,31 +137,19 @@ Item {
                 spacing: Theme.scaled(11)
 
                 Rectangle {
-                    width: Theme.scaled(42)
-                    height: Theme.scaled(42)
+                    width: Theme.scaled(40)
+                    height: Theme.scaled(40)
                     radius: Theme.scaled(12)
                     color: Qt.rgba(Theme.accentColor.r, Theme.accentColor.g, Theme.accentColor.b, 0.16)
                     border.color: Qt.rgba(Theme.accentColor.r, Theme.accentColor.g, Theme.accentColor.b, 0.34)
                     border.width: 1
                     Layout.alignment: Qt.AlignVCenter
 
-                    Image {
-                        id: heroAppIcon
-                        anchors.centerIn: parent
-                        width: Theme.scaled(26)
-                        height: Theme.scaled(26)
-                        source: root.appIconSource
-                        visible: root.appIconSource !== "" && status === Image.Ready
-                        smooth: true
-                        mipmap: true
-                    }
-
                     Text {
                         anchors.centerIn: parent
-                        visible: !heroAppIcon.visible
                         text: root.appGlyph
                         font.family: Theme.iconFont
-                        font.pixelSize: Theme.scaled(21)
+                        font.pixelSize: Theme.scaled(20)
                         color: Theme.accentColor
                     }
                 }
@@ -178,16 +166,6 @@ Item {
                         font.pixelSize: Theme.scaled(14)
                         font.weight: Font.DemiBold
                         color: Theme.text
-                        elide: Text.ElideRight
-                    }
-
-                    Text {
-                        Layout.fillWidth: true
-                        visible: root.rawClass !== ""
-                        text: root.rawClass
-                        font.family: "JetBrains Mono"
-                        font.pixelSize: Theme.scaled(9.5)
-                        color: Theme.subtext0
                         elide: Text.ElideRight
                     }
                 }
@@ -280,139 +258,13 @@ Item {
                         maximumLineCount: 3
                         elide: Text.ElideRight
                     }
-
-                    Text {
-                        Layout.fillWidth: true
-                        visible: root.initialTitle !== "" && root.initialTitle !== root.rawTitle
-                        text: "Initial: " + root.initialTitle
-                        font.family: "JetBrains Mono"
-                        font.pixelSize: Theme.scaled(9.2)
-                        color: Theme.subtext0
-                        elide: Text.ElideRight
-                    }
                 }
-            }
-
-            // --- METADATA CHIPS ---
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: Theme.scaled(6)
-                visible: root.windowSizeText !== "" || root.windowPidText !== ""
-
-                Rectangle {
-                    visible: root.windowSizeText !== ""
-                    implicitWidth: sizeChipRow.implicitWidth + Theme.scaled(14)
-                    implicitHeight: Theme.scaled(22)
-                    radius: height / 2
-                    color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06)
-                    border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10)
-                    border.width: 1
-
-                    Row {
-                        id: sizeChipRow
-                        anchors.centerIn: parent
-                        spacing: Theme.scaled(5)
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: "󰍹"
-                            font.family: Theme.iconFont
-                            font.pixelSize: Theme.scaled(10)
-                            color: Theme.subtext0
-                        }
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: root.windowSizeText
-                            font.family: "JetBrains Mono"
-                            font.pixelSize: Theme.scaled(9.2)
-                            font.weight: Font.Medium
-                            color: Theme.text
-                        }
-                    }
-                }
-
-                Rectangle {
-                    visible: root.windowPidText !== ""
-                    implicitWidth: pidChipRow.implicitWidth + Theme.scaled(14)
-                    implicitHeight: Theme.scaled(22)
-                    radius: height / 2
-                    color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06)
-                    border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10)
-                    border.width: 1
-
-                    Row {
-                        id: pidChipRow
-                        anchors.centerIn: parent
-                        spacing: Theme.scaled(5)
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: "󰒋"
-                            font.family: Theme.iconFont
-                            font.pixelSize: Theme.scaled(10)
-                            color: Theme.subtext0
-                        }
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: "PID " + root.windowPidText
-                            font.family: "JetBrains Mono"
-                            font.pixelSize: Theme.scaled(9.2)
-                            font.weight: Font.Medium
-                            color: Theme.text
-                        }
-                    }
-                }
-
-                Item { Layout.fillWidth: true }
             }
 
             // --- QUICK ACTIONS ROW ---
             RowLayout {
                 Layout.fillWidth: true
                 spacing: Theme.scaled(6)
-
-                Rectangle {
-                    Layout.fillWidth: true
-                    height: Theme.scaled(28)
-                    radius: Theme.scaled(9)
-                    color: launchActMouse.containsMouse
-                        ? Qt.rgba(Theme.accentColor.r, Theme.accentColor.g, Theme.accentColor.b, 0.22)
-                        : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06)
-                    border.color: launchActMouse.containsMouse
-                        ? Qt.rgba(Theme.accentColor.r, Theme.accentColor.g, Theme.accentColor.b, 0.45)
-                        : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
-                    border.width: 1
-                    Behavior on color { ColorAnimation { duration: Theme.animInstant } }
-
-                    Row {
-                        anchors.centerIn: parent
-                        spacing: Theme.scaled(5)
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: "󰕮"
-                            font.family: Theme.iconFont
-                            font.pixelSize: Theme.scaled(11)
-                            color: launchActMouse.containsMouse ? Theme.accentColor : Theme.text
-                        }
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: "Apps"
-                            font.family: Theme.fontFamily
-                            font.pixelSize: Theme.scaled(10.5)
-                            font.weight: Font.Medium
-                            color: launchActMouse.containsMouse ? Theme.accentColor : Theme.text
-                        }
-                    }
-
-                    MouseArea {
-                        id: launchActMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            root.requestClose();
-                            DynamicIslandService.toggle("launcher");
-                        }
-                    }
-                }
 
                 Rectangle {
                     Layout.fillWidth: true
@@ -452,7 +304,7 @@ Item {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: Hyprland.dispatch("hl.dsp.window.float()")
+                        onClicked: Hyprland.dispatch("togglefloating")
                     }
                 }
 
@@ -496,13 +348,8 @@ Item {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
-                            let addr = (root.activeIpc && root.activeIpc.address) ? String(root.activeIpc.address) : "";
                             root.requestClose();
-                            if (addr !== "") {
-                                Hyprland.dispatch('hl.dsp.window.move({ workspace = "empty", window = "address:' + addr + '" })');
-                            } else {
-                                Hyprland.dispatch('hl.dsp.window.move({ workspace = "empty" })');
-                            }
+                            Hyprland.dispatch("movetoworkspacesilent empty");
                         }
                     }
                 }
@@ -547,7 +394,7 @@ Item {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             root.requestClose();
-                            Hyprland.dispatch("hl.dsp.window.close()");
+                            Hyprland.dispatch("killactive");
                         }
                     }
                 }
