@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Grouped btop-style system telemetry, open browser websites, and app usage snapshot."""
+"""Dynamic btop-style system telemetry, hardware/OS details, open browser websites, and grouped packages."""
 import glob
 import json
 import os
+import platform
 import re
 import shutil
+import socket
 import subprocess
 import sys
 
@@ -15,6 +17,89 @@ def read_file(path):
             return f.read().strip()
     except Exception:
         return ""
+
+
+def get_system_info():
+    # OS pretty name from /etc/os-release
+    os_name = platform.system()
+    for line in read_file("/etc/os-release").splitlines():
+        if line.startswith("PRETTY_NAME="):
+            os_name = line.split("=", 1)[1].strip().strip('"').strip("'")
+            break
+
+    # Hardware vendor & product model from DMI
+    vendor = read_file("/sys/devices/virtual/dmi/id/sys_vendor")
+    product = read_file("/sys/devices/virtual/dmi/id/product_name")
+    ignore_vals = {"to be filled by o.e.m.", "default string", "system product name", "system manufacturer", "not specified", "none", ""}
+    parts = []
+    if vendor.lower() not in ignore_vals:
+        parts.append(vendor)
+    if product.lower() not in ignore_vals and product.lower() != vendor.lower():
+        parts.append(product)
+    device_model = " ".join(parts) if parts else "Linux Workstation"
+
+    # CPU model & threads
+    cpu_model = ""
+    threads = os.cpu_count() or 1
+    for line in read_file("/proc/cpuinfo").splitlines():
+        if line.startswith("model name") or line.startswith("Model"):
+            cpu_model = line.split(":", 1)[1].strip()
+            break
+    cpu_model = re.sub(r"\s+", " ", cpu_model)
+
+    # Uptime
+    uptime_sec = 0
+    up_raw = read_file("/proc/uptime").split()
+    if up_raw:
+        try:
+            uptime_sec = int(float(up_raw[0]))
+        except Exception:
+            pass
+    h, m = uptime_sec // 3600, (uptime_sec % 3600) // 60
+    uptime_str = f"{h}h {m}m" if h > 0 else f"{m}m"
+
+    # Desktop / Compositor
+    desktop = os.environ.get("XDG_CURRENT_DESKTOP") or os.environ.get("DESKTOP_SESSION") or "Wayland"
+    session_type = os.environ.get("XDG_SESSION_TYPE") or ("Wayland" if os.environ.get("WAYLAND_DISPLAY") else "X11")
+
+    # Battery (if present)
+    battery = None
+    for bat_dir in sorted(glob.glob("/sys/class/power_supply/BAT*")):
+        cap = read_file(os.path.join(bat_dir, "capacity"))
+        status = read_file(os.path.join(bat_dir, "status"))
+        if cap.isdigit():
+            battery = {"percent": int(cap), "status": status or "Unknown"}
+            break
+
+    return {
+        "user": os.environ.get("USER") or "user",
+        "hostname": socket.gethostname() or "localhost",
+        "os": os_name,
+        "kernel": platform.release(),
+        "arch": platform.machine(),
+        "device": device_model,
+        "cpuModel": cpu_model,
+        "threads": threads,
+        "desktop": f"{desktop} ({session_type.capitalize()})",
+        "uptime": uptime_str,
+        "battery": battery,
+    }
+
+
+def _detect_gpu_name():
+    if shutil.which("lspci"):
+        try:
+            out = subprocess.check_output(["lspci"], text=True, timeout=1.5)
+            for line in out.splitlines():
+                if any(k in line for k in ("VGA compatible controller", "3D controller", "Display controller")):
+                    name = line.split(":", 2)[-1].strip()
+                    name = re.sub(r"\s*\(rev [^)]+\)\s*$", "", name)
+                    if len(name) > 42:
+                        name = name[:40] + "…"
+                    return name
+        except Exception:
+            pass
+    return "GPU"
 
 
 def get_gpu_info():
@@ -43,6 +128,7 @@ def get_gpu_info():
         except Exception:
             pass
 
+    gpu_label = _detect_gpu_name()
     for card in sorted(glob.glob("/sys/class/drm/card[0-9]/device")):
         busy = read_file(os.path.join(card, "gpu_busy_percent"))
         if busy != "":
@@ -56,14 +142,14 @@ def get_gpu_info():
                     break
             return {
                 "available": True,
-                "name": "GPU",
+                "name": gpu_label,
                 "util": int(float(busy)),
                 "vramUsedMb": int(int(vram_used) / (1024 * 1024)) if vram_used.isdigit() else 0,
                 "vramTotalMb": int(int(vram_total) / (1024 * 1024)) if vram_total.isdigit() else 0,
                 "temp": temp_val,
             }
 
-    return {"available": False, "name": "Integrated", "util": 0, "vramUsedMb": 0, "vramTotalMb": 0, "temp": 0}
+    return {"available": False, "name": gpu_label, "util": 0, "vramUsedMb": 0, "vramTotalMb": 0, "temp": 0}
 
 
 def get_mem_info():
@@ -122,6 +208,8 @@ def get_disks():
 def get_open_websites():
     websites = []
     seen = set()
+    if not shutil.which("hyprctl"):
+        return websites
     try:
         out = subprocess.check_output(["hyprctl", "clients", "-j"], text=True, timeout=1.5)
         clients = json.loads(out)
@@ -229,6 +317,7 @@ def get_grouped_packages(sort_by="cpu"):
 def main():
     sort_by = sys.argv[1] if len(sys.argv) > 1 else "cpu"
     data = {
+        "system": get_system_info(),
         "gpu": get_gpu_info(),
         "mem": get_mem_info(),
         "disks": get_disks(),

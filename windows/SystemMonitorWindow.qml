@@ -20,6 +20,7 @@ MenuWindow {
     namespaceName: "zenith-system-monitor"
 
     readonly property var mon: Services.ResourceService.monitorData || ({})
+    readonly property var sysInfo: mon.system || ({})
     readonly property var gpuInfo: mon.gpu || ({ available: false, name: "GPU", util: 0, vramUsedMb: 0, vramTotalMb: 0, temp: 0 })
     readonly property var memInfo: mon.mem || ({ usedGb: Services.ResourceService.memUsedGb, totalGb: Services.ResourceService.memTotalGb, percent: Services.ResourceService.mem, swapUsedGb: 0, swapTotalGb: 0, swapPercent: 0 })
     readonly property var diskList: mon.disks || []
@@ -177,6 +178,67 @@ MenuWindow {
                 }
             }
 
+            // --- DYNAMIC SYSTEM IDENTITY STRIP ---
+            Rectangle {
+                Layout.fillWidth: true
+                implicitHeight: sysDetailsFlow.implicitHeight + Shell.Theme.scaled(16)
+                radius: Shell.Theme.scaled(12)
+                color: Shell.Theme.cardBackground
+                border.color: Shell.Theme.glassBorder
+                border.width: 1
+
+                Flow {
+                    id: sysDetailsFlow
+                    anchors.fill: parent
+                    anchors.margins: Shell.Theme.scaled(8)
+                    spacing: Shell.Theme.scaled(6)
+
+                    Repeater {
+                        model: {
+                            let s = root.sysInfo || {};
+                            let items = [];
+                            if (s.user || s.hostname) items.push({ icon: "󰀄", text: (s.user || "user") + "@" + (s.hostname || "linux"), col: Shell.Colors.primary });
+                            if (s.device) items.push({ icon: "󰌢", text: s.device, col: Shell.Colors.secondary });
+                            if (s.os) items.push({ icon: "󰣨", text: s.os + (s.arch ? " (" + s.arch + ")" : ""), col: Shell.Theme.blue });
+                            if (s.desktop) items.push({ icon: "󰖯", text: s.desktop, col: Shell.Theme.lavender });
+                            if (s.uptime) items.push({ icon: "󰔟", text: "Up " + s.uptime, col: Shell.Theme.subtext1 });
+                            if (s.battery) items.push({ icon: "󰁹", text: s.battery.percent + "% (" + s.battery.status + ")", col: Shell.Theme.cpuColor });
+                            return items;
+                        }
+
+                        Rectangle {
+                            required property var modelData
+                            implicitWidth: chipRow.implicitWidth + Shell.Theme.scaled(12)
+                            implicitHeight: Shell.Theme.scaled(22)
+                            radius: 999
+                            color: Qt.rgba(255, 255, 255, 0.05)
+                            border.color: Qt.rgba(255, 255, 255, 0.08)
+                            border.width: 1
+
+                            Row {
+                                id: chipRow
+                                anchors.centerIn: parent
+                                spacing: Shell.Theme.scaled(4)
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: modelData.icon
+                                    font.family: Shell.Theme.iconFont
+                                    font.pixelSize: Shell.Theme.scaled(10.5)
+                                    color: modelData.col
+                                }
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: modelData.text
+                                    color: Shell.Theme.text
+                                    font.pixelSize: Shell.Theme.scaled(10)
+                                    font.weight: Font.Medium
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             // --- TELEMETRY CARDS GRID ---
             GridLayout {
                 Layout.fillWidth: true
@@ -232,7 +294,7 @@ MenuWindow {
 
                         RowLayout {
                             Layout.fillWidth: true
-                            Text { text: Services.ResourceService.freq || "—"; color: Shell.Theme.subtext1; font.pixelSize: Shell.Theme.scaled(10) }
+                            Text { text: (Services.ResourceService.freq || "—") + (root.sysInfo.threads ? ("  •  " + root.sysInfo.threads + "T") : ""); color: Shell.Theme.subtext1; font.pixelSize: Shell.Theme.scaled(10) }
                             Item { Layout.fillWidth: true }
                             Text { text: "Temp " + Services.ResourceService.temp + "°C  •  Load " + Services.ResourceService.load.toFixed(2); color: Shell.Theme.subtext0; font.pixelSize: Shell.Theme.scaled(10) }
                         }
