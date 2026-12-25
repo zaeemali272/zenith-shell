@@ -99,7 +99,7 @@ Item {
         {
             name: "workspace",
             obj: WorkspaceSettings,
-            keys: ["backgroundStyle", "displayStyle", "height", "activeWidth", "inactiveWidth", "spacing", "barMargins"]
+            keys: ["backgroundStyle", "displayStyle", "appIconStyle", "height", "activeWidth", "inactiveWidth", "spacing", "barMargins"]
         }
     ]
 

@@ -1,6 +1,7 @@
 // bar/Right/QuickSettingsCluster.qml
 import ".."
 import "../.."
+import "../../components"
 import "../../services"
 import "../../Settings"
 import QtQuick
@@ -35,7 +36,7 @@ Item {
 
     Timer {
         id: batShowTimer
-        interval: 90
+        interval: 180
         repeat: false
         onTriggered: {
             if (batMouse.containsMouse && !QuickSettingsService.qsVisible && !DynamicIslandService.active
@@ -61,7 +62,7 @@ Item {
 
     Timer {
         id: batHideTimer
-        interval: 350
+        interval: 420
         repeat: false
         onTriggered: {
             if (!batMouse.containsMouse && !root.batteryPopupHovered) {
@@ -121,8 +122,8 @@ Item {
 
         Behavior on width {
             NumberAnimation {
-                duration: Theme.animNormal
-                easing.type: Easing.OutCubic
+                duration: 280
+                easing.type: Easing.InOutCubic
             }
         }
 
@@ -147,14 +148,14 @@ Item {
             anchors.horizontalCenter: Theme.barIsSticky ? undefined : parent.horizontalCenter
             anchors.left: Theme.barIsSticky ? parent.left : undefined
             anchors.leftMargin: Theme.barIsSticky ? Theme.scaled(10) : 0
-            spacing: root.joinedInCluster ? Theme.scaled(2) : Theme.scaled(4)
+            spacing: root.joinedInCluster ? Theme.scaled(8) : Theme.scaled(6)
 
             // ================= MICROPHONE SUB-WIDGET =================
             Item {
                 id: micSubBtn
                 height: Theme.scaled(28)
                 implicitHeight: Theme.scaled(28)
-                implicitWidth: micIcon.implicitWidth + Theme.scaled(6)
+                implicitWidth: micIcon.implicitWidth + (root.joinedInCluster ? 0 : Theme.scaled(6))
                 Layout.preferredWidth: implicitWidth
                 Layout.preferredHeight: implicitHeight
                 Layout.alignment: Qt.AlignVCenter
@@ -212,17 +213,35 @@ Item {
                 RowLayout {
                     id: batLayout
                     anchors.centerIn: parent
-                    spacing: root.joinedInCluster ? Theme.scaled(2) : Theme.scaled(4)
+                    spacing: root.joinedInCluster ? Theme.scaled(8) : Theme.scaled(6)
                     opacity: batMouse.containsMouse ? 0.70 : 1.0
                     Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
 
-                    // Horizontal Battery Icon
+                    // Pill-Rounded Battery on battery; solid Plug on AC; blinking Plug when actively charging
+                    BatteryGlyph {
+                        visible: !root.acOnline && root.batState !== "charging"
+                        percentage: root.batPercent
+                        charging: false
+                        iconColor: root.batteryColor(root.batPercent, root.batState, root.acOnline)
+                        Layout.alignment: Qt.AlignVCenter
+                    }
+
                     Text {
-                        text: root.batteryIcon(root.batPercent, root.batState, root.acOnline)
+                        id: acPlugIcon
+                        visible: root.acOnline || root.batState === "charging"
+                        text: Theme.pluggedIcon
                         font.family: Theme.iconFont
                         font.pixelSize: Theme.scaled(18)
                         color: root.batteryColor(root.batPercent, root.batState, root.acOnline)
                         Layout.alignment: Qt.AlignVCenter
+
+                        SequentialAnimation on opacity {
+                            running: acPlugIcon.visible && root.batState === "charging" && !HyprlandService.isFullscreen && !LockService.locked
+                            loops: Animation.Infinite
+                            NumberAnimation { from: 1.0; to: 0.35; duration: 750; easing.type: Easing.InOutSine }
+                            NumberAnimation { from: 0.35; to: 1.0; duration: 750; easing.type: Easing.InOutSine }
+                        }
+                        onVisibleChanged: if (!visible || root.batState !== "charging") opacity = 1.0
                     }
 
                     // Percentage Text (Only shown when battery goes below 20%)
@@ -268,17 +287,53 @@ Item {
             // ================= CAT WIDGET =================
             Item {
                 id: catSubBtn
-                visible: BarSettings.showCat && (Theme.barIsVertical || !BarSettings.roamingCat || root.catDockedOrLanding)
+                readonly property bool catSlotActive: BarSettings.showCat && (Theme.barIsVertical || !BarSettings.roamingCat || root.catDockedOrLanding)
+                visible: implicitWidth > 1
                 height: Theme.scaled(28)
                 implicitHeight: Theme.scaled(28)
-                implicitWidth: visible ? Theme.scaled(30) : 0
+                implicitWidth: catSlotActive ? Theme.scaled(30) : 0
                 Layout.preferredWidth: implicitWidth
                 Layout.preferredHeight: implicitHeight
                 Layout.alignment: Qt.AlignVCenter
-                Behavior on implicitWidth { NumberAnimation { duration: Theme.animNormal; easing.type: Theme.animEasing } }
+                opacity: catSlotActive ? 1.0 : 0.0
+                Behavior on implicitWidth { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+                Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
 
                 scale: catMouse.pressed ? 0.94 : 1.0
                 Behavior on scale { NumberAnimation { duration: Theme.animInstant; easing.type: Theme.animEasing } }
+
+                readonly property bool isOnFire: ResourceService.cpu >= 80 || ResourceService.temp >= 75
+
+                Canvas {
+                    id: dockedFireCanvas
+                    visible: catSubBtn.isOnFire && catSprite.visible
+                    anchors.centerIn: catSprite
+                    width: Theme.scaled(46)
+                    height: Theme.scaled(34)
+                    property real flicker: 0
+                    NumberAnimation on flicker {
+                        running: dockedFireCanvas.visible
+                        from: 0; to: Math.PI * 2; duration: 420; loops: Animation.Infinite
+                    }
+                    onFlickerChanged: if (visible) requestPaint()
+                    onPaint: {
+                        let ctx = getContext("2d");
+                        ctx.clearRect(0, 0, width, height);
+                        let cx = width / 2, cy = height * 0.65;
+                        for (let k = 0; k < 4; k++) {
+                            let ox = (k - 1.5) * Theme.scaled(6) + Math.sin(flicker + k * 1.3) * Theme.scaled(1.8);
+                            let h = Theme.scaled(10 + (k % 2) * 4) + Math.cos(flicker * 1.3 + k) * Theme.scaled(2.5);
+                            let g = ctx.createRadialGradient(cx + ox, cy - h * 0.3, 1, cx + ox, cy - h * 0.3, h);
+                            g.addColorStop(0.0, "rgba(254, 240, 138, 0.92)");
+                            g.addColorStop(0.45, "rgba(251, 146, 60, 0.78)");
+                            g.addColorStop(1.0, "rgba(239, 68, 68, 0.0)");
+                            ctx.fillStyle = g;
+                            ctx.beginPath();
+                            ctx.arc(cx + ox, cy - h * 0.3, h, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
+                    }
+                }
 
                 Image {
                     id: catSprite
@@ -298,7 +353,7 @@ Item {
                     layer.enabled: true
                     layer.effect: MultiEffect {
                         colorization: 1.0
-                        colorizationColor: Theme.catColor
+                        colorizationColor: catSubBtn.isOnFire ? "#ff5722" : Theme.catColor
                     }
                 }
 

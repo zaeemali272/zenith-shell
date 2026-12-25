@@ -22,6 +22,17 @@ ColumnLayout {
     }
 
     SettingRow {
+        label: "App Icon Style"
+        description: "Themed uses symbolic/monochrome icons matching your palette; colored uses original app icons"
+        SelectionBox {
+            model: ["themed", "colored"]
+            currentIndex: Math.max(0, model.indexOf(WorkspaceSettings.appIconStyle))
+            onActivated: WorkspaceSettings.appIconStyle = model[index]
+            Layout.preferredWidth: Shell.Theme.scaled(150)
+        }
+    }
+
+    SettingRow {
         label: "Active Width"
         description: "Expanded horizontal width in pixels of the currently active workspace pill"
         NumberInput {

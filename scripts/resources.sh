@@ -33,7 +33,7 @@ except Exception:
 
 freq_str = f"{round(curr_freq_mhz/1000, 2)}GHz" if curr_freq_mhz else "N/A"
 
-os_name = "NixOS"
+os_name = "Linux"
 if os.path.exists("/etc/os-release"):
     try:
         with open("/etc/os-release", "r") as f:
@@ -179,9 +179,17 @@ while True:
 
         fs_perc = 0
         try:
-            st = os.statvfs("/")
-            if st.f_blocks > 0:
-                fs_perc = int(round(100.0 * (1.0 - (st.f_bavail / st.f_blocks))))
+            best_perc = 0
+            for path in (os.path.expanduser("~"), "/home", "/"):
+                if not os.path.exists(path):
+                    continue
+                st = os.statvfs(path)
+                if st.f_blocks > 0:
+                    p = int(round(100.0 * (1.0 - (st.f_bavail / st.f_blocks))))
+                    if p > 0:
+                        best_perc = p
+                        break
+            fs_perc = best_perc
         except Exception:
             pass
 

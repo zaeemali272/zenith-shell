@@ -59,6 +59,12 @@ Item {
     property int connectedBattery: -1
     property string connectedIcon: "bluetooth"
 
+    signal deviceConnectionChanged(string name, string icon, bool connected)
+    property bool _btInitialized: false
+    property bool _lastConnected: false
+    property string _lastConnAddr: ""
+    property string _lastConnName: ""
+
     function refresh(full, userInitiated) {
         if (statusExec.running) {
             _pendingRefresh = true;
@@ -246,6 +252,19 @@ print(json.dumps(result))
                     root.connectedIcon = data.connectedIcon || "bluetooth";
                     root.serviceActive = data.serviceActive || false;
                     root.isServiceEnabled = data.isServiceEnabled || false;
+
+                    if (!root._btInitialized) {
+                        root._btInitialized = true;
+                        root._lastConnected = root.connected;
+                        root._lastConnAddr = root.connectedAddress;
+                        root._lastConnName = root.connectedName;
+                    } else if (root.connected !== root._lastConnected || (root.connected && root.connectedAddress !== root._lastConnAddr)) {
+                        let label = root.connected ? (root.connectedName || "Bluetooth Device") : (root._lastConnName || "Bluetooth Device");
+                        root._lastConnected = root.connected;
+                        root._lastConnAddr = root.connectedAddress;
+                        root._lastConnName = root.connectedName;
+                        root.deviceConnectionChanged(label, root.connectedIcon || "bluetooth", root.connected);
+                    }
 
                     if (!root.serviceActive) {
                         root.state = "Service Error";
@@ -462,7 +481,7 @@ print(json.dumps(result))
     Process {
         id: btMonitor
         command: ["gdbus", "monitor", "--system", "--dest", "org.bluez"]
-        running: true
+        running: HardwareService.hasBluetooth
         stdout: SplitParser {
             onRead: (data) => {
                 if (data && data.trim() !== "") {
@@ -473,13 +492,15 @@ print(json.dumps(result))
                 }
             }
         }
-        onExited: restartBtMon.start()
+        onExited: (code) => {
+            if (HardwareService.hasBluetooth && code !== 127) restartBtMon.start();
+        }
     }
 
     Timer {
         id: restartBtMon
         interval: 2000
-        onTriggered: btMonitor.running = true
+        onTriggered: if (HardwareService.hasBluetooth) btMonitor.running = true
     }
 
     Timer {
@@ -487,6 +508,6 @@ print(json.dumps(result))
         interval: 800
         running: true
         repeat: false
-        onTriggered: root.refresh(false)
+        onTriggered: if (HardwareService.hasBluetooth) root.refresh(false)
     }
 }

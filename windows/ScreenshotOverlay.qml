@@ -11,6 +11,15 @@ PanelWindow {
     id: overlay
     visible: ScreenshotService.active
     color: "transparent"
+    screen: {
+        let target = ScreenshotService.monitorName;
+        if (target && Quickshell.screens.length > 0) {
+            for (let i = 0; i < Quickshell.screens.length; i++) {
+                if (Quickshell.screens[i] && Quickshell.screens[i].name === target) return Quickshell.screens[i];
+            }
+        }
+        return Quickshell.screens.length > 0 ? Quickshell.screens[0] : null;
+    }
 
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: ScreenshotService.active ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None

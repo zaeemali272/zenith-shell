@@ -41,6 +41,15 @@
             bluez
             libnotify
             xdg-user-dirs
+            brightnessctl
+            cliphist
+            grim
+            hyprpicker
+            hyprsunset
+            imagemagick
+            matugen
+            tesseract
+            wl-clipboard
           ];
         in
         {
@@ -70,6 +79,22 @@
 
               runHook postInstall
             '';
+          };
+        }
+      );
+
+      devShells = forAllSystems (system:
+        let
+          pkgs = nixpkgs.${system} or (import nixpkgs { inherit system; });
+        in
+        {
+          default = pkgs.mkShell {
+            packages = with pkgs; [
+              bash
+              jq
+              luajit
+              python3
+            ];
           };
         }
       );

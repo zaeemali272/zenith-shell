@@ -1,6 +1,7 @@
 // bar/Right/ResourcesTooltip.qml
 import ".."
 import "../.."
+import "../../components"
 import "../../services"
 import QtQuick
 import QtQuick.Layouts
@@ -182,20 +183,18 @@ Item {
                     }
                 }
 
-                // CPU progress bar
-                Rectangle {
+                // CPU squiggly snake progress bar
+                SquigglyLine {
                     Layout.fillWidth: true
-                    height: Theme.scaled(4)
-                    radius: height / 2
-                    color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
-
-                    Rectangle {
-                        width: parent.width * Math.min(1.0, Math.max(0.0, ResourceService.cpu / 100.0))
-                        height: parent.height
-                        radius: parent.radius
-                        color: root.cpuColor(ResourceService.cpu)
-                        Behavior on width { NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic } }
-                    }
+                    implicitHeight: Theme.scaled(9)
+                    progress: Math.min(1.0, Math.max(0.0, ResourceService.cpu / 100.0))
+                    active: root.visible && ResourceService.cpu > 0
+                    activeColor: root.cpuColor(ResourceService.cpu)
+                    trackColor: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
+                    strokeWidth: Theme.scaled(2.2)
+                    trackWidth: Theme.scaled(1.8)
+                    waveAmplitude: Theme.scaled(1.3)
+                    waveFrequency: 0.22
                 }
 
                 RowLayout {
@@ -271,19 +270,17 @@ Item {
                         }
                     }
 
-                    Rectangle {
+                    SquigglyLine {
                         Layout.fillWidth: true
-                        height: Theme.scaled(4)
-                        radius: height / 2
-                        color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
-
-                        Rectangle {
-                            width: parent.width * Math.min(1.0, Math.max(0.0, ResourceService.mem / 100.0))
-                            height: parent.height
-                            radius: parent.radius
-                            color: root.memColor(ResourceService.mem)
-                            Behavior on width { NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic } }
-                        }
+                        implicitHeight: Theme.scaled(9)
+                        progress: Math.min(1.0, Math.max(0.0, ResourceService.mem / 100.0))
+                        active: root.visible && ResourceService.mem > 0
+                        activeColor: root.memColor(ResourceService.mem)
+                        trackColor: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
+                        strokeWidth: Theme.scaled(2.2)
+                        trackWidth: Theme.scaled(1.8)
+                        waveAmplitude: Theme.scaled(1.3)
+                        waveFrequency: 0.22
                     }
 
                     Text {
@@ -341,19 +338,17 @@ Item {
                         }
                     }
 
-                    Rectangle {
+                    SquigglyLine {
                         Layout.fillWidth: true
-                        height: Theme.scaled(4)
-                        radius: height / 2
-                        color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
-
-                        Rectangle {
-                            width: parent.width * Math.min(1.0, Math.max(0.0, ResourceService.fs / 100.0))
-                            height: parent.height
-                            radius: parent.radius
-                            color: root.fsColor(ResourceService.fs)
-                            Behavior on width { NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic } }
-                        }
+                        implicitHeight: Theme.scaled(9)
+                        progress: Math.min(1.0, Math.max(0.0, ResourceService.fs / 100.0))
+                        active: root.visible && ResourceService.fs > 0
+                        activeColor: root.fsColor(ResourceService.fs)
+                        trackColor: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
+                        strokeWidth: Theme.scaled(2.2)
+                        trackWidth: Theme.scaled(1.8)
+                        waveAmplitude: Theme.scaled(1.3)
+                        waveFrequency: 0.22
                     }
 
                     Text {

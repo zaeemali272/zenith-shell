@@ -37,7 +37,7 @@ MenuWindow {
         width: 900
         height: 650
         radius: 24
-        color: Shell.Theme.glassBackground
+        color: Qt.rgba(Shell.Colors.surface_container_lowest.r, Shell.Colors.surface_container_lowest.g, Shell.Colors.surface_container_lowest.b, Settings.AppearanceSettings.settingsOpacity)
         border.color: Shell.Theme.glassBorder
         border.width: 1
 

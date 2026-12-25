@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
+import Quickshell.Io
 
 pragma Singleton
 
@@ -8,6 +9,73 @@ Item {
     id: root
 
     property int _trigger: 0
+    property bool hasLuaRuntime: false
+
+    Process {
+        id: luaProbe
+        running: true
+        command: ["sh", "-c", "hyprctl eval 'return type(hl) == \"table\" and \"1\" or \"0\"' 2>/dev/null || echo 0"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root.hasLuaRuntime = String(text || "").trim() === "1";
+            }
+        }
+    }
+
+    function dispatchSmart(luaExpr, stdCmd) {
+        if (hasLuaRuntime) Hyprland.dispatch(luaExpr);
+        else Hyprland.dispatch(stdCmd);
+    }
+
+    function focusWorkspace(ws) {
+        let s = String(ws);
+        dispatchSmart('hl.dsp.focus({ workspace = "' + s + '" })', 'workspace ' + s);
+    }
+
+    function focusWindow(addr) {
+        let norm = String(addr).startsWith("0x") ? String(addr) : ("0x" + String(addr));
+        dispatchSmart('hl.dsp.focus({ window = "address:' + norm + '" })', 'focuswindow address:' + norm);
+    }
+
+    function toggleFloating(addr) {
+        if (addr) {
+            let norm = String(addr).startsWith("0x") ? String(addr) : ("0x" + String(addr));
+            dispatchSmart('hl.dsp.window.float({ window = "address:' + norm + '" })', 'togglefloating address:' + norm);
+        } else {
+            dispatchSmart('hl.dsp.window.float()', 'togglefloating');
+        }
+    }
+
+    function togglePin(addr) {
+        if (addr) {
+            let norm = String(addr).startsWith("0x") ? String(addr) : ("0x" + String(addr));
+            dispatchSmart('hl.dsp.window.pin({ window = "address:' + norm + '" })', 'pin address:' + norm);
+        } else {
+            dispatchSmart('hl.dsp.window.pin()', 'pin');
+        }
+    }
+
+    function closeWindow(addr) {
+        if (addr) {
+            let norm = String(addr).startsWith("0x") ? String(addr) : ("0x" + String(addr));
+            dispatchSmart('hl.dsp.window.close({ window = "address:' + norm + '" })', 'closewindow address:' + norm);
+        } else {
+            dispatchSmart('hl.dsp.window.close()', 'killactive');
+        }
+    }
+
+    function moveToWorkspace(ws, addr, silent) {
+        let norm = String(addr).startsWith("0x") ? String(addr) : ("0x" + String(addr));
+        let isSilent = (silent === undefined) ? true : !!silent;
+        let luaArg = '{ workspace = "' + ws + '", window = "address:' + norm + '", silent = ' + (isSilent ? "true" : "false") + ' }';
+        let stdCmd = (isSilent ? 'movetoworkspacesilent ' : 'movetoworkspace ') + ws + ',address:' + norm;
+        dispatchSmart('hl.dsp.window.move(' + luaArg + ')', stdCmd);
+    }
+
+    function execCmd(cmd) {
+        let escaped = String(cmd).replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+        dispatchSmart('hl.dsp.exec_cmd("' + escaped + '")', 'exec ' + cmd);
+    }
 
     Timer {
         id: debounceTimer

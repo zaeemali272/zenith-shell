@@ -18,6 +18,11 @@ Item {
     property int settingsSubTab: 0
     property rect anchorRect: Qt.rect(0, 0, 0, 0)
 
+    signal toolRequested(string toolName)
+    function requestTool(toolName) {
+        if (toolName) toolRequested(toolName);
+    }
+
     function open(tab, rect) {
         let targetTab = (tab && tab !== "") ? tab : "Default";
         if (targetTab === "Theme" || targetTab === "Themes") {

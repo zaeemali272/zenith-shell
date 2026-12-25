@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Services.Mpris
 import "../services"
 import "../Settings"
+import "../components"
 import "./Menu/components"
 
 RowLayout {
@@ -29,7 +30,7 @@ RowLayout {
     property bool islandNotifIsCall: false
     property var islandAcceptAction: null
     property var islandDeclineAction: null
-    readonly property bool islandNotifActive: islandNotif !== null && !DynamicIslandService.active && !islandOsdActive
+    readonly property bool islandNotifActive: islandNotif !== null && !DynamicIslandService.active && !islandOsdActive && !islandBatteryActive && !islandDeviceActive
 
     function _callSourceName(notif) {
         if (!notif) return "";
@@ -40,6 +41,12 @@ RowLayout {
     property string islandBatteryLabel: ""
     property int islandBatteryPct: 0
     readonly property bool islandBatteryActive: islandBatteryTimer.running && !DynamicIslandService.active && !islandOsdActive
+
+    property string islandDeviceKind: "" // "bt" or "wifi"
+    property string islandDeviceName: ""
+    property string islandDeviceIcon: ""
+    property bool islandDeviceConnected: false
+    readonly property bool islandDeviceActive: islandDeviceTimer.running && !DynamicIslandService.active && !islandOsdActive && !islandBatteryActive
     readonly property color iosGreen: "#34c759"
     readonly property color iosRed: "#ff3b30"
     readonly property color iosAmber: "#ff9f0a"
@@ -82,6 +89,33 @@ RowLayout {
     Timer {
         id: islandBatteryTimer
         interval: 3200
+    }
+
+    Timer {
+        id: islandDeviceTimer
+        interval: 2800
+    }
+
+    Connections {
+        target: BluetoothService
+        function onDeviceConnectionChanged(name, icon, connected) {
+            root.islandDeviceKind = "bt";
+            root.islandDeviceName = name || "Bluetooth";
+            root.islandDeviceIcon = icon || "bluetooth";
+            root.islandDeviceConnected = connected;
+            islandDeviceTimer.restart();
+        }
+    }
+
+    Connections {
+        target: WifiService
+        function onNetworkConnectionChanged(ssid, connected) {
+            root.islandDeviceKind = "wifi";
+            root.islandDeviceName = ssid || "Wi-Fi";
+            root.islandDeviceIcon = "wifi";
+            root.islandDeviceConnected = connected;
+            islandDeviceTimer.restart();
+        }
     }
 
     Connections {
@@ -203,20 +237,25 @@ RowLayout {
     // --- MASTERWORK JOINED CENTER PILL / DYNAMIC ISLAND ---
     Rectangle {
         id: centerPill
+        clip: true
         topLeftRadius: Theme.barIsSticky ? 0 : (Theme.barIsCombined ? Theme.pillRadius : height / 2)
         topRightRadius: Theme.barIsSticky ? 0 : (Theme.barIsCombined ? Theme.pillRadius : height / 2)
         bottomLeftRadius: Theme.barIsSticky ? Theme.scaled(14) : (Theme.barIsCombined ? Theme.pillRadius : height / 2)
         bottomRightRadius: Theme.barIsSticky ? Theme.scaled(14) : (Theme.barIsCombined ? Theme.pillRadius : height / 2)
-        color: (Theme.barIsCombined && (DynamicIslandService.active || root.islandOsdActive || root.islandBatteryActive || root.islandNotifActive))
+        color: (Theme.barIsCombined && (DynamicIslandService.active || root.islandOsdActive || root.islandBatteryActive || root.islandDeviceActive || root.islandNotifActive))
             ? Qt.rgba(Colors.surface_container_lowest.r, Colors.surface_container_lowest.g, Colors.surface_container_lowest.b, 0.96)
             : Theme.pillColor
-        border.width: (DynamicIslandService.active || root.islandBatteryActive || (root.islandNotifActive && root.islandNotifIsCall))
+        border.width: (DynamicIslandService.active || root.islandBatteryActive || root.islandDeviceActive || (root.islandNotifActive && root.islandNotifIsCall))
             ? 1
             : Theme.barPillBorderWidth
         border.color: {
-            if ((Theme.barIsFilled || Theme.barIsCombined) && !DynamicIslandService.active && !root.islandBatteryActive && !(root.islandNotifActive && root.islandNotifIsCall)) return "transparent";
+            if ((Theme.barIsFilled || Theme.barIsCombined) && !DynamicIslandService.active && !root.islandBatteryActive && !root.islandDeviceActive && !(root.islandNotifActive && root.islandNotifIsCall)) return "transparent";
             if (DynamicIslandService.active) return Theme.accentColor;
             if (root.islandBatteryActive) return Qt.rgba(root.islandBatteryColor.r, root.islandBatteryColor.g, root.islandBatteryColor.b, 0.55);
+            if (root.islandDeviceActive) {
+                let c = root.islandDeviceConnected ? root.iosGreen : root.iosRed;
+                return Qt.rgba(c.r, c.g, c.b, 0.55);
+            }
             if (root.islandNotifActive && root.islandNotifIsCall) return Qt.rgba(root.iosGreen.r, root.iosGreen.g, root.iosGreen.b, 0.55);
             return Theme.barPillBorderColor;
         }
@@ -230,16 +269,18 @@ RowLayout {
                 ? Theme.scaled(260)
                 : (root.islandBatteryActive
                     ? Theme.scaled(250)
-                    : (root.islandNotifActive
-                        ? (root.islandNotifIsCall ? Theme.scaled(410) : Theme.scaled(340))
-                        : (centerContent.implicitWidth + Theme.pillPadding + Theme.extraPillPadding))))
+                    : (root.islandDeviceActive
+                        ? Theme.scaled(280)
+                        : (root.islandNotifActive
+                            ? (root.islandNotifIsCall ? Theme.scaled(410) : Theme.scaled(340))
+                            : (centerContent.implicitWidth + Theme.pillPadding + Theme.extraPillPadding)))))
         implicitWidth: width
 
         transformOrigin: Theme.barIsSticky ? Item.Top : Item.Center
-        scale: (DynamicIslandService.active || root.islandOsdActive || root.islandBatteryActive || root.islandNotifActive) ? 1.0 : ((mprisMouse.pressed || clockMouse.pressed) ? 0.96 : 1.0)
+        scale: (DynamicIslandService.active || root.islandOsdActive || root.islandBatteryActive || root.islandDeviceActive || root.islandNotifActive) ? 1.0 : ((mprisMouse.pressed || clockMouse.pressed) ? 0.96 : 1.0)
 
-        Behavior on width { NumberAnimation { duration: 340; easing.type: Easing.OutBack; easing.overshoot: 0.65 } }
-        Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 1.1 } }
+        Behavior on width { enabled: !DynamicIslandService.suppressBarAnim; NumberAnimation { duration: 200; easing.type: Easing.InOutCubic } }
+        Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.InOutCubic } }
         Behavior on color { ColorAnimation { duration: 180 } }
         Behavior on border.color { ColorAnimation { duration: 180 } }
 
@@ -248,7 +289,7 @@ RowLayout {
             id: centerContent
             anchors.centerIn: parent
             spacing: Theme.pillGap
-            opacity: (DynamicIslandService.active || root.islandOsdActive || root.islandBatteryActive || root.islandNotifActive) ? 0.0 : 1.0
+            opacity: (DynamicIslandService.active || root.islandOsdActive || root.islandBatteryActive || root.islandDeviceActive || root.islandNotifActive) ? 0.0 : 1.0
             visible: opacity > 0.01
             Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
 
@@ -911,6 +952,53 @@ RowLayout {
             }
         }
 
+        // --- DYNAMIC ISLAND DEVICE / NETWORK CONNECTIVITY CONTENT ---
+        RowLayout {
+            id: dynamicIslandDeviceContent
+            anchors.fill: parent
+            anchors.leftMargin: Theme.scaled(12)
+            anchors.rightMargin: Theme.scaled(12)
+            spacing: Theme.scaled(8)
+            opacity: root.islandDeviceActive ? 1.0 : 0.0
+            visible: opacity > 0.01
+            Behavior on opacity { NumberAnimation { duration: 140; easing.type: Easing.OutQuad } }
+
+            Text {
+                font.family: Theme.iconFont
+                font.pixelSize: Theme.scaled(15)
+                color: root.islandDeviceConnected ? root.iosGreen : root.iosRed
+                Layout.alignment: Qt.AlignVCenter
+                text: {
+                    if (root.islandDeviceKind === "wifi") return root.islandDeviceConnected ? "󰤨" : "󰤮";
+                    let ic = (root.islandDeviceIcon || "").toLowerCase();
+                    if (ic.includes("headset") || ic.includes("headphone") || ic.includes("earbud") || ic.includes("audio")) return "󰋋";
+                    if (ic.includes("mouse")) return "󰍽";
+                    if (ic.includes("keyboard")) return "󰌌";
+                    return root.islandDeviceConnected ? "󰂱" : "󰂲";
+                }
+            }
+
+            Text {
+                Layout.fillWidth: true
+                Layout.alignment: Qt.AlignVCenter
+                elide: Text.ElideRight
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.scaled(12)
+                font.weight: Font.DemiBold
+                color: "#ffffff"
+                text: root.islandDeviceName
+            }
+
+            Text {
+                Layout.alignment: Qt.AlignVCenter
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.scaled(10.5)
+                font.weight: Font.DemiBold
+                color: root.islandDeviceConnected ? root.iosGreen : root.iosRed
+                text: root.islandDeviceConnected ? "Connected" : "Disconnected"
+            }
+        }
+
         // --- DYNAMIC ISLAND NOTIFICATION / CALL CONTENT ---
         RowLayout {
             id: dynamicIslandNotifContent
@@ -1028,6 +1116,63 @@ RowLayout {
             }
         }
 
+        // Interactive rounded squiggly-snake media progress bar (hover-only larger handle, hidden when paused)
+        Item {
+            id: mediaProgressTrack
+            z: 10
+            readonly property var player: MediaPlayerService.trackedPlayer
+            readonly property real trackLen: (player && player.length > 0) ? Number(player.length) : 0
+            readonly property real trackPos: MediaPlayerService.currentPos > 0 ? MediaPlayerService.currentPos : ((player && player.position > 0) ? Number(player.position) : 0)
+            readonly property real progress: trackLen > 0 ? Math.max(0.02, Math.min(1.0, trackPos / trackLen)) : 0
+            readonly property bool isPlaying: MediaPlayerService.isActuallyPlaying
+
+            visible: WidgetSettings.enableMedia && !Theme.isSmallScreen && isPlaying && player !== null && trackLen > 0 && !DynamicIslandService.active && !root.islandOsdActive && !root.islandBatteryActive && !root.islandDeviceActive && !root.islandNotifActive
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.leftMargin: Theme.scaled(16)
+            anchors.rightMargin: Theme.scaled(16)
+            height: Theme.scaled(10)
+
+            function seekAt(mx) {
+                if (!player || trackLen <= 0 || width <= 0) return;
+                let ratio = Math.max(0, Math.min(1, mx / width));
+                let target = trackLen * ratio;
+                let cur = (player.position !== undefined) ? Number(player.position) : MediaPlayerService.currentPos;
+                if (player.canSeek && typeof player.seek === "function") {
+                    player.seek(target - cur);
+                } else {
+                    try { player.position = target; } catch (e) {}
+                }
+                MediaPlayerService.currentPos = target;
+            }
+
+            SquigglyLine {
+                anchors.fill: parent
+                progress: mediaProgressTrack.progress
+                active: mediaProgressTrack.isPlaying
+                activeColor: Qt.rgba(Theme.accentColor.r, Theme.accentColor.g, Theme.accentColor.b, 0.96)
+                trackColor: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, (seekMouse.containsMouse || seekMouse.pressed) ? 0.24 : 0.10)
+                strokeWidth: Theme.scaled(2.4)
+                trackWidth: Theme.scaled(1.8)
+                waveAmplitude: Theme.scaled(1.4)
+                waveFrequency: 0.22
+                hovered: seekMouse.containsMouse || seekMouse.pressed
+                showHandleOnHover: true
+                handleRadius: Theme.scaled(4.5)
+            }
+
+            MouseArea {
+                id: seekMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                preventStealing: true
+                cursorShape: Qt.PointingHandCursor
+                onPressed: (mouse) => mediaProgressTrack.seekAt(mouse.x)
+                onPositionChanged: (mouse) => { if (pressed) mediaProgressTrack.seekAt(mouse.x); }
+            }
+        }
+
         SystemClock {
             id: systemClock
             precision: ClockSettings.precision
@@ -1037,7 +1182,7 @@ RowLayout {
         Item {
             id: pillMouseAreaContainer
             anchors.fill: parent
-            visible: !DynamicIslandService.active && !root.islandOsdActive && !root.islandBatteryActive && !root.islandNotifActive
+            visible: !DynamicIslandService.active && !root.islandOsdActive && !root.islandBatteryActive && !root.islandDeviceActive && !root.islandNotifActive
             enabled: visible
 
             // Left side: MPRIS / Media hover area
@@ -1131,7 +1276,7 @@ RowLayout {
         // --- MEDIA / WEATHER TOOLTIP TIMERS ---
         Timer {
             id: mediaShowTimer
-            interval: 90
+            interval: 180
             onTriggered: {
                 if (mprisMouse.containsMouse && !CenterState.qsVisible && !DynamicIslandService.active) {
                     calendarShowTimer.stop();
@@ -1148,7 +1293,7 @@ RowLayout {
 
         Timer {
             id: mediaHideTimer
-            interval: 350
+            interval: 420
             onTriggered: {
                 if (!mprisMouse.containsMouse && !root.mediaPopupHovered) {
                     root.mediaPopupOpen = false;
@@ -1161,7 +1306,7 @@ RowLayout {
         // --- CALENDAR TOOLTIP TIMERS ---
         Timer {
             id: calendarShowTimer
-            interval: 90
+            interval: 180
             onTriggered: {
                 if (clockMouse.containsMouse && !CenterState.qsVisible && !DynamicIslandService.active) {
                     mediaShowTimer.stop();
@@ -1177,7 +1322,7 @@ RowLayout {
 
         Timer {
             id: calendarHideTimer
-            interval: 350
+            interval: 420
             onTriggered: {
                 if (!clockMouse.containsMouse && !root.calendarPopupHovered) {
                     root.calendarPopupOpen = false;

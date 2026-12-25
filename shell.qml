@@ -88,7 +88,7 @@ Scope {
             "volume", "audio", "powerprofile", "prof", "battery", "pwr",
             "power", "sys", "quicksettings", "close", "close_all",
             "clipboard", "clip", "emoji", "settings", "config", "lock",
-            "screenshot", "snip", "colorpicker", "nightlight", "dnd", "micmute",
+            "screenshot", "snip", "ocr", "colorpicker", "nightlight", "dnd", "micmute",
             "services", "daemons", "cheatsheet", "help", "keybinds",
             "display", "displays", "resolution", "project", "radial", "pie", "dropzone", "shelf", "studio", "modes", "focus", "tunnel", "loupe", "ruler", "standby", "orbit", "switcher", "jarvis", "orb", "radar", "netradar", "boss", "shield"
         ]
@@ -193,6 +193,8 @@ Scope {
             }
         } else if (lowerAction === "screenshot" || lowerAction === "snip") {
             PowerToolsService.triggerScreenshot(arg || "region");
+        } else if (lowerAction === "ocr") {
+            PowerToolsService.triggerScreenshot("ocr");
         } else if (lowerAction === "colorpicker" || lowerAction === "color" || lowerAction === "pipette") {
             PowerToolsService.triggerColorPicker();
         } else if (lowerAction === "nightlight" || lowerAction === "night") {
@@ -382,6 +384,11 @@ Scope {
         target: CenterState
         function onQsVisibleChanged() {
             if (CenterState.qsVisible) _ccLoaded = true;
+        }
+        function onToolRequested(toolName) {
+            MenuService.closeAll();
+            CenterState.close();
+            handleCommand(toolName);
         }
     }
 

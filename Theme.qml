@@ -14,8 +14,8 @@ QtObject {
     readonly property real screenHeight: Quickshell.screens.length > 0 ? Quickshell.screens[0].height : 1080
     readonly property real screenWidth: Quickshell.screens.length > 0 ? Quickshell.screens[0].width : 1920
     
-    // Scale factor: geometric mean of height and width scaling to ensure balanced scaling
-    readonly property real scale: Math.sqrt((screenWidth / referenceWidth) * (screenHeight / referenceHeight))
+    // Scale factor: geometric mean of height and width scaling, clamped for portability (1366x768..4K)
+    readonly property real scale: Math.max(0.88, Math.min(1.35, Math.sqrt((screenWidth / referenceWidth) * (screenHeight / referenceHeight))))
     
     // Responsive break points
     readonly property bool isSmallScreen: screenWidth < 1000 || screenHeight < 700
@@ -215,10 +215,10 @@ QtObject {
     readonly property color pillHoverColor: Colors.surface_variant
     
     // ===== Typography =====
-    readonly property int fontSize: scaled(AppearanceSettings.fontSize)
+    readonly property int fontSize: Math.max(10, scaled(AppearanceSettings.fontSize))
     readonly property int iconSize: scaled(AppearanceSettings.iconSize)
-    readonly property int barStatusIconSize: scaled(15)
-    readonly property int barStatusTextSize: scaled(12)
+    readonly property int barStatusIconSize: Math.max(12, scaled(15))
+    readonly property int barStatusTextSize: Math.max(10, scaled(12))
     readonly property string fontFamily: AppearanceSettings.fontFamily ? AppearanceSettings.fontFamily : "Nunito"
     readonly property string iconFont: AppearanceSettings.iconFont ? AppearanceSettings.iconFont : "JetBrainsMono Nerd Font"
     readonly property color fontColor: text
@@ -343,12 +343,13 @@ QtObject {
 
     function batteryIcon(percent, charging) {
         if (percent === undefined) return iconHigh;
-        if (charging) return chargingIcon;
-        if (percent <= critical) return iconCritical;
-        if (percent <= low) return iconLow;
-        if (percent <= mid) return iconMid;
-        if (percent <= midHigh) return iconMidHigh;
-        return iconHigh;
+        let idx = Math.max(0, Math.min(10, Math.round(percent / 10)));
+        if (charging) {
+            const chargingSteps = ["󰢟", "󰢜", "󰂆", "󰂇", "󰂈", "󰢝", "󰂉", "󰢞", "󰂊", "󰂋", "󰂅"];
+            return chargingSteps[idx];
+        }
+        const dischargingSteps = ["󰂎", "󰁺", "󰁻", "󰁼", "󰁽", "󰁾", "󰁿", "󰂀", "󰂁", "󰂂", "󰁹"];
+        return dischargingSteps[idx];
     }
 
     function batteryColorFor(percent, charging) {

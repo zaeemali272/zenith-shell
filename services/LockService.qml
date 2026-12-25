@@ -28,11 +28,25 @@ Singleton {
     property double lockedAt: 0
     property double lastUnlockedAt: 0
 
+    function _log(level, msg) {
+        let line = "[zenith-lock][" + level + "] " + msg;
+        if (level === "ERROR") console.error(line);
+        else if (level === "WARN") console.warn(line);
+        else console.info(line);
+        Quickshell.execDetached([
+            "sh", "-c",
+            "mkdir -p \"$HOME/.local/state/zenith\" && printf '%s %s\\n' \"$(date '+%Y-%m-%d %H:%M:%S')\" \"$1\" >> \"$HOME/.local/state/zenith/lock.log\"",
+            "sh", line
+        ]);
+    }
+
     onLockedChanged: {
         if (locked) {
             lockedAt = Date.now();
+            _log("INFO", "screen locked (pam=" + root.pamConfigDir + "/" + root.pamConfig + ", user=" + effectiveUser + ")");
         } else {
             lastUnlockedAt = Date.now();
+            _log("INFO", "screen unlocked");
             reset();
         }
     }
@@ -43,7 +57,9 @@ Singleton {
     signal flash()
     signal escapePressed()
 
-    readonly property bool authenticating: passwd.active
+    property var _activePam: pamLoader.item
+    readonly property bool authenticating: _activePam !== null && _activePam.active
+    property int _pamGeneration: 0
     property string buffer: ""
     property int state: LockService.State.None
     property string message: ""
@@ -59,9 +75,17 @@ Singleton {
         if (locked) unlockRequested();
     }
 
+    function _destroyActivePam() {
+        if (pamLoader.item) {
+            try { pamLoader.item.abort(); } catch (e) {}
+        }
+        pamLoader.active = false;
+        _pamGeneration++;
+    }
+
     function reset() {
-        passwd.abort();
-        passwd._responded = false;
+        pamTimeoutTimer.stop();
+        _destroyActivePam();
         buffer = "";
         _pendingPassword = "";
         state = LockService.State.None;
@@ -78,7 +102,7 @@ Singleton {
         }
 
         if (event.key === Qt.Key_Enter || event.key === Qt.Key_Return) {
-            if (!passwd.active) submit();
+            submit();
         } else if (event.key === Qt.Key_Backspace) {
             buffer = (event.modifiers & Qt.ControlModifier) ? "" : buffer.slice(0, -1);
         } else if (event.key === Qt.Key_Escape) {
@@ -94,15 +118,70 @@ Singleton {
     }
 
     property string _pendingPassword: ""
+    property string _detectedUser: ""
+    readonly property string effectiveUser: Variables.user || Quickshell.env("USER") || root._detectedUser || ""
+
+    Timer {
+        id: pamTimeoutTimer
+        interval: 8000
+        repeat: false
+        onTriggered: {
+            if (root._activePam) {
+                root._log("ERROR", "PAM authentication timed out after 8s (pam=" + root.pamConfigDir + "/" + root.pamConfig + ", user=" + root.effectiveUser + ")");
+                root._destroyActivePam();
+                root._pendingPassword = "";
+                root.state = LockService.State.Error;
+                root.message = "Authentication timed out (check ~/.local/state/zenith/lock.log)";
+                root.flash();
+                stateReset.restart();
+            }
+        }
+    }
 
     function submit() {
-        if (buffer.length > 0) {
-            if (passwd.active) passwd.abort();
-            passwd._responded = false;
-            _pendingPassword = buffer;
-            buffer = "";
-            passwd.start();
+        if (buffer.length === 0) {
+            _log("WARN", "submit ignored (empty password buffer)");
+            return;
         }
+        const pwLen = buffer.length;
+        _pendingPassword = buffer;
+        buffer = "";
+        if (!effectiveUser) {
+            _log("ERROR", "cannot authenticate — user is empty!");
+            _pendingPassword = "";
+            root.state = LockService.State.Error;
+            root.message = "No active user detected for PAM";
+            root.flash();
+            return;
+        }
+        // Always recreate a fresh PamContext via Loader so every unlock attempt uses a clean PAM conversation
+        _destroyActivePam();
+        pamLoader.active = true;
+        let ctx = pamLoader.item;
+        if (!ctx) {
+            _log("ERROR", "failed to create fresh PamContext");
+            _pendingPassword = "";
+            root.state = LockService.State.Error;
+            root.message = "Failed to initialize PAM context";
+            root.flash();
+            return;
+        }
+        _log("INFO", "submitting password (len=" + pwLen + ", pam=" + root.pamConfigDir + "/" + root.pamConfig + ", user=" + effectiveUser + ")");
+        pamTimeoutTimer.restart();
+        Qt.callLater(() => {
+            if (!pamLoader.item || root._pendingPassword.length === 0) return;
+            const started = pamLoader.item.start();
+            if (started === false) {
+                _log("ERROR", "PamContext.start() returned false (pam=" + root.pamConfigDir + "/" + root.pamConfig + ", user=" + effectiveUser + ")");
+                pamTimeoutTimer.stop();
+                _destroyActivePam();
+                _pendingPassword = "";
+                root.state = LockService.State.Error;
+                root.message = "Failed to start PAM (" + root.pamConfig + ")";
+                root.flash();
+                stateReset.restart();
+            }
+        });
     }
 
     // PAM directory and service detection:
@@ -115,64 +194,95 @@ Singleton {
         running: true
         command: [
             "sh", "-c",
-            "if [ -f /etc/static/pam.d/zenith-lock ]; then printf '/etc/static/pam.d:zenith-lock'; " +
-            "elif [ -f /.host-etc/pam.d/zenith-lock ]; then printf '/.host-etc/pam.d:zenith-lock'; " +
-            "elif [ -f /etc/pam.d/zenith-lock ]; then printf '/etc/pam.d:zenith-lock'; " +
-            "elif [ -f /etc/static/pam.d/login ]; then printf '/etc/static/pam.d:login'; " +
-            "elif [ -f /.host-etc/pam.d/login ]; then printf '/.host-etc/pam.d:login'; " +
-            "else printf '/etc/pam.d:login'; fi"
+            "U=$(id -un 2>/dev/null || echo ''); " +
+            "if [ -f /etc/static/pam.d/zenith-lock ]; then printf '/etc/static/pam.d:zenith-lock:%s' \"$U\"; " +
+            "elif [ -f /.host-etc/pam.d/zenith-lock ]; then printf '/.host-etc/pam.d:zenith-lock:%s' \"$U\"; " +
+            "elif [ -f /etc/pam.d/zenith-lock ]; then printf '/etc/pam.d:zenith-lock:%s' \"$U\"; " +
+            "elif [ -f /etc/static/pam.d/login ]; then printf '/etc/static/pam.d:login:%s' \"$U\"; " +
+            "elif [ -f /.host-etc/pam.d/login ]; then printf '/.host-etc/pam.d:login:%s' \"$U\"; " +
+            "else printf '/etc/pam.d:login:%s' \"$U\"; fi"
         ]
         stdout: StdioCollector {
             onStreamFinished: {
                 const parts = text.trim().split(":");
-                if (parts.length === 2 && parts[0] && parts[1]) {
+                if (parts.length >= 2 && parts[0] && parts[1]) {
                     if (root.pamConfigDir !== parts[0]) root.pamConfigDir = parts[0];
                     if (root.pamConfig !== parts[1]) root.pamConfig = parts[1];
                 }
+                if (parts.length >= 3 && parts[2]) root._detectedUser = parts[2];
+                root._log("INFO", "PAM configured -> " + root.pamConfigDir + "/" + root.pamConfig + " user=" + root.effectiveUser);
             }
         }
     }
 
-    PamContext {
-        id: passwd
-        configDirectory: root.pamConfigDir
-        config: root.pamConfig
-        user: Variables.user || Quickshell.env("USER") || ""
+    Loader {
+        id: pamLoader
+        active: false
+        sourceComponent: pamFactory
+    }
 
-        onMessageChanged: {
-            if (message.startsWith("The account is locked")) root.message = message;
-        }
+    Component {
+        id: pamFactory
 
-        property bool _responded: false
+        PamContext {
+            id: pamCtx
+            configDirectory: root.pamConfigDir
+            config: root.pamConfig
+            user: root.effectiveUser
 
-        function handlePrompt() {
-            if (responseRequired && !_responded && root._pendingPassword.length > 0) {
-                _responded = true;
-                respond(root._pendingPassword);
+            property bool _responded: false
+
+            onMessageChanged: {
+                if (message) root._log("INFO", "PAM message: " + message + " (isError=" + messageIsError + ")");
+                if (message.startsWith("The account is locked")) root.message = message;
             }
-        }
 
-        onResponseRequiredChanged: {
-            if (!responseRequired) _responded = false;
-            handlePrompt();
-        }
-        onPamMessage: handlePrompt()
-
-        onError: (err) => console.warn("zenith lock: pam error", err, "(config " + root.pamConfigDir + "/" + root.pamConfig + ")")
-        onCompleted: (res) => {
-            _responded = false;
-            root._pendingPassword = "";
-            if (res === PamResult.Success) {
-                root.buffer = "";
-                root.state = LockService.State.None;
-                root.unlockRequested();
-                return;
+            function handlePrompt() {
+                if (responseRequired && !_responded && root._pendingPassword.length > 0) {
+                    root._log("INFO", "PAM prompt received -> sending response (msg='" + pamCtx.message + "')");
+                    _responded = true;
+                    respond(root._pendingPassword);
+                }
             }
-            if (res === PamResult.MaxTries) root.state = LockService.State.MaxTries;
-            else if (res === PamResult.Error) root.state = LockService.State.Error;
-            else root.state = LockService.State.Failed;
-            root.flash();
-            stateReset.restart();
+
+            onResponseRequiredChanged: {
+                if (!responseRequired) _responded = false;
+                else Qt.callLater(handlePrompt);
+            }
+            onPamMessage: Qt.callLater(handlePrompt)
+
+            onError: (err) => {
+                pamTimeoutTimer.stop();
+                root._log("ERROR", "PAM error: " + err + " (config=" + root.pamConfigDir + "/" + root.pamConfig + ", user=" + root.effectiveUser + ")");
+                root.message = "PAM error (" + root.pamConfig + "): " + String(err);
+            }
+            onCompleted: (res) => {
+                pamTimeoutTimer.stop();
+                _responded = false;
+                root._pendingPassword = "";
+                const msg = pamCtx.message || "";
+                pamLoader.active = false;
+
+                if (res === PamResult.Success) {
+                    root._log("INFO", "PAM authentication succeeded");
+                    root.buffer = "";
+                    root.state = LockService.State.None;
+                    root.message = "";
+                    root.unlockRequested();
+                    return;
+                }
+                root._log("WARN", "PAM authentication failed (result=" + res + ", message='" + msg + "', config=" + root.pamConfigDir + "/" + root.pamConfig + ", user=" + root.effectiveUser + ")");
+                if (res === PamResult.MaxTries) {
+                    root.state = LockService.State.MaxTries;
+                } else if (res === PamResult.Error) {
+                    root.state = LockService.State.Error;
+                    if (root.message === "") root.message = msg || ("PAM error (" + root.pamConfig + ") — check ~/.local/state/zenith/lock.log");
+                } else {
+                    root.state = LockService.State.Failed;
+                }
+                root.flash();
+                stateReset.restart();
+            }
         }
     }
 

@@ -324,11 +324,13 @@ print(json.dumps({
     Process {
         id: udevMonitor
         command: ["udevadm", "monitor", "--subsystem-match=power_supply"]
-        running: true
+        running: HardwareService.hasBattery
         stdout: SplitParser {
             onRead: (data) => udevDebounceTimer.restart()
         }
-        onExited: udevDelay.start()
+        onExited: (code) => {
+            if (HardwareService.hasBattery && code !== 127) udevDelay.start();
+        }
     }
 
     Timer {
@@ -344,7 +346,7 @@ print(json.dumps({
         // udev events are the instant path; this heartbeat only catches
         // percentage drift cleanly without frequent python3 forks.
         interval: service.status === "charging" ? 60000 : 120000
-        running: true
+        running: HardwareService.hasBattery
         repeat: true
         onTriggered: service.update()
     }
@@ -352,7 +354,7 @@ print(json.dumps({
     Timer {
         id: udevDelay
         interval: 2000
-        onTriggered: udevMonitor.running = true
+        onTriggered: if (HardwareService.hasBattery) udevMonitor.running = true
     }
 
 }

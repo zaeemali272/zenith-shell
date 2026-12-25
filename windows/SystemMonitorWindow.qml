@@ -517,7 +517,7 @@ MenuWindow {
                                     let addr = modelData.address ? String(modelData.address) : "";
                                     root.dismissed();
                                     if (addr !== "") {
-                                        Hyprland.dispatch('hl.dsp.focus({ window = "address:' + addr + '" })');
+                                        HyprlandService.focusWindow(addr);
                                     }
                                 }
                             }

@@ -129,7 +129,21 @@ else
     [ -d "/var/lib/flatpak/exports/share/icons" ] && ICON_BASES+=("/var/lib/flatpak/exports/share/icons")
 fi
 
-JSON_ICON_BASES=$(printf '%s\n' "${ICON_BASES[@]}" | jq -R . | jq -s .)
+to_json_array() {
+    if [ "$#" -eq 0 ]; then
+        printf '[]\n'
+        return
+    fi
+    if command -v jq >/dev/null 2>&1; then
+        printf '%s\n' "$@" | jq -R . | jq -s 'map(select(length > 0))'
+    elif command -v python3 >/dev/null 2>&1; then
+        python3 -c 'import json,sys; print(json.dumps([x for x in sys.argv[1:] if x]))' "$@"
+    else
+        printf '[]\n'
+    fi
+}
+
+JSON_ICON_BASES=$(to_json_array "${ICON_BASES[@]}")
 
 # Theme directories that exist on this machine. The shell's icon fallback
 # probes <base><sub><name>.svg/.png with an Image for every candidate; without
@@ -150,7 +164,7 @@ for base in "${ICON_BASES[@]}"; do
         [ -d "$base$sub" ] && ICON_DIRS+=("$base$sub")
     done
 done
-JSON_ICON_DIRS=$(printf '%s\n' "${ICON_DIRS[@]}" | jq -R . | jq -s 'map(select(length > 0))')
+JSON_ICON_DIRS=$(to_json_array "${ICON_DIRS[@]}")
 
 cat <<EOF
 {

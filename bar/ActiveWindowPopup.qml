@@ -37,6 +37,17 @@ Item {
 
     readonly property string effectiveWsLabel: targetWorkspaceName !== "" ? targetWorkspaceName : String(effectiveWsId)
     readonly property bool isViewingFocusedWs: Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.id === effectiveWsId
+    property string searchQuery: ""
+
+    readonly property var filteredWindows: {
+        let q = searchQuery.trim().toLowerCase();
+        if (q === "") return workspaceWindows;
+        return workspaceWindows.filter(w =>
+            (w.title && w.title.toLowerCase().includes(q)) ||
+            (w.prettyApp && w.prettyApp.toLowerCase().includes(q)) ||
+            (w.appClass && w.appClass.toLowerCase().includes(q))
+        );
+    }
 
     readonly property var workspaceWindows: {
         _refreshTick;
@@ -106,17 +117,14 @@ Item {
     }
 
     function dispatchForAddr(action, addr) {
-        let hasAddr = addr && addr !== "";
-        let norm = hasAddr ? (addr.startsWith("0x") ? addr : ("0x" + addr)) : "";
-        let arg = hasAddr ? ('{ window = "address:' + norm + '" }') : "";
         if (action === "focuswindow") {
-            Hyprland.dispatch('hl.dsp.focus(' + arg + ')');
+            HyprlandService.focusWindow(addr);
         } else if (action === "togglefloating") {
-            Hyprland.dispatch('hl.dsp.window.float(' + arg + ')');
+            HyprlandService.toggleFloating(addr);
         } else if (action === "pin") {
-            Hyprland.dispatch('hl.dsp.window.pin(' + arg + ')');
+            HyprlandService.togglePin(addr);
         } else if (action === "closewindow") {
-            Hyprland.dispatch('hl.dsp.window.close(' + arg + ')');
+            HyprlandService.closeWindow(addr);
         }
         root._refreshTick++;
     }
@@ -212,6 +220,82 @@ Item {
                     Layout.fillWidth: true
                 }
 
+                // Batch workspace actions when multiple windows are present
+                Rectangle {
+                    visible: root.workspaceWindows.length >= 2
+                    implicitWidth: tileAllLbl.implicitWidth + Theme.scaled(12)
+                    implicitHeight: Theme.scaled(22)
+                    radius: height / 2
+                    color: tileAllMouse.containsMouse
+                        ? Qt.rgba(Theme.accentColor.r, Theme.accentColor.g, Theme.accentColor.b, 0.22)
+                        : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06)
+                    Behavior on color { ColorAnimation { duration: Theme.animEffectsFast } }
+
+                    Text {
+                        id: tileAllLbl
+                        anchors.centerIn: parent
+                        text: "Tile All"
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.scaled(10)
+                        font.weight: Font.DemiBold
+                        color: tileAllMouse.containsMouse ? Theme.accentColor : Theme.subtext1
+                    }
+
+                    MouseArea {
+                        id: tileAllMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            for (let i = 0; i < root.workspaceWindows.length; i++) {
+                                let w = root.workspaceWindows[i];
+                                if (w && w.isFloating) {
+                                    HyprlandService.toggleFloating(w.address);
+                                }
+                            }
+                            root._refreshTick++;
+                        }
+                    }
+                }
+
+                Rectangle {
+                    visible: root.workspaceWindows.length >= 2
+                    implicitWidth: closeAllLbl.implicitWidth + Theme.scaled(12)
+                    implicitHeight: Theme.scaled(22)
+                    radius: height / 2
+                    color: closeAllMouse.containsMouse
+                        ? Qt.rgba(Theme.red.r, Theme.red.g, Theme.red.b, 0.24)
+                        : Qt.rgba(Theme.red.r, Theme.red.g, Theme.red.b, 0.10)
+                    Behavior on color { ColorAnimation { duration: Theme.animEffectsFast } }
+
+                    Text {
+                        id: closeAllLbl
+                        anchors.centerIn: parent
+                        text: "Close All"
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.scaled(10)
+                        font.weight: Font.DemiBold
+                        color: Theme.red
+                    }
+
+                    MouseArea {
+                        id: closeAllMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            for (let i = 0; i < root.workspaceWindows.length; i++) {
+                                let w = root.workspaceWindows[i];
+                                if (w && w.address) {
+                                    HyprlandService.closeWindow(w.address);
+                                }
+                            }
+                            root._refreshTick++;
+                            root.requestClose();
+                        }
+                    }
+                }
+
                 Rectangle {
                     visible: !root.isViewingFocusedWs
                     implicitWidth: switchLbl.implicitWidth + Theme.scaled(14)
@@ -238,7 +322,7 @@ Item {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
-                            Hyprland.dispatch('hl.dsp.focus({ workspace = "' + root.effectiveWsId + '" })');
+                            HyprlandService.focusWorkspace(root.effectiveWsId);
                             root.requestClose();
                         }
                     }
@@ -264,6 +348,65 @@ Item {
                 }
             }
 
+            // --- WINDOW SEARCH (when 4+ windows on workspace) ---
+            Rectangle {
+                visible: root.workspaceWindows.length >= 4
+                Layout.fillWidth: true
+                implicitHeight: Theme.scaled(28)
+                radius: Theme.scaled(8)
+                color: Qt.rgba(Theme.surfaceContainer.r, Theme.surfaceContainer.g, Theme.surfaceContainer.b, 0.72)
+                border.color: searchInput.activeFocus ? Theme.accentColor : Theme.cardBorder
+                border.width: 1
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: Theme.scaled(8)
+                    anchors.rightMargin: Theme.scaled(8)
+                    spacing: Theme.scaled(6)
+
+                    Text {
+                        text: "󰍉"
+                        font.family: Theme.iconFont
+                        font.pixelSize: Theme.scaled(12)
+                        color: Theme.subtext0
+                    }
+
+                    TextInput {
+                        id: searchInput
+                        Layout.fillWidth: true
+                        text: root.searchQuery
+                        onTextChanged: root.searchQuery = text
+                        color: Theme.text
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.scaled(11)
+                        clip: true
+                        selectByMouse: true
+
+                        Text {
+                            anchors.fill: parent
+                            verticalAlignment: Text.AlignVCenter
+                            text: "Filter windows..."
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.scaled(11)
+                            color: Theme.subtext0
+                            visible: searchInput.text === ""
+                        }
+                    }
+
+                    Text {
+                        visible: root.searchQuery !== ""
+                        text: "✕"
+                        font.pixelSize: Theme.scaled(10)
+                        color: Theme.subtext0
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.searchQuery = ""
+                        }
+                    }
+                }
+            }
+
             // --- WINDOWS LIST ---
             Flickable {
                 visible: root.workspaceWindows.length > 0
@@ -279,7 +422,7 @@ Item {
                     spacing: Theme.scaled(7)
 
                     Repeater {
-                        model: root.workspaceWindows
+                        model: root.filteredWindows
 
                         delegate: Rectangle {
                             id: winCard
@@ -536,8 +679,7 @@ Item {
                                                 hoverEnabled: true
                                                 cursorShape: Qt.PointingHandCursor
                                                 onClicked: {
-                                                    let norm = winCard.modelData.address.startsWith("0x") ? winCard.modelData.address : ("0x" + winCard.modelData.address);
-                                                    Hyprland.dispatch('hl.dsp.window.move({ workspace = "' + modelData + '", window = "address:' + norm + '", silent = true })');
+                                                    HyprlandService.moveToWorkspace(modelData, winCard.modelData.address, true);
                                                     root.expandedMoveAddr = "";
                                                     root._refreshTick++;
                                                 }
@@ -567,8 +709,7 @@ Item {
                                             hoverEnabled: true
                                             cursorShape: Qt.PointingHandCursor
                                             onClicked: {
-                                                let norm = winCard.modelData.address.startsWith("0x") ? winCard.modelData.address : ("0x" + winCard.modelData.address);
-                                                Hyprland.dispatch('hl.dsp.window.move({ workspace = "empty", window = "address:' + norm + '", silent = true })');
+                                                HyprlandService.moveToWorkspace("empty", winCard.modelData.address, true);
                                                 root.expandedMoveAddr = "";
                                                 root._refreshTick++;
                                             }

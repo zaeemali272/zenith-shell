@@ -211,7 +211,21 @@ Item {
             }
         }).join("; ");
 
-        let cmd = "hyprctl eval '" + luaLines + "'";
+        let stdLines = configs.map(c => {
+            if (c.disabled) {
+                return 'hyprctl keyword monitor "' + c.output + ',disable"';
+            } else if (c.mirror) {
+                return 'hyprctl keyword monitor "' + c.output + ',preferred,auto,1,mirror,' + c.mirror + '"';
+            } else {
+                let m = c.mode || "preferred";
+                let p = c.position || "auto";
+                let s = c.scale !== undefined ? c.scale : 1.0;
+                let t = c.transform !== undefined ? c.transform : 0;
+                return 'hyprctl keyword monitor "' + c.output + ',' + m + ',' + p + ',' + s + ',transform,' + t + '"';
+            }
+        }).join(" && ");
+
+        let cmd = "hyprctl eval '" + luaLines + "' >/dev/null 2>&1 || (" + stdLines + ")";
         applyProc.command = ["sh", "-c", cmd];
         applyProc.running = false;
         applyProc.running = true;
@@ -388,8 +402,12 @@ Item {
         revertTimer.stop();
         root.isConfirming = false;
 
-        if (root.pendingChange && root.pendingChange.oldConfig) {
-            applyLuaDirectives([root.pendingChange.oldConfig]);
+        if (root.pendingChange) {
+            if (root.pendingChange.oldConfigs && root.pendingChange.oldConfigs.length > 0) {
+                applyLuaDirectives(root.pendingChange.oldConfigs);
+            } else if (root.pendingChange.oldConfig) {
+                applyLuaDirectives([root.pendingChange.oldConfig]);
+            }
         }
         root.pendingChange = null;
         persistMonitorsConfig();
@@ -507,7 +525,28 @@ Item {
             }
         }
 
+        let oldConfigs = root.monitors.map(m => {
+            if (m.disabled) {
+                return { output: m.name, disabled: true };
+            } else if (m.mirrorOf) {
+                return { output: m.name, mode: "preferred", position: "auto", scale: 1, mirror: m.mirrorOf };
+            } else {
+                let res = (m.width === m.nativeWidth && m.height === m.nativeHeight) ? "preferred" : (m.width + "x" + m.height + "@" + Math.round(m.refreshRate));
+                let pos = (m.x !== undefined && m.y !== undefined) ? (m.x + "x" + m.y) : "auto";
+                return { output: m.name, mode: res, position: pos, scale: (m.scale || 1.0), transform: (m.transform !== undefined ? m.transform : 0) };
+            }
+        });
+
+        root.pendingChange = {
+            type: "preset",
+            output: "Multi-Monitor (" + preset + ")",
+            newValue: preset,
+            oldConfigs: oldConfigs
+        };
+
         applyLuaDirectives(configs);
-        persistMonitorsConfig();
+        root.revertCountdown = 10;
+        root.isConfirming = true;
+        revertTimer.restart();
     }
 }

@@ -11,6 +11,12 @@ QtObject {
 
     property string activeMode: "" // "", "launcher", "clipboard", "emoji"
     readonly property bool active: activeMode !== ""
+    property bool suppressBarAnim: false
+    property Timer _suppressReset: Timer {
+        interval: 50
+        repeat: false
+        onTriggered: root.suppressBarAnim = false
+    }
     property string query: ""
     property int selectedIndex: 0
     property string selectedCategory: "All"
@@ -205,6 +211,8 @@ QtObject {
         selectedIndex = 0;
         selectedCategory = "All";
         deleteFocused = false;
+        suppressBarAnim = true;
+        _suppressReset.restart();
         activeMode = validMode;
 
         if (validMode === "launcher") {
@@ -224,6 +232,8 @@ QtObject {
     }
 
     function close() {
+        suppressBarAnim = true;
+        _suppressReset.restart();
         activeMode = "";
         query = "";
         selectedIndex = 0;

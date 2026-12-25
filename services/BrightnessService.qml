@@ -10,7 +10,7 @@ Item {
     id: service
 
     property int brightness: 100
-    property int maxBrightness: 100
+    property int maxBrightness: 0
     property int percentage: 100
     property int _targetPercent: -1
 
@@ -48,18 +48,7 @@ Item {
 
     Process {
         id: readProc
-        command: ["python3", "-c", `
-import glob, os, json
-actual, max_b = -1, -1
-for p in glob.glob('/sys/class/backlight/*'):
-    try:
-        with open(os.path.join(p, 'actual_brightness')) as f: actual = int(f.read().strip())
-        with open(os.path.join(p, 'max_brightness')) as f: max_b = int(f.read().strip())
-        if max_b > 0: break
-    except: pass
-perc = round((actual / max_b) * 100) if max_b > 0 and actual >= 0 else 100
-print(json.dumps({'actual': actual, 'max': max_b, 'perc': perc}))
-`]
+        command: ["sh", "-c", "for d in /sys/class/backlight/*; do [ -r \"$d/actual_brightness\" ] && [ -r \"$d/max_brightness\" ] || continue; a=$(cat \"$d/actual_brightness\" 2>/dev/null); m=$(cat \"$d/max_brightness\" 2>/dev/null); case \"$a:$m\" in *[!0-9:]*|\"\"|*:0) continue;; esac; p=$(( (a * 100 + m / 2) / m )); printf '{\"actual\":%s,\"max\":%s,\"perc\":%s}\\n' \"$a\" \"$m\" \"$p\"; exit 0; done; printf '{\"actual\":0,\"max\":0,\"perc\":100}\\n'"]
         stdout: StdioCollector {
             onStreamFinished: {
                 if (!text || text.trim() === "") return;

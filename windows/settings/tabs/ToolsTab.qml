@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import QtQuick.Controls
 import Quickshell
 import "../../../Settings"
+import "../../../services"
 import "../components"
 import "../../../" as Shell
 
@@ -60,7 +61,7 @@ ColumnLayout {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: Quickshell.execDetached(["quickshell", "ipc", "call", "zenith:menu", cmdName])
+                    onClicked: CenterState.requestTool(cmdName)
                 }
             }
 
@@ -81,7 +82,7 @@ ColumnLayout {
     }
 
     ToolRow {
-        label: "Radial Pie Menu (Alt + Space)"
+        label: "Radial Pie Menu (Ctrl + Alt + Space)"
         description: "8-slice circular Sci-Fi HUD at cursor for Launcher, Screenshot, Picker, Terminal, Lock"
         cmdName: "radial"
         toolEnabled: GeneralSettings.enableRadialMenu
@@ -89,7 +90,7 @@ ColumnLayout {
     }
 
     ToolRow {
-        label: "Magnetic Dropzone Shelf (Alt + D)"
+        label: "Magnetic Dropzone Shelf (Ctrl + Alt + D)"
         description: "Temporary pocket to drag-and-drop files, images, text, or pin clipboard items"
         cmdName: "dropzone"
         toolEnabled: GeneralSettings.enableDropzoneShelf
@@ -97,7 +98,7 @@ ColumnLayout {
     }
 
     ToolRow {
-        label: "Workspace Studio & PiP (Alt + W)"
+        label: "Workspace Studio & PiP (Ctrl + Alt + W)"
         description: "1-click workspace mode presets (Coding, Study, Chill, Admin) & corner PiP pin"
         cmdName: "studio"
         toolEnabled: GeneralSettings.enableWorkspaceStudio
@@ -105,7 +106,7 @@ ColumnLayout {
     }
 
     ToolRow {
-        label: "Focus Tunnel Pill (Alt + F)"
+        label: "Focus Tunnel Pill (Ctrl + Alt + F)"
         description: "Floating Pomodoro timer with built-in Rain/Brown/White ambient noise & DND toggle"
         cmdName: "focus"
         toolEnabled: GeneralSettings.enableFocusTunnel
@@ -113,7 +114,7 @@ ColumnLayout {
     }
 
     ToolRow {
-        label: "Screen Loupe 4× & Pixel Ruler (Alt + M)"
+        label: "Screen Loupe 4× & Pixel Ruler (Ctrl + Alt + M)"
         description: "4× zoomed circular magnifier, live HEX color copy, and pixel distance ruler"
         cmdName: "loupe"
         toolEnabled: GeneralSettings.enableScreenLoupe
@@ -121,7 +122,7 @@ ColumnLayout {
     }
 
     ToolRow {
-        label: "StandBy Desk Clock HUD (Alt + B)"
+        label: "StandBy Desk Clock HUD (Ctrl + Alt + B)"
         description: "Minimalist ambient clock with weather, battery wattage, media controls & Night Red mode"
         cmdName: "standby"
         toolEnabled: GeneralSettings.enableStandbyMode
@@ -129,7 +130,7 @@ ColumnLayout {
     }
 
     ToolRow {
-        label: "Window Orbit Carousel (Alt + Tab)"
+        label: "Window Orbit Carousel (Ctrl + Alt + Tab)"
         description: "Curved glass cover-flow window switcher with workspace badges, pin & close controls"
         cmdName: "orbit"
         toolEnabled: GeneralSettings.enableWindowOrbit
@@ -137,7 +138,7 @@ ColumnLayout {
     }
 
     ToolRow {
-        label: "Jarvis Natural Command Orb (Alt + J)"
+        label: "Jarvis Natural Command Orb (Ctrl + Alt + J)"
         description: "Animated core orb supporting voice mic input, math, timers, volume & app commands"
         cmdName: "jarvis"
         toolEnabled: GeneralSettings.enableJarvisOrb
@@ -145,7 +146,7 @@ ColumnLayout {
     }
 
     ToolRow {
-        label: "Network & Port Radar (Alt + N)"
+        label: "Network & Port Radar (Ctrl + Alt + N)"
         description: "Sweeping circular radar showing live established connections, listening ports & speed"
         cmdName: "radar"
         toolEnabled: GeneralSettings.enableNetworkRadar
@@ -153,7 +154,7 @@ ColumnLayout {
     }
 
     ToolRow {
-        label: "Boss Key Privacy Shield (Alt + X)"
+        label: "Boss Key Privacy Shield (Ctrl + Alt + X)"
         description: "Instantly covers screen with fake NixOS sync overlay, mutes audio & pauses media"
         cmdName: "boss"
         toolEnabled: GeneralSettings.enableBossShield

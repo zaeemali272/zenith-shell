@@ -6,6 +6,7 @@ import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import "../.."
+import "../../components"
 import "../../services"
 import "../../Settings"
 
@@ -232,7 +233,8 @@ Item {
             property int cols: 20
             property int rows: 8
             property var snake: [{x: 5, y: 4}, {x: 4, y: 4}, {x: 3, y: 4}]
-            property var food: ({x: 14, y: 4})
+            property var foods: [{x: 14, y: 4, kind: "apple"}, {x: 10, y: 2, kind: "berry"}, {x: 16, y: 6, kind: "star"}]
+            readonly property var snackKinds: ["apple", "berry", "star", "melon"]
             property int dirX: 1
             property int dirY: 0
             property int score: 0
@@ -241,10 +243,11 @@ Item {
             function resetGame() {
                 snake = [{x: 5, y: 4}, {x: 4, y: 4}, {x: 3, y: 4}];
                 dirX = 1; dirY = 0; score = 0;
-                spawnFood();
+                foods = [];
+                for (let k = 0; k < 3; k++) spawnOneFood();
             }
 
-            function spawnFood() {
+            function spawnOneFood() {
                 for (let tries = 0; tries < 40; tries++) {
                     let fx = Math.floor(Math.random() * cols);
                     let fy = Math.floor(Math.random() * rows);
@@ -252,12 +255,28 @@ Item {
                     for (let i = 0; i < snake.length; i++) {
                         if (snake[i].x === fx && snake[i].y === fy) { hit = true; break; }
                     }
-                    if (!hit) { food = {x: fx, y: fy}; return; }
+                    if (!hit) {
+                        for (let j = 0; j < foods.length; j++) {
+                            if (foods[j].x === fx && foods[j].y === fy) { hit = true; break; }
+                        }
+                    }
+                    if (!hit) {
+                        let kind = snackKinds[Math.floor(Math.random() * snackKinds.length)];
+                        foods = foods.concat([{x: fx, y: fy, kind: kind}]);
+                        return;
+                    }
                 }
             }
 
             function stepAI() {
+                if (!foods || foods.length === 0) spawnOneFood();
                 let head = snake[0];
+                let target = foods[0] || {x: 14, y: 4, kind: "apple"};
+                let bestFoodDist = 99999;
+                for (let f of foods) {
+                    let fd = Math.abs(head.x - f.x) + Math.abs(head.y - f.y);
+                    if (fd < bestFoodDist) { bestFoodDist = fd; target = f; }
+                }
                 let dirs = [
                     {dx: 1, dy: 0}, {dx: -1, dy: 0},
                     {dx: 0, dy: 1}, {dx: 0, dy: -1}
@@ -275,7 +294,7 @@ Item {
                         if (snake[i].x === nx && snake[i].y === ny) { selfHit = true; break; }
                     }
                     if (selfHit) continue;
-                    let dist = Math.abs(nx - food.x) + Math.abs(ny - food.y);
+                    let dist = Math.abs(nx - target.x) + Math.abs(ny - target.y);
                     if (dist < bestDist) {
                         bestDist = dist;
                         best = d;
@@ -288,11 +307,20 @@ Item {
 
                 let newHead = { x: head.x + dirX, y: head.y + dirY };
                 let nextSnake = [newHead].concat(snake);
-                if (newHead.x === food.x && newHead.y === food.y) {
-                    score++;
+                let eatenIdx = -1;
+                for (let j = 0; j < foods.length; j++) {
+                    if (foods[j].x === newHead.x && foods[j].y === newHead.y) { eatenIdx = j; break; }
+                }
+                if (eatenIdx >= 0) {
+                    let eaten = foods[eatenIdx];
+                    let pts = eaten.kind === "star" ? 3 : ((eaten.kind === "berry" || eaten.kind === "melon") ? 2 : 1);
+                    score += pts;
                     if (score > highScore) highScore = score;
                     snake = nextSnake;
-                    spawnFood();
+                    let rem = foods.slice();
+                    rem.splice(eatenIdx, 1);
+                    foods = rem;
+                    spawnOneFood();
                 } else {
                     nextSnake.pop();
                     snake = nextSnake;
@@ -316,7 +344,7 @@ Item {
                     Layout.fillWidth: true
                     spacing: Theme.scaled(6)
                     Text { text: "󰊗"; font.family: Theme.iconFont; font.pixelSize: Theme.scaled(13); color: Colors.primary }
-                    Text { text: "PIXEL SNAKE"; color: Theme.subtext0; font.pixelSize: Theme.scaled(9.5); font.weight: Font.DemiBold; font.letterSpacing: 1 }
+                    Text { text: "SNAKE ARCADE"; color: Theme.subtext0; font.pixelSize: Theme.scaled(9.5); font.weight: Font.DemiBold; font.letterSpacing: 1 }
                     Item { Layout.fillWidth: true }
                     Text { text: "SCORE " + pixelArcade.score + (pixelArcade.highScore > 0 ? "  •  HI " + pixelArcade.highScore : ""); color: Colors.primary; font.pixelSize: Theme.scaled(9.5); font.weight: Font.DemiBold }
                 }
@@ -325,7 +353,7 @@ Item {
                     id: arcadeCanvas
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    antialiasing: false
+                    antialiasing: true
                     onPaint: {
                         let ctx = getContext("2d");
                         ctx.clearRect(0, 0, width, height);
@@ -335,24 +363,105 @@ Item {
                         let ox = Math.floor((width - cell * pixelArcade.cols) / 2);
                         let oy = Math.floor((height - cell * pixelArcade.rows) / 2);
 
-                        // Subtle pixel grid dots
+                        // Subtle grid dots
                         ctx.fillStyle = Qt.rgba(1, 1, 1, 0.06);
                         for (let gx = 0; gx < pixelArcade.cols; gx++) {
                             for (let gy = 0; gy < pixelArcade.rows; gy++) {
-                                ctx.fillRect(ox + gx * cell + Math.floor(cell / 2), oy + gy * cell + Math.floor(cell / 2), 1, 1);
+                                ctx.beginPath();
+                                ctx.arc(ox + gx * cell + cell / 2, oy + gy * cell + cell / 2, 1, 0, Math.PI * 2);
+                                ctx.fill();
                             }
                         }
 
-                        // Food pixel
-                        ctx.fillStyle = String(Colors.error);
-                        ctx.fillRect(ox + pixelArcade.food.x * cell + 1, oy + pixelArcade.food.y * cell + 1, cell - 2, cell - 2);
-
-                        // Snake pixels
-                        for (let i = pixelArcade.snake.length - 1; i >= 0; i--) {
-                            let seg = pixelArcade.snake[i];
-                            ctx.fillStyle = (i === 0) ? String(Colors.primary) : String(Colors.secondary);
-                            ctx.fillRect(ox + seg.x * cell + 1, oy + seg.y * cell + 1, cell - 2, cell - 2);
+                        // Multiple dynamic rounded snacks
+                        for (let j = 0; j < pixelArcade.foods.length; j++) {
+                            let f = pixelArcade.foods[j];
+                            let fx = ox + f.x * cell + cell / 2;
+                            let fy = oy + f.y * cell + cell / 2;
+                            let r = cell * 0.34;
+                            if (f.kind === "star") {
+                                ctx.fillStyle = "#facc15";
+                                ctx.beginPath();
+                                for (let p = 0; p < 5; p++) {
+                                    let a1 = -Math.PI / 2 + p * (Math.PI * 2 / 5);
+                                    let a2 = a1 + Math.PI / 5;
+                                    let px1 = fx + Math.cos(a1) * r * 1.15;
+                                    let py1 = fy + Math.sin(a1) * r * 1.15;
+                                    let px2 = fx + Math.cos(a2) * r * 0.5;
+                                    let py2 = fy + Math.sin(a2) * r * 0.5;
+                                    if (p === 0) ctx.moveTo(px1, py1); else ctx.lineTo(px1, py1);
+                                    ctx.lineTo(px2, py2);
+                                }
+                                ctx.closePath();
+                                ctx.fill();
+                            } else if (f.kind === "berry") {
+                                ctx.fillStyle = "#a855f7";
+                                ctx.beginPath();
+                                ctx.arc(fx, fy, r * 0.95, 0, Math.PI * 2);
+                                ctx.fill();
+                                ctx.fillStyle = "#e9d5ff";
+                                ctx.beginPath();
+                                ctx.arc(fx - r * 0.28, fy - r * 0.28, r * 0.25, 0, Math.PI * 2);
+                                ctx.fill();
+                            } else if (f.kind === "melon") {
+                                ctx.fillStyle = "#4ade80";
+                                ctx.beginPath();
+                                ctx.arc(fx, fy, r, 0, Math.PI);
+                                ctx.closePath();
+                                ctx.fill();
+                                ctx.fillStyle = "#fb7185";
+                                ctx.beginPath();
+                                ctx.arc(fx, fy, r * 0.72, 0, Math.PI);
+                                ctx.closePath();
+                                ctx.fill();
+                            } else {
+                                ctx.fillStyle = "#ef4444";
+                                ctx.beginPath();
+                                ctx.arc(fx, fy, r, 0, Math.PI * 2);
+                                ctx.fill();
+                                ctx.fillStyle = "#4ade80";
+                                ctx.beginPath();
+                                ctx.arc(fx + r * 0.2, fy - r * 0.85, r * 0.3, 0, Math.PI * 2);
+                                ctx.fill();
+                            }
                         }
+
+                        // Smooth rounded connected snake body
+                        if (pixelArcade.snake.length >= 2) {
+                            ctx.strokeStyle = String(Colors.secondary);
+                            ctx.lineWidth = cell * 0.68;
+                            ctx.lineCap = "round";
+                            ctx.lineJoin = "round";
+                            ctx.beginPath();
+                            for (let i = pixelArcade.snake.length - 1; i >= 0; i--) {
+                                let seg = pixelArcade.snake[i];
+                                let sx = ox + seg.x * cell + cell / 2;
+                                let sy = oy + seg.y * cell + cell / 2;
+                                if (i === pixelArcade.snake.length - 1) ctx.moveTo(sx, sy);
+                                else ctx.lineTo(sx, sy);
+                            }
+                            ctx.stroke();
+                        }
+
+                        // Rounded snake head + eyes
+                        let hd = pixelArcade.snake[0];
+                        let hx = ox + hd.x * cell + cell / 2;
+                        let hy = oy + hd.y * cell + cell / 2;
+                        let hr = cell * 0.42;
+                        ctx.fillStyle = String(Colors.primary);
+                        ctx.beginPath();
+                        ctx.arc(hx, hy, hr, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        let exOff = pixelArcade.dirX * hr * 0.35;
+                        let eyOff = pixelArcade.dirY * hr * 0.35;
+                        let perpX = -pixelArcade.dirY * hr * 0.38;
+                        let perpY = pixelArcade.dirX * hr * 0.38;
+                        ctx.fillStyle = String(Colors.on_primary);
+                        ctx.beginPath();
+                        ctx.arc(hx + exOff + perpX, hy + eyOff + perpY, Math.max(1.2, hr * 0.22), 0, Math.PI * 2);
+                        ctx.arc(hx + exOff - perpX, hy + eyOff - perpY, Math.max(1.2, hr * 0.22), 0, Math.PI * 2);
+                        ctx.fill();
                     }
                 }
             }
@@ -1374,19 +1483,17 @@ Item {
                             }
                         }
 
-                        Rectangle {
+                        SquigglyLine {
                             Layout.fillWidth: true
-                            implicitHeight: Theme.scaled(5)
-                            radius: 999
-                            color: Qt.rgba(255, 255, 255, 0.1)
-
-                            Rectangle {
-                                width: parent.width * Math.max(0, Math.min(1, liveValue / modelData.max))
-                                height: parent.height
-                                radius: 999
-                                color: modelData.col
-                                Behavior on width { NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic } }
-                            }
+                            implicitHeight: Theme.scaled(10)
+                            progress: Math.max(0, Math.min(1, liveValue / modelData.max))
+                            active: LockService.locked && liveValue > 0
+                            activeColor: modelData.col
+                            trackColor: Qt.rgba(255, 255, 255, 0.10)
+                            strokeWidth: Theme.scaled(2.4)
+                            trackWidth: Theme.scaled(2.0)
+                            waveAmplitude: Theme.scaled(1.3)
+                            waveFrequency: 0.22
                         }
                     }
                 }
@@ -1483,23 +1590,17 @@ Item {
                         }
                     }
 
-                    Rectangle {
+                    SquigglyLine {
                         Layout.fillWidth: true
-                        implicitHeight: Theme.scaled(5)
-                        radius: 999
-                        color: Qt.rgba(255, 255, 255, 0.1)
-
-                        Rectangle {
-                            width: parent.width * ScreenTimeService.dailyProgress
-                            height: parent.height
-                            radius: 999
-                            gradient: Gradient {
-                                orientation: Gradient.Horizontal
-                                GradientStop { position: 0.0; color: Colors.primary }
-                                GradientStop { position: 1.0; color: Colors.secondary }
-                            }
-                            Behavior on width { NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic } }
-                        }
+                        implicitHeight: Theme.scaled(10)
+                        progress: Math.max(0, Math.min(1, ScreenTimeService.dailyProgress))
+                        active: LockService.locked && ScreenTimeService.dailyProgress > 0
+                        activeColor: Colors.primary
+                        trackColor: Qt.rgba(255, 255, 255, 0.10)
+                        strokeWidth: Theme.scaled(2.4)
+                        trackWidth: Theme.scaled(2.0)
+                        waveAmplitude: Theme.scaled(1.3)
+                        waveFrequency: 0.22
                     }
                 }
 

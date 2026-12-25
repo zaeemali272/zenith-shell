@@ -60,15 +60,17 @@ def get_wifi_state(do_scan=True, list_cached=False):
         parts = split_terse(line)
         if len(parts) >= 2 and parts[1] == "wifi":
             wifi_dev = parts[0].strip()
-            state_str = parts[2].lower() if len(parts) >= 3 else ""
-            if "connected" in state_str and "disconnecting" not in state_str:
+            state_str = parts[2].lower().strip() if len(parts) >= 3 else ""
+            if state_str == "connected" or state_str.startswith("connected "):
                 current_state = "connected"
             elif "connecting" in state_str or "associating" in state_str:
                 current_state = "connecting"
             else:
                 current_state = "disconnected"
-            if len(parts) >= 4:
+            if current_state == "connected" and len(parts) >= 4:
                 current_ssid = parts[3].strip()
+            else:
+                current_ssid = ""
             break
 
     # Get IP address of wifi device if connected

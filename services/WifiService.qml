@@ -32,6 +32,11 @@ Item {
 
     signal connectionFailed(string ssid)
     signal connectionSuccess(string ssid)
+    signal networkConnectionChanged(string ssid, bool connected)
+
+    property bool _wifiInitialized: false
+    property bool _lastWifiConnected: false
+    property string _lastWifiSsid: ""
 
     readonly property string helperScript: PathSettings.scriptsDir + "/wifi_nm.py"
     property bool _pendingRefresh: false
@@ -160,6 +165,18 @@ Item {
                     if (data.currentSsid !== undefined) service.currentSsid = data.currentSsid;
                     if (data.currentPassword !== undefined) service.currentPassword = data.currentPassword;
                     if (data.ipv4Address !== undefined) service.ipv4Address = data.ipv4Address;
+
+                    let nowConn = service.currentState === "connected";
+                    if (!service._wifiInitialized) {
+                        service._wifiInitialized = true;
+                        service._lastWifiConnected = nowConn;
+                        service._lastWifiSsid = service.currentSsid;
+                    } else if (nowConn !== service._lastWifiConnected || (nowConn && service.currentSsid !== service._lastWifiSsid)) {
+                        let label = nowConn ? (service.currentSsid || "Wi-Fi") : (service._lastWifiSsid || "Wi-Fi");
+                        service._lastWifiConnected = nowConn;
+                        service._lastWifiSsid = service.currentSsid;
+                        service.networkConnectionChanged(label, nowConn);
+                    }
                     if (data.knownDict) service.knownNetworks = data.knownDict;
                     if (data.knownPasswords) service.knownPasswords = data.knownPasswords;
 
@@ -238,22 +255,39 @@ Item {
     Process {
         id: nmMonitor
         command: ["nmcli", "monitor"]
-        running: true
+        running: HardwareService.hasNetworking
         stdout: SplitParser {
             onRead: (data) => {
                 if (!data || data.trim() === "") return;
                 // Ignore internal profile change events that occur on queries
                 if (data.indexOf("connection profile changed") !== -1) return;
+                let low = data.toLowerCase();
+                if (low.indexOf(": disconnected") !== -1 || low.indexOf(": unavailable") !== -1 || low.indexOf("connectivity is now 'none'") !== -1) {
+                    if (service.currentState === "connected") {
+                        let oldSsid = service._lastWifiSsid || service.currentSsid || "Wi-Fi";
+                        service.currentState = "disconnected";
+                        service.currentSsid = "";
+                        service.ipv4Address = "";
+                        service.updateNetworksConnectedState(oldSsid, false);
+                        if (service._wifiInitialized) {
+                            service._lastWifiConnected = false;
+                            service._lastWifiSsid = "";
+                            service.networkConnectionChanged(oldSsid, false);
+                        }
+                    }
+                }
                 nmDebounceTimer.restart();
             }
         }
-        onExited: restartNmMon.start()
+        onExited: (code) => {
+            if (HardwareService.hasNetworking && code !== 127) restartNmMon.start();
+        }
     }
 
     Timer {
         id: restartNmMon
         interval: 3000
-        onTriggered: nmMonitor.running = true
+        onTriggered: if (HardwareService.hasNetworking) nmMonitor.running = true
     }
 
     Timer {
@@ -261,6 +295,6 @@ Item {
         interval: 600
         running: true
         repeat: false
-        onTriggered: service.refresh()
+        onTriggered: if (HardwareService.hasNetworking) service.refresh()
     }
 }

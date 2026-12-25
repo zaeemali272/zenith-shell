@@ -250,13 +250,16 @@ PanelWindow {
                 for (let i = 0; i < zones.length; i++) {
                     let z = zones[i];
                     if (z.e > z.s && cx >= z.s && cx <= z.e) {
-                        return { s: z.rawS, e: z.rawE, p: (cx - z.s) / (z.e - z.s), w: (z.e - z.s), isRight: i === 2 };
+                        let endEdge = (i === 2) ? (dockX + width / 2) : z.e;
+                        let denom = Math.max(1, endEdge - z.s);
+                        return { s: z.rawS, e: z.rawE, p: Math.min(1.0, Math.max(0.0, (cx - z.s) / denom)), w: denom, isRight: i === 2 };
                     }
                 }
                 return null;
             }
             readonly property bool isPortalMode: (BarSettings.roamingCatStyle || "swoop") === "portal"
-            readonly property bool inPortalZone: isPortalMode && activeZone !== null && !activeZone.isRight
+            readonly property bool inPortalZone: isPortalMode && activeZone !== null
+            readonly property bool inRightPortal: inPortalZone && activeZone.isRight
             readonly property bool isLeaping: !isPortalMode && activeZone !== null
             readonly property bool isRocketLeap: isLeaping && activeZone.w > Theme.scaled(100)
             readonly property real jumpArc: isLeaping ? Math.sin(activeZone.p * Math.PI) : 0
@@ -333,7 +336,7 @@ PanelWindow {
             anchors.verticalCenter: leftSide.verticalCenter
             x: leftSide.x - (Theme.barIsCombined ? Theme.scaled(4) : 0)
             width: leftSide.width + (combinedWithActive ? (activeWindowPill.width + Theme.scaled(6)) : (Theme.barIsCombined ? Theme.scaled(8) : 0))
-            Behavior on width { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
+            Behavior on width { NumberAnimation { duration: 280; easing.type: Easing.InOutCubic } }
             height: Theme.pillHeight
             topLeftRadius: Theme.barIsSticky ? 0 : (Theme.barIsCombined ? Theme.pillRadius : height / 2)
             topRightRadius: Theme.barIsSticky ? 0 : (Theme.barIsCombined ? Theme.pillRadius : height / 2)
@@ -357,7 +360,7 @@ PanelWindow {
             height: Theme.pillHeight
             opacity: BarSettings.entryAnimation ? 0 : 1
             z: 1
-            Behavior on x { NumberAnimation { duration: Theme.animFast; easing.type: Theme.animEasing } }
+            Behavior on x { NumberAnimation { duration: 280; easing.type: Easing.InOutCubic } }
         }
 
         // Active Window Title pill (separate pill, combined inside leftWell, or hidden when inside workspace)
@@ -379,8 +382,21 @@ PanelWindow {
                 return null;
             }
             readonly property var activeIpc: (activeTl && activeTl.lastIpcObject) ? activeTl.lastIpcObject : null
-            readonly property string rawTitle: activeTl ? (activeTl.title || "") : ((Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.lastIpcObject && Hyprland.focusedWorkspace.lastIpcObject.lastwindowtitle) ? String(Hyprland.focusedWorkspace.lastIpcObject.lastwindowtitle) : "")
-            readonly property string rawClass: activeTl ? ((activeIpc && (activeIpc.initialClass || activeIpc.class)) || (activeTl.wayland && activeTl.wayland.appId) || activeTl.appId || "") : ((Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.lastIpcObject && Hyprland.focusedWorkspace.lastIpcObject.lastwindow) ? String(Hyprland.focusedWorkspace.lastIpcObject.lastwindow) : "")
+            readonly property bool focusedWsHasWindows: {
+                let ws = Hyprland.focusedWorkspace;
+                if (!ws) return false;
+                if (ws.toplevels && ws.toplevels.values && ws.toplevels.values.length > 0) return true;
+                if (ws.lastIpcObject && ws.lastIpcObject.windows !== undefined) return ws.lastIpcObject.windows > 0;
+                if (Hyprland.toplevels && Hyprland.toplevels.values) {
+                    let tls = Hyprland.toplevels.values;
+                    for (let i = 0; i < tls.length; i++) {
+                        if (tls[i] && tls[i].workspace && tls[i].workspace.id === ws.id) return true;
+                    }
+                }
+                return false;
+            }
+            readonly property string rawTitle: activeTl ? (activeTl.title || "") : ((focusedWsHasWindows && Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.lastIpcObject && Hyprland.focusedWorkspace.lastIpcObject.lastwindowtitle) ? String(Hyprland.focusedWorkspace.lastIpcObject.lastwindowtitle) : "")
+            readonly property string rawClass: activeTl ? ((activeIpc && (activeIpc.initialClass || activeIpc.class)) || (activeTl.wayland && activeTl.wayland.appId) || activeTl.appId || "") : ((focusedWsHasWindows && Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.lastIpcObject && Hyprland.focusedWorkspace.lastIpcObject.lastwindow) ? String(Hyprland.focusedWorkspace.lastIpcObject.lastwindow) : "")
             readonly property int activeTlWsId: (activeTl && activeTl.workspace && activeTl.workspace.id !== undefined)
                 ? activeTl.workspace.id
                 : ((activeIpc && activeIpc.workspace && activeIpc.workspace.id !== undefined) ? activeIpc.workspace.id : -1)
@@ -405,7 +421,7 @@ PanelWindow {
             property rect lockedPopupRect: Qt.rect(0, 0, 0, 0)
 
             visible: BarSettings.showActiveWindow && !isInsideWorkspace && displayTitle !== "" && fitsSpace
-            Behavior on width { NumberAnimation { duration: Theme.animFast; easing.type: Theme.animEasing } }
+            Behavior on width { NumberAnimation { duration: 280; easing.type: Easing.InOutCubic } }
             anchors.left: leftSide.right
             anchors.leftMargin: isInsideLeftWell ? Theme.scaled(0) : (Theme.barIsCombined ? Theme.scaled(10) : Theme.pillSpacing)
             anchors.verticalCenter: parent.verticalCenter
@@ -590,10 +606,10 @@ PanelWindow {
                     activeWinShowTimer.stop();
                     if (mouse.button === Qt.RightButton) {
                         activeWindowPill.popupOpen = false;
-                        Hyprland.dispatch('hl.dsp.window.float()');
+                        HyprlandService.toggleFloating();
                     } else if (mouse.button === Qt.MiddleButton) {
                         activeWindowPill.popupOpen = false;
-                        Hyprland.dispatch('hl.dsp.window.close()');
+                        HyprlandService.closeWindow();
                     } else {
                         if (!activeWindowPill.popupOpen) {
                             MenuService.activeBarTooltip = "activeWindow";
@@ -751,7 +767,7 @@ PanelWindow {
             height: Theme.pillHeight
             opacity: BarSettings.entryAnimation ? 0 : 1
             z: 1
-            Behavior on x { NumberAnimation { duration: Theme.animFast; easing.type: Theme.animEasing } }
+            Behavior on x { enabled: !DynamicIslandService.suppressBarAnim; NumberAnimation { duration: 280; easing.type: Easing.InOutCubic } }
             
             x: {
                 let screenW = (screen ? screen.width : Theme.screenWidth);
@@ -877,8 +893,15 @@ PanelWindow {
                     id: recMouse
                     anchors.fill: parent
                     hoverEnabled: true
+                    acceptedButtons: Qt.LeftButton | Qt.MiddleButton
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: RecordingService.stop()
+                    onClicked: (mouse) => {
+                        if (mouse.button === Qt.MiddleButton) {
+                            HyprlandService.execCmd('xdg-open "${XDG_VIDEOS_DIR:-$HOME/Videos}/Recordings"');
+                        } else {
+                            RecordingService.stop();
+                        }
+                    }
                 }
             }
 
@@ -921,7 +944,7 @@ PanelWindow {
                     id: joinedStatusRow
                     anchors.centerIn: parent
                     height: Theme.pillHeight
-                    spacing: Theme.barIsCombined ? Theme.scaled(5) : (rightStatusWell.joinCluster ? Theme.scaled(6) : Theme.pillSpacing)
+                    spacing: Theme.barIsCombined ? Theme.scaled(6) : (rightStatusWell.joinCluster ? Theme.scaled(8) : Theme.pillSpacing)
 
                 Resources { 
                     id: resourcesWidget
@@ -1103,22 +1126,43 @@ PanelWindow {
             id: roamingCatItem
             width: Theme.scaled(44)
             height: Theme.scaled(32)
-            x: bar.adaptiveSideInset + roamingCat.x
-            y: Theme.barMarginTop + (Theme.barHeight - height) / 2 + roamingCat.jumpArc * Theme.scaled(roamingCat.isRocketLeap ? 15 : 8)
+            x: {
+                if (roamingCat.inRightPortal && roamingCat.activeZone && roamingCat.activeZone.p > 0.65) {
+                    return bar.adaptiveSideInset + roamingCat.dockX;
+                }
+                return bar.adaptiveSideInset + roamingCat.x;
+            }
+            y: {
+                let baseY = Theme.barMarginTop + (Theme.barHeight - height) / 2;
+                if (roamingCat.inRightPortal && roamingCat.activeZone && roamingCat.activeZone.p > 0.65) {
+                    let t = Math.min(1.0, (roamingCat.activeZone.p - 0.65) / 0.35);
+                    let eased = 1.0 - Math.pow(1.0 - t, 3);
+                    return baseY + (1.0 - eased) * Theme.scaled(22);
+                }
+                return baseY + roamingCat.jumpArc * Theme.scaled(roamingCat.isRocketLeap ? 15 : 8);
+            }
             rotation: roamingCat.jumpTilt
             opacity: {
                 if (!roamingCat.inPortalZone) return 1.0;
                 let p = roamingCat.activeZone.p;
-                if (p < 0.20) return Math.max(0.0, 1.0 - p / 0.20);
-                if (p > 0.80) return Math.max(0.0, (p - 0.80) / 0.20);
+                if (p < 0.22) return Math.max(0.0, 1.0 - p / 0.22);
+                if (roamingCat.inRightPortal) {
+                    if (p > 0.65) return Math.min(1.0, (p - 0.65) / 0.25);
+                    return 0.0;
+                }
+                if (p > 0.78) return Math.max(0.0, (p - 0.78) / 0.22);
                 return 0.0;
             }
             scale: {
                 if (!roamingCat.inPortalZone) return 1.0;
                 let p = roamingCat.activeZone.p;
-                if (p < 0.20) return Math.max(0.20, 1.0 - (p / 0.20) * 0.80);
-                if (p > 0.80) return Math.max(0.20, 0.20 + ((p - 0.80) / 0.20) * 0.80);
-                return 0.20;
+                if (p < 0.22) return Math.max(0.15, 1.0 - (p / 0.22) * 0.85);
+                if (roamingCat.inRightPortal) {
+                    if (p > 0.65) return Math.min(1.0, 0.20 + ((p - 0.65) / 0.35) * 0.80);
+                    return 0.15;
+                }
+                if (p > 0.78) return Math.max(0.15, 0.15 + ((p - 0.78) / 0.22) * 0.85);
+                return 0.15;
             }
 
             Image {
@@ -1176,12 +1220,46 @@ PanelWindow {
                 }
             }
 
+            readonly property bool isOnFire: ResourceService.cpu >= 80 || ResourceService.temp >= 75
             readonly property string catMood: {
+                if (isOnFire) return "hot";
                 if (!GeneralSettings.enableSmartCatMood) return "normal";
-                if (ResourceService.temp >= 78 || ResourceService.cpu >= 85) return "hot";
                 if (BatteryService.percentage > 0 && BatteryService.percentage <= 20 && BatteryService.status !== "charging") return "sleepy";
                 if (MediaPlayerService.isActuallyPlaying) return "vibing";
                 return "normal";
+            }
+
+            // Animated fire aura when CPU >= 80% or Temp >= 75C
+            Canvas {
+                id: roamFireCanvas
+                visible: parent.isOnFire
+                anchors.centerIn: roamCatSprite
+                width: Theme.scaled(54)
+                height: Theme.scaled(40)
+                z: -1
+                property real flicker: 0
+                NumberAnimation on flicker {
+                    running: roamFireCanvas.visible
+                    from: 0; to: Math.PI * 2; duration: 420; loops: Animation.Infinite
+                }
+                onFlickerChanged: if (visible) requestPaint()
+                onPaint: {
+                    let ctx = getContext("2d");
+                    ctx.clearRect(0, 0, width, height);
+                    let cx = width / 2, cy = height * 0.62;
+                    for (let k = 0; k < 5; k++) {
+                        let ox = (k - 2) * Theme.scaled(6) + Math.sin(flicker + k * 1.4) * Theme.scaled(2);
+                        let h = Theme.scaled(12 + (k % 2) * 5) + Math.cos(flicker * 1.3 + k) * Theme.scaled(3);
+                        let g = ctx.createRadialGradient(cx + ox, cy - h * 0.3, 1, cx + ox, cy - h * 0.3, h);
+                        g.addColorStop(0.0, "rgba(254, 240, 138, 0.92)");
+                        g.addColorStop(0.45, "rgba(251, 146, 60, 0.78)");
+                        g.addColorStop(1.0, "rgba(239, 68, 68, 0.0)");
+                        ctx.fillStyle = g;
+                        ctx.beginPath();
+                        ctx.arc(cx + ox, cy - h * 0.3, h, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
             }
 
             MultiEffect {
@@ -1189,8 +1267,8 @@ PanelWindow {
                 source: roamCatSprite
                 colorization: 1.0
                 colorizationColor: {
+                    if (parent.isOnFire) return "#ff5722";
                     if (roamingCat.isRocketLeap) return Colors.primary;
-                    if (parent.catMood === "hot") return "#fb923c";
                     if (parent.catMood === "vibing") return "#c084fc";
                     if (parent.catMood === "sleepy") return Theme.subtext0;
                     return Theme.catColor;
@@ -1202,9 +1280,10 @@ PanelWindow {
         component PortalVortex: Canvas {
             id: vortexCanvas
             property color portalColor: "#38bdf8"
+            property bool horizontal: false
             property real spinAngle: 0
-            width: Theme.scaled(22)
-            height: Theme.scaled(32)
+            width: horizontal ? Theme.scaled(32) : Theme.scaled(22)
+            height: horizontal ? Theme.scaled(16) : Theme.scaled(32)
             antialiasing: true
 
             NumberAnimation on spinAngle {
@@ -1221,22 +1300,24 @@ PanelWindow {
                 ctx.clearRect(0, 0, width, height);
                 let cx = width / 2;
                 let cy = height / 2;
-                let rx = width * 0.36;
-                let ry = height * 0.44;
+                let rx = horizontal ? (width * 0.44) : (width * 0.36);
+                let ry = horizontal ? (height * 0.36) : (height * 0.44);
 
                 ctx.save();
                 ctx.translate(cx, cy);
-                ctx.scale(rx / ry, 1.0);
+                let rBase = horizontal ? rx : ry;
+                if (horizontal) ctx.scale(1.0, ry / rx);
+                else ctx.scale(rx / ry, 1.0);
 
                 // Inner radial glow
-                let grad = ctx.createRadialGradient(0, 0, 1, 0, 0, ry);
+                let grad = ctx.createRadialGradient(0, 0, 1, 0, 0, rBase);
                 grad.addColorStop(0.0, Qt.rgba(1, 1, 1, 0.90));
                 grad.addColorStop(0.35, Qt.rgba(portalColor.r, portalColor.g, portalColor.b, 0.75));
                 grad.addColorStop(0.78, Qt.rgba(portalColor.r, portalColor.g, portalColor.b, 0.35));
                 grad.addColorStop(1.0, "transparent");
                 ctx.fillStyle = grad;
                 ctx.beginPath();
-                ctx.arc(0, 0, ry, 0, Math.PI * 2);
+                ctx.arc(0, 0, rBase, 0, Math.PI * 2);
                 ctx.fill();
 
                 // Spinning outer vortex arcs
@@ -1246,13 +1327,13 @@ PanelWindow {
                     ctx.strokeStyle = Qt.rgba(portalColor.r, portalColor.g, portalColor.b, 0.92);
                     ctx.lineWidth = 2.6;
                     ctx.beginPath();
-                    ctx.arc(0, 0, ry * 0.84, startA, startA + 1.25);
+                    ctx.arc(0, 0, rBase * 0.84, startA, startA + 1.25);
                     ctx.stroke();
 
                     ctx.strokeStyle = Qt.rgba(1, 1, 1, 0.75);
                     ctx.lineWidth = 1.4;
                     ctx.beginPath();
-                    ctx.arc(0, 0, ry * 0.62, -startA * 1.4, -startA * 1.4 + 0.95);
+                    ctx.arc(0, 0, rBase * 0.62, -startA * 1.4, -startA * 1.4 + 0.95);
                     ctx.stroke();
                 }
                 ctx.restore();
@@ -1261,26 +1342,62 @@ PanelWindow {
 
         PortalVortex {
             id: entryPortal
-            visible: roamingCat.inPortalZone
+            property real lastX: 0
+            onXChanged: if (roamingCat.inPortalZone) lastX = x
+            visible: opacity > 0.01
             portalColor: "#38bdf8"
-            x: roamingCat.activeZone ? (bar.adaptiveSideInset + roamingCat.activeZone.s - width / 2 - Theme.scaled(8)) : 0
+            x: roamingCat.activeZone ? (bar.adaptiveSideInset + roamingCat.activeZone.s - width / 2 - Theme.scaled(8)) : lastX
             y: Theme.barMarginTop + (Theme.barHeight - height) / 2
-            opacity: visible ? 1.0 : 0.0
-            scale: visible ? 1.0 : 0.2
-            Behavior on opacity { NumberAnimation { duration: 100; easing.type: Theme.animEasing } }
-            Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutBack } }
+            opacity: roamingCat.inPortalZone ? 1.0 : 0.0
+            scale: roamingCat.inPortalZone ? 1.0 : 0.15
+            Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.InOutCubic } }
+            Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
         }
 
         PortalVortex {
             id: exitPortal
-            visible: roamingCat.inPortalZone
+            property real lastX: 0
+            property real lastY: Theme.barMarginTop + (Theme.barHeight - height) / 2
+            property bool lastHorizontal: false
+            readonly property bool portalOpen: roamingCat.inPortalZone || (roamingCat.isPortalMode && rightPortalHoldTimer.running)
+            Connections {
+                target: bar
+                function onRoamingCatDockedChanged() {
+                    if (bar.roamingCatDocked && roamingCat.isPortalMode) {
+                        exitPortal.lastHorizontal = true;
+                        exitPortal.lastX = bar.adaptiveSideInset + roamingCat.dockX + (roamingCat.width - exitPortal.width) / 2;
+                        exitPortal.lastY = Theme.barMarginTop + Theme.barHeight - Theme.scaled(3);
+                        rightPortalHoldTimer.restart();
+                    }
+                }
+            }
+            Timer {
+                id: rightPortalHoldTimer
+                interval: 180
+                repeat: false
+            }
+            onXChanged: if (roamingCat.inPortalZone) lastX = x
+            onYChanged: if (roamingCat.inPortalZone) lastY = y
+            onHorizontalChanged: if (roamingCat.inPortalZone) lastHorizontal = horizontal
+            visible: opacity > 0.01
+            horizontal: roamingCat.inPortalZone ? roamingCat.inRightPortal : lastHorizontal
             portalColor: "#fb923c"
-            x: roamingCat.activeZone ? (bar.adaptiveSideInset + roamingCat.activeZone.e - width / 2 + Theme.scaled(8)) : 0
-            y: Theme.barMarginTop + (Theme.barHeight - height) / 2
-            opacity: visible ? 1.0 : 0.0
-            scale: visible ? 1.0 : 0.2
-            Behavior on opacity { NumberAnimation { duration: 100; easing.type: Theme.animEasing } }
-            Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutBack } }
+            x: {
+                if (!roamingCat.activeZone) return lastX;
+                if (roamingCat.inRightPortal) {
+                    return bar.adaptiveSideInset + roamingCat.dockX + (roamingCat.width - width) / 2;
+                }
+                return bar.adaptiveSideInset + roamingCat.activeZone.e - width / 2 + Theme.scaled(8);
+            }
+            y: roamingCat.activeZone
+                ? (roamingCat.inRightPortal
+                    ? (Theme.barMarginTop + Theme.barHeight - Theme.scaled(3))
+                    : (Theme.barMarginTop + (Theme.barHeight - height) / 2))
+                : lastY
+            opacity: portalOpen ? 1.0 : 0.0
+            scale: portalOpen ? 1.0 : 0.15
+            Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.InOutCubic } }
+            Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
         }
     }
 }

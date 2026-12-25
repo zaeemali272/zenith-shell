@@ -6,6 +6,7 @@ import "./Menu/components"
 import "./Right"
 import "../services"
 import "../Settings"
+import "../components"
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
@@ -181,16 +182,45 @@ PanelWindow {
         return "󰖲";
     }
 
+    function resolveAppIcon(rawClass) {
+        let c = (rawClass || "").trim();
+        if (!c) return "";
+        let lower = c.toLowerCase();
+        let parts = lower.split(".");
+        if (WorkspaceSettings.appIconStyle !== "colored") {
+            let symLower = Quickshell.iconPath(lower + "-symbolic", true);
+            if (symLower) return symLower;
+            let symExact = Quickshell.iconPath(c + "-symbolic", true);
+            if (symExact) return symExact;
+            if (parts.length > 1) {
+                let symLast = Quickshell.iconPath(parts[parts.length - 1] + "-symbolic", true);
+                if (symLast) return symLast;
+            }
+            return "";
+        }
+        let direct = Quickshell.iconPath(lower, true);
+        if (direct) return direct;
+        let exact = Quickshell.iconPath(c, true);
+        if (exact) return exact;
+        if (parts.length > 1) {
+            let last = Quickshell.iconPath(parts[parts.length - 1], true);
+            if (last) return last;
+        }
+        return "";
+    }
+
     function getWorkspaceGlyphs(ws) {
         if (!ws) return [];
         let seen = {};
         let out = [];
         function push(appId, title) {
             if (!appId && !title) return;
-            let g = getAppGlyph(appId, title);
-            if (!seen[g]) {
-                seen[g] = true;
-                out.push(g);
+            let iconSource = resolveAppIcon(appId);
+            let glyph = getAppGlyph(appId, title);
+            let key = iconSource !== "" ? ("img:" + iconSource) : ("glyph:" + glyph);
+            if (!seen[key]) {
+                seen[key] = true;
+                out.push({ iconSource: iconSource, glyph: glyph });
             }
         }
         if (ws.toplevels && ws.toplevels.values) {
@@ -316,8 +346,8 @@ PanelWindow {
 
                 WheelHandler {
                     onWheel: (event) => {
-                        if (event.angleDelta.y < 0) Hyprland.dispatch("workspace", "e+1");
-                        else if (event.angleDelta.y > 0) Hyprland.dispatch("workspace", "e-1");
+                        if (event.angleDelta.y < 0) HyprlandService.focusWorkspace("e+1");
+                        else if (event.angleDelta.y > 0) HyprlandService.focusWorkspace("e-1");
                     }
                     acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
                 }
@@ -395,6 +425,7 @@ PanelWindow {
 
                             readonly property var glyphs: {
                                 vbar.wsUpdateCounter;
+                                WorkspaceSettings.appIconStyle;
                                 return vbar.getWorkspaceGlyphs(modelData);
                             }
 
@@ -419,11 +450,12 @@ PanelWindow {
                             Layout.preferredWidth: bubbleW
                             Layout.preferredHeight: bubbleH
                             radius: width / 2
-                            border.color: isCurrentActive ? Qt.rgba(255, 255, 255, Theme.isLight ? 0.45 : 0.22) : "transparent"
-                            border.width: isCurrentActive ? 1 : 0
+                            border.color: (isCurrentActive && !(isIconsMode && hasIcons)) ? Qt.rgba(255, 255, 255, Theme.isLight ? 0.45 : 0.22) : "transparent"
+                            border.width: (isCurrentActive && !(isIconsMode && hasIcons)) ? 1 : 0
                             antialiasing: true
 
                             color: {
+                                if (isIconsMode && hasIcons) return "transparent";
                                 if (isCurrentActive) return Theme.accentColor;
                                 if (hasIcons) {
                                     return vWsMouse.containsMouse
@@ -443,7 +475,7 @@ PanelWindow {
                             Behavior on Layout.preferredHeight { NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutBack; easing.overshoot: 1.0 } }
                             Behavior on Layout.preferredWidth { NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutBack; easing.overshoot: 1.0 } }
                             Behavior on color { ColorAnimation { duration: Theme.animFast } }
-                            scale: vWsMouse.pressed ? 0.86 : (vWsMouse.containsMouse ? 1.12 : 1.0)
+                            scale: vWsMouse.pressed ? 0.86 : 1.0
                             Behavior on scale { NumberAnimation { duration: Theme.animFast; easing.type: Theme.elasticEasing } }
 
                             Column {
@@ -462,12 +494,33 @@ PanelWindow {
 
                                 Repeater {
                                     model: vWsBubble.hasIcons ? vWsBubble.glyphs.slice(0, vWsBubble.isHybridMode ? 1 : 2) : []
-                                    delegate: Text {
+                                    delegate: Item {
                                         anchors.horizontalCenter: parent.horizontalCenter
-                                        text: modelData
-                                        font.family: Theme.iconFont
-                                        font.pixelSize: vWsBubble.isCurrentActive ? Theme.scaled(12) : Theme.scaled(11)
-                                        color: vWsBubble.isCurrentActive ? Colors.on_primary : Theme.barIconColor
+                                        width: vWsBubble.isCurrentActive ? Theme.scaled(14) : Theme.scaled(13)
+                                        height: width
+
+                                        Image {
+                                            id: wsAppImg
+                                            anchors.fill: parent
+                                            source: modelData.iconSource || ""
+                                            visible: (modelData.iconSource || "") !== "" && status === Image.Ready
+                                            smooth: true
+                                            mipmap: true
+                                            layer.enabled: WorkspaceSettings.appIconStyle !== "colored"
+                                            layer.effect: MultiEffect {
+                                                colorization: 1.0
+                                                colorizationColor: vWsBubble.isCurrentActive ? Colors.on_primary : Theme.barIconColor
+                                            }
+                                        }
+
+                                        Text {
+                                            anchors.centerIn: parent
+                                            visible: !wsAppImg.visible
+                                            text: modelData.glyph || ""
+                                            font.family: Theme.iconFont
+                                            font.pixelSize: vWsBubble.isCurrentActive ? Theme.scaled(12) : Theme.scaled(11)
+                                            color: vWsBubble.isCurrentActive ? Colors.on_primary : Theme.barIconColor
+                                        }
                                     }
                                 }
                             }
@@ -481,7 +534,7 @@ PanelWindow {
                                 onClicked: {
                                     if (modelData) {
                                         if (typeof modelData.activate === "function") modelData.activate();
-                                        else Hyprland.dispatch("workspace " + modelData.id);
+                                        else HyprlandService.focusWorkspace(modelData.id);
                                     }
                                 }
                             }
@@ -498,19 +551,8 @@ PanelWindow {
                 readonly property string rawTitle: activeTl ? (activeTl.title || "") : ""
                 readonly property string rawClass: activeTl ? ((activeIpc && (activeIpc.initialClass || activeIpc.class)) || (activeTl.wayland && activeTl.wayland.appId) || activeTl.appId || "") : ""
                 readonly property string appIconSource: {
-                    let c = (rawClass || "").trim();
-                    if (!c) return "";
-                    let lower = c.toLowerCase();
-                    let direct = Quickshell.iconPath(lower, true);
-                    if (direct) return direct;
-                    let exact = Quickshell.iconPath(c, true);
-                    if (exact) return exact;
-                    let parts = lower.split(".");
-                    if (parts.length > 1) {
-                        let last = Quickshell.iconPath(parts[parts.length - 1], true);
-                        if (last) return last;
-                    }
-                    return "";
+                    WorkspaceSettings.appIconStyle;
+                    return vbar.resolveAppIcon(rawClass);
                 }
 
                 visible: BarSettings.showActiveWindow && activeTl !== null && (rawTitle !== "" || rawClass !== "")
@@ -518,9 +560,11 @@ PanelWindow {
                 Layout.topMargin: Theme.scaled(6)
                 Layout.preferredHeight: Theme.scaled(34)
                 radius: Math.min(Theme.scaled(12), width / 2)
-                color: (vActiveWinMouse.containsMouse || vbar.activeWinPopupOpen)
-                    ? Qt.rgba(Theme.accentColor.r, Theme.accentColor.g, Theme.accentColor.b, 0.18)
-                    : Theme.barModuleBg
+                color: (vActiveIcon.visible && !vActiveWinMouse.containsMouse && !vbar.activeWinPopupOpen)
+                    ? "transparent"
+                    : ((vActiveWinMouse.containsMouse || vbar.activeWinPopupOpen)
+                        ? Qt.rgba(Theme.accentColor.r, Theme.accentColor.g, Theme.accentColor.b, 0.18)
+                        : Theme.barModuleBg)
                 border.color: (vActiveWinMouse.containsMouse || vbar.activeWinPopupOpen)
                     ? Qt.rgba(Theme.accentColor.r, Theme.accentColor.g, Theme.accentColor.b, 0.50)
                     : Theme.barModuleBorder
@@ -558,6 +602,11 @@ PanelWindow {
                     visible: vActiveWinBtn.appIconSource !== "" && status === Image.Ready
                     smooth: true
                     mipmap: true
+                    layer.enabled: WorkspaceSettings.appIconStyle !== "colored"
+                    layer.effect: MultiEffect {
+                        colorization: 1.0
+                        colorizationColor: Theme.accentColor
+                    }
                 }
 
                 Text {
@@ -587,8 +636,8 @@ PanelWindow {
                     onClicked: (mouse) => {
                         vActiveWinShow.stop();
                         vbar.activeWinPopupOpen = false;
-                        if (mouse.button === Qt.RightButton) Hyprland.dispatch("togglefloating", "");
-                        else if (mouse.button === Qt.MiddleButton) Hyprland.dispatch("killactive", "");
+                        if (mouse.button === Qt.RightButton) HyprlandService.toggleFloating();
+                        else if (mouse.button === Qt.MiddleButton) HyprlandService.closeWindow();
                         else DynamicIslandService.toggle("launcher");
                     }
                 }
@@ -1179,12 +1228,32 @@ PanelWindow {
                             anchors.centerIn: parent
                             spacing: Theme.scaled(1)
 
-                            Text {
+                            BatteryGlyph {
+                                visible: !BatteryService.acOnline && BatteryService.status !== "charging"
                                 anchors.horizontalCenter: parent.horizontalCenter
-                                text: vbar.batteryIcon(vBatZone.pct, BatteryService.status, BatteryService.acOnline)
+                                implicitWidth: Theme.scaled(18)
+                                implicitHeight: Theme.scaled(10)
+                                percentage: vBatZone.pct
+                                charging: false
+                                iconColor: vBatZone.pct <= 15 ? Theme.red : Theme.barIconColor
+                            }
+
+                            Text {
+                                id: vAcPlugIcon
+                                visible: BatteryService.acOnline || BatteryService.status === "charging"
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: Theme.pluggedIcon
                                 font.family: Theme.iconFont
                                 font.pixelSize: Theme.scaled(15)
-                                color: vBatZone.pct <= 15 ? Theme.red : Theme.barIconColor
+                                color: Theme.accentColor
+
+                                SequentialAnimation on opacity {
+                                    running: vAcPlugIcon.visible && BatteryService.status === "charging" && !HyprlandService.isFullscreen && !LockService.locked
+                                    loops: Animation.Infinite
+                                    NumberAnimation { from: 1.0; to: 0.35; duration: 750; easing.type: Easing.InOutSine }
+                                    NumberAnimation { from: 0.35; to: 1.0; duration: 750; easing.type: Easing.InOutSine }
+                                }
+                                onVisibleChanged: if (!visible || BatteryService.status !== "charging") opacity = 1.0
                             }
 
                             Text {

@@ -4,6 +4,7 @@ import "../../Settings"
 import "../../services"
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Hyprland
@@ -28,8 +29,12 @@ Item {
     readonly property bool showActiveInWorkspace: BarSettings.showActiveWindow && BarSettings.activeWindowMode === "workspace"
     readonly property var activeTl: {
         workspaceBar.updateCounter;
-        if (Hyprland.activeToplevel) return Hyprland.activeToplevel;
         let ws = Hyprland.focusedWorkspace;
+        if (Hyprland.activeToplevel) {
+            let atl = Hyprland.activeToplevel;
+            let aWs = (atl.workspace && atl.workspace.id !== undefined) ? atl.workspace.id : ((atl.lastIpcObject && atl.lastIpcObject.workspace && atl.lastIpcObject.workspace.id !== undefined) ? atl.lastIpcObject.workspace.id : -1);
+            if (!ws || aWs === -1 || aWs === ws.id) return atl;
+        }
         if (ws && Hyprland.toplevels && Hyprland.toplevels.values) {
             let tls = Hyprland.toplevels.values;
             for (let i = 0; i < tls.length; i++) {
@@ -40,18 +45,32 @@ Item {
         return null;
     }
     readonly property var activeIpc: (activeTl && activeTl.lastIpcObject) ? activeTl.lastIpcObject : null
+    readonly property bool focusedWsHasWindows: {
+        workspaceBar.updateCounter;
+        let ws = Hyprland.focusedWorkspace;
+        if (!ws) return false;
+        if (ws.toplevels && ws.toplevels.values && ws.toplevels.values.length > 0) return true;
+        if (ws.lastIpcObject && ws.lastIpcObject.windows !== undefined) return ws.lastIpcObject.windows > 0;
+        if (Hyprland.toplevels && Hyprland.toplevels.values) {
+            let tls = Hyprland.toplevels.values;
+            for (let i = 0; i < tls.length; i++) {
+                if (tls[i] && tls[i].workspace && tls[i].workspace.id === ws.id) return true;
+            }
+        }
+        return false;
+    }
     readonly property string activeRawTitle: {
         workspaceBar.updateCounter;
         if (activeTl && activeTl.title) return activeTl.title;
         let ws = Hyprland.focusedWorkspace;
-        if (ws && ws.lastIpcObject && ws.lastIpcObject.lastwindowtitle) return String(ws.lastIpcObject.lastwindowtitle);
+        if (focusedWsHasWindows && ws && ws.lastIpcObject && ws.lastIpcObject.lastwindowtitle) return String(ws.lastIpcObject.lastwindowtitle);
         return "";
     }
     readonly property string activeRawClass: {
         workspaceBar.updateCounter;
         if (activeTl) return (activeIpc && (activeIpc.initialClass || activeIpc.class)) || (activeTl.wayland && activeTl.wayland.appId) || activeTl.appId || "";
         let ws = Hyprland.focusedWorkspace;
-        if (ws && ws.lastIpcObject && ws.lastIpcObject.lastwindow) return String(ws.lastIpcObject.lastwindow);
+        if (focusedWsHasWindows && ws && ws.lastIpcObject && ws.lastIpcObject.lastwindow) return String(ws.lastIpcObject.lastwindow);
         return "";
     }
     readonly property int activeToplevelWsId: {
@@ -65,6 +84,7 @@ Item {
     }
     readonly property string activeDisplayTitle: activeRawTitle !== "" ? activeRawTitle : activeRawClass
     readonly property string activeGlyph: {
+        workspaceBar.updateCounter;
         let info = getAppInfo(activeRawClass, activeRawTitle);
         return (info && info.glyph) ? info.glyph : "󰣆";
     }
@@ -74,7 +94,11 @@ Item {
         id: wsDebounceTimer
         interval: 35
         repeat: false
-        onTriggered: workspaceBar.updateCounter++
+        onTriggered: {
+            Hyprland.refreshToplevels();
+            Hyprland.refreshWorkspaces();
+            workspaceBar.updateCounter++;
+        }
     }
 
     Connections {
@@ -123,7 +147,7 @@ Item {
         border.color: Theme.barPillBorderColor
         antialiasing: true
 
-        Behavior on width { NumberAnimation { duration: Theme.animFast; easing.type: Theme.animEasing } }
+        Behavior on width { NumberAnimation { duration: 280; easing.type: Easing.InOutCubic } }
         Behavior on color { ColorAnimation { duration: Theme.animEffectsFast } }
 
         MouseArea {
@@ -168,6 +192,7 @@ Item {
 
                     readonly property var wsGlyphs: {
                         workspaceBar.updateCounter;
+                        WorkspaceSettings.appIconStyle;
                         return workspaceBar.getWorkspaceGlyphs(modelData);
                     }
 
@@ -215,6 +240,9 @@ Item {
                     antialiasing: true
 
                     color: {
+                        if (isIconsMode && hasIcons && !hasActiveTitleInside) {
+                            return "transparent";
+                        }
                         if (isCurrentActive) {
                             return Theme.accentColor;
                         }
@@ -238,30 +266,43 @@ Item {
                     border.width: 0
 
                     // Smooth Morphing Animations
-                    Behavior on width { NumberAnimation { duration: Theme.animFast; easing.type: Theme.animEasing } }
-                    Behavior on height { NumberAnimation { duration: Theme.animFast; easing.type: Theme.animEasing } }
+                    Behavior on width { NumberAnimation { duration: 260; easing.type: Easing.InOutCubic } }
+                    Behavior on height { NumberAnimation { duration: 260; easing.type: Easing.InOutCubic } }
                     Behavior on color { ColorAnimation { duration: Theme.animEffectsFast } }
-                    Behavior on radius { NumberAnimation { duration: Theme.animFast; easing.type: Theme.animEasing } }
+                    Behavior on radius { NumberAnimation { duration: 260; easing.type: Easing.InOutCubic } }
 
-                    // Subtle Hover & Press Feedback
-                    scale: wsMouse.pressed ? 0.94 : (wsMouse.containsMouse ? 1.05 : 1.0)
+                    // Press Feedback (avoid hover scale jitter on corners)
+                    scale: wsMouse.pressed ? 0.94 : 1.0
                     Behavior on scale { NumberAnimation { duration: Theme.animFast; easing.type: Theme.animEasing } }
+
+                    Timer {
+                        id: wsHoverShowTimer
+                        interval: 150
+                        repeat: false
+                        onTriggered: {
+                            if (wsMouse.containsMouse && modelData) {
+                                workspaceBar.hoveredWorkspaceId = modelData.id;
+                                workspaceBar.hoveredWorkspaceName = modelData.name ? String(modelData.name) : String(modelData.id);
+                                workspaceBar.activeWinAnchorItem = wsBubble;
+                                workspaceBar.activeWinHovered = true;
+                            }
+                        }
+                    }
 
                     MouseArea {
                         id: wsMouse
                         anchors.fill: parent
-                        anchors.margins: -Theme.scaled(4)
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onContainsMouseChanged: {
                             if (modelData) {
                                 if (containsMouse) {
-                                    workspaceBar.hoveredWorkspaceId = modelData.id;
-                                    workspaceBar.hoveredWorkspaceName = modelData.name ? String(modelData.name) : String(modelData.id);
-                                    workspaceBar.activeWinAnchorItem = wsBubble;
-                                    workspaceBar.activeWinHovered = true;
-                                } else if (workspaceBar.activeWinAnchorItem === wsBubble) {
-                                    workspaceBar.activeWinHovered = false;
+                                    wsHoverShowTimer.restart();
+                                } else {
+                                    wsHoverShowTimer.stop();
+                                    if (workspaceBar.activeWinAnchorItem === wsBubble) {
+                                        workspaceBar.activeWinHovered = false;
+                                    }
                                 }
                             }
                         }
@@ -270,7 +311,7 @@ Item {
                                 if (typeof modelData.activate === "function") {
                                     modelData.activate();
                                 } else {
-                                    Hyprland.dispatch("workspace " + modelData.id);
+                                    HyprlandService.focusWorkspace(modelData.id);
                                 }
                             }
                         }
@@ -281,9 +322,9 @@ Item {
                         id: wsActiveTitleRow
                         anchors.centerIn: parent
                         spacing: Theme.scaled(5)
-                        visible: wsBubble.hasActiveTitleInside
-                        opacity: visible ? 1.0 : 0.0
-                        Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Theme.animEasing } }
+                        visible: opacity > 0.01
+                        opacity: wsBubble.hasActiveTitleInside ? 1.0 : 0.0
+                        Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.InOutCubic } }
 
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
@@ -360,13 +401,34 @@ Item {
                         Repeater {
                             model: wsBubble.wsGlyphs.slice(0, 2)
 
-                            delegate: Text {
+                            delegate: Item {
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: modelData
-                                font.family: Theme.iconFont
-                                font.pixelSize: Theme.scaled(12)
-                                color: isCurrentActive ? Colors.on_primary : Theme.barIconColor
-                                antialiasing: true
+                                width: Theme.scaled(14)
+                                height: width
+
+                                Image {
+                                    id: hybridAppImg
+                                    anchors.fill: parent
+                                    source: modelData.iconSource || ""
+                                    visible: (modelData.iconSource || "") !== "" && status === Image.Ready
+                                    smooth: true
+                                    mipmap: true
+                                    layer.enabled: WorkspaceSettings.appIconStyle !== "colored"
+                                    layer.effect: MultiEffect {
+                                        colorization: 1.0
+                                        colorizationColor: isCurrentActive ? Colors.on_primary : Theme.barIconColor
+                                    }
+                                }
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    visible: !hybridAppImg.visible
+                                    text: modelData.glyph || ""
+                                    font.family: Theme.iconFont
+                                    font.pixelSize: Theme.scaled(12)
+                                    color: isCurrentActive ? Colors.on_primary : Theme.barIconColor
+                                    antialiasing: true
+                                }
                             }
                         }
                     }
@@ -383,15 +445,37 @@ Item {
                         Repeater {
                             model: wsBubble.wsGlyphs
 
-                            delegate: Text {
+                            delegate: Item {
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: modelData
-                                font.family: Theme.iconFont
-                                font.pixelSize: isCurrentActive ? Theme.scaled(13) : Theme.scaled(12)
-                                color: isCurrentActive 
-                                    ? Colors.on_primary 
-                                    : (wsMouse.containsMouse ? Theme.barIconColor : Qt.rgba(Theme.barIconColor.r, Theme.barIconColor.g, Theme.barIconColor.b, 0.65))
-                                antialiasing: true
+                                width: isCurrentActive ? Theme.scaled(16) : Theme.scaled(15)
+                                height: width
+
+                                Image {
+                                    id: wsIconImg
+                                    anchors.fill: parent
+                                    source: modelData.iconSource || ""
+                                    visible: (modelData.iconSource || "") !== "" && status === Image.Ready
+                                    opacity: isCurrentActive || wsMouse.containsMouse ? 1.0 : 0.78
+                                    smooth: true
+                                    mipmap: true
+                                    layer.enabled: WorkspaceSettings.appIconStyle !== "colored"
+                                    layer.effect: MultiEffect {
+                                        colorization: 1.0
+                                        colorizationColor: isCurrentActive ? Colors.on_primary : Theme.barIconColor
+                                    }
+                                }
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    visible: !wsIconImg.visible
+                                    text: modelData.glyph || ""
+                                    font.family: Theme.iconFont
+                                    font.pixelSize: isCurrentActive ? Theme.scaled(13) : Theme.scaled(12)
+                                    color: isCurrentActive 
+                                        ? Colors.on_primary 
+                                        : (wsMouse.containsMouse ? Theme.barIconColor : Qt.rgba(Theme.barIconColor.r, Theme.barIconColor.g, Theme.barIconColor.b, 0.65))
+                                    antialiasing: true
+                                }
                             }
                         }
                     }
@@ -479,10 +563,37 @@ Item {
         return getAppInfo(appId, title).glyph;
     }
 
+    function resolveAppIcon(rawClass) {
+        let c = (rawClass || "").trim();
+        if (!c) return "";
+        let lower = c.toLowerCase();
+        let parts = lower.split(".");
+        if (WorkspaceSettings.appIconStyle !== "colored") {
+            let symLower = Quickshell.iconPath(lower + "-symbolic", true);
+            if (symLower) return symLower;
+            let symExact = Quickshell.iconPath(c + "-symbolic", true);
+            if (symExact) return symExact;
+            if (parts.length > 1) {
+                let symLast = Quickshell.iconPath(parts[parts.length - 1] + "-symbolic", true);
+                if (symLast) return symLast;
+            }
+            return "";
+        }
+        let direct = Quickshell.iconPath(lower, true);
+        if (direct) return direct;
+        let exact = Quickshell.iconPath(c, true);
+        if (exact) return exact;
+        if (parts.length > 1) {
+            let last = Quickshell.iconPath(parts[parts.length - 1], true);
+            if (last) return last;
+        }
+        return "";
+    }
+
     function getWorkspaceGlyphs(ws) {
         if (!ws) return [];
         let seenApps = {};
-        let glyphs = [];
+        let icons = [];
 
         function addWindow(appId, title) {
             if (!appId && !title) return;
@@ -492,15 +603,16 @@ Item {
             if (seenApps[info.key]) return;
             seenApps[info.key] = true;
 
-            if (info.glyph && glyphs.indexOf(info.glyph) === -1) {
-                glyphs.push(info.glyph);
-            }
+            icons.push({
+                iconSource: resolveAppIcon(appId),
+                glyph: info.glyph || "󰖲"
+            });
         }
 
         // 1. Direct toplevels on ws object
         if (ws.toplevels && ws.toplevels.values) {
             for (let i = 0; i < ws.toplevels.values.length; i++) {
-                if (glyphs.length >= 3) break;
+                if (icons.length >= 3) break;
                 let tl = ws.toplevels.values[i];
                 if (!tl) continue;
                 let appId = (tl.lastIpcObject && (tl.lastIpcObject.initialClass || tl.lastIpcObject.class))
@@ -513,9 +625,9 @@ Item {
         }
 
         // 2. Hyprland.toplevels matching workspace id
-        if (glyphs.length < 3 && Hyprland.toplevels && Hyprland.toplevels.values) {
+        if (icons.length < 3 && Hyprland.toplevels && Hyprland.toplevels.values) {
             for (let i = 0; i < Hyprland.toplevels.values.length; i++) {
-                if (glyphs.length >= 3) break;
+                if (icons.length >= 3) break;
                 let tl = Hyprland.toplevels.values[i];
                 if (tl && tl.workspace && tl.workspace.id === ws.id) {
                     let appId = (tl.lastIpcObject && (tl.lastIpcObject.initialClass || tl.lastIpcObject.class))
@@ -529,29 +641,29 @@ Item {
         }
 
         // 3. Fallback to lastwindowtitle in lastIpcObject
-        if (glyphs.length === 0 && ws.lastIpcObject && ws.lastIpcObject.lastwindowtitle) {
+        if (icons.length === 0 && ws.lastIpcObject && ws.lastIpcObject.lastwindowtitle) {
             addWindow("", ws.lastIpcObject.lastwindowtitle);
         }
 
         // Fallback for occupied workspace without matched icon
-        if (glyphs.length === 0 && ws.lastIpcObject && ws.lastIpcObject.windows > 0) {
-            glyphs.push("󰖲");
+        if (icons.length === 0 && ws.lastIpcObject && ws.lastIpcObject.windows > 0) {
+            icons.push({ iconSource: "", glyph: "󰖲" });
         }
 
-        return glyphs.slice(0, 3);
+        return icons.slice(0, 3);
     }
 
     function getWorkspaceGlyph(ws) {
-        let glyphs = getWorkspaceGlyphs(ws);
-        return glyphs.length > 0 ? glyphs[0] : "";
+        let icons = getWorkspaceGlyphs(ws);
+        return icons.length > 0 ? icons[0].glyph : "";
     }
 
     WheelHandler {
         onWheel: (event) => {
             if (event.angleDelta.y < 0) {
-                Hyprland.dispatch("workspace", "e+1");
+                HyprlandService.focusWorkspace("e+1");
             } else if (event.angleDelta.y > 0) {
-                Hyprland.dispatch("workspace", "e-1");
+                HyprlandService.focusWorkspace("e-1");
             }
         }
         acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
