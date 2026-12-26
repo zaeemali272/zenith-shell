@@ -27,7 +27,7 @@ Item {
             obj: BarSettings,
             keys: [
                 "backgroundStyle", "height", "combinedHeight", "verticalWidth", "verticalSide",
-                "edgeDocked", "innerModules", "showDividers", "showBorder", "showTray", "showCat", "roamingCat", "roamingCatOnEventsOnly", "roamingCatStyle", "roamingCatSpeed", "roamingCatPauseSec", "showLauncherButton", "showActiveWindow", "activeWindowMode", "combineActiveWindow", "showAudioBrightness", "combineResourcesWithBattery", "hoverOpenMenus",
+                "edgeDocked", "innerModules", "showDividers", "showBorder", "showTray", "showCat", "roamingCat", "roamingCatOnEventsOnly", "roamingCatEventCooldownEnabled", "roamingCatEventCooldownSec", "roamingCatHoverTeleport", "roamingCatStyle", "roamingCatSpeed", "roamingCatPauseSec", "catIdlePauseEnabled", "catIdlePauseSec", "showLauncherButton", "showActiveWindow", "activeWindowMode", "activeWindowTitleStyle", "combineActiveWindow", "showAudioBrightness", "combineResourcesWithBattery", "hoverOpenMenus",
                 "radius", "marginLeft", "marginRight", "marginTop",
                 "marginBottom", "opacity", "multiMonitor", "entryAnimation", "animationDuration", "grayscaleTrayIcons", "themedTrayIcons"
             ]
@@ -69,7 +69,13 @@ Item {
         {
             name: "idle",
             obj: IdleSettings,
-            keys: ["lockTimeout", "screenOffTimeout", "lockedScreenOffTimeout", "suspendTimeout", "inhibitWhenAudio", "inhibitWhenCharging", "blurBackground", "profilePicture"]
+            keys: [
+                "lockTimeout", "screenOffTimeout", "lockedScreenOffTimeout", "suspendTimeout",
+                "inhibitWhenAudio", "inhibitWhenCharging", "blurBackground", "profilePicture",
+                "lockIdleWidget", "lockGitRepo", "lockShowMedia", "lockShowVisualizer",
+                "lockShowWeather", "lockShowClock", "lockShowSnake", "lockShowSystem",
+                "lockShowScreenTime", "lockShowNotifications"
+            ]
         },
         {
             name: "media",

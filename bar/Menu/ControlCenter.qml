@@ -94,22 +94,6 @@ MenuWindow {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: Theme.scaled(12)
-                
-                Rectangle {
-                    width: Theme.scaled(4)
-                    height: Theme.scaled(24)
-                    color: Theme.accentColor
-                    radius: 999
-                }
-
-                Text { 
-                    text: "DASHBOARD"
-                    color: Theme.text
-                    font.pixelSize: Theme.scaled(12.5)
-                    font.weight: Font.DemiBold
-                    font.letterSpacing: 2
-                    visible: !Theme.isSmallScreen
-                }
 
                 // Bubble Tab Switcher Capsule (Transparent on Base Canvas)
                 Rectangle {
@@ -130,31 +114,43 @@ MenuWindow {
                             model: ["Default", "Pomodoro", "Wallpaper", "Settings"]
                             delegate: Rectangle {
                                 id: tabRect
-                                width: Math.max(Theme.scaled(82), tabText.implicitWidth + Theme.scaled(18))
+                                required property var modelData
+                                width: Math.max(Theme.scaled(94), tabBtnRow.implicitWidth + Theme.scaled(22))
                                 height: Theme.scaled(30)
                                 radius: 999
-                                color: CenterState.activeTab === modelData ? Theme.accentColor : (tabMouse.containsMouse ? Theme.menuBackground2Hover : "transparent")
+                                color: CenterState.activeTab === tabRect.modelData ? Theme.accentColor : (tabMouse.containsMouse ? Theme.menuBackground2Hover : "transparent")
                                 antialiasing: true
                                 scale: tabMouse.pressed ? 0.95 : 1.0
                                 
                                 Behavior on scale { NumberAnimation { duration: Theme.animInstant; easing.type: Easing.OutCubic } }
                                 Behavior on color { ColorAnimation { duration: Theme.animInstant } }
 
-                                Text {
-                                    id: tabText
+                                RowLayout {
+                                    id: tabBtnRow
                                     anchors.centerIn: parent
-                                    text: root.tabLabel(modelData)
-                                    font.pixelSize: Theme.scaled(11)
-                                    font.weight: Font.DemiBold
-                                    color: CenterState.activeTab === modelData ? Colors.on_primary : (tabMouse.containsMouse ? Theme.subtext0 : Theme.text)
-                                    Behavior on color { ColorAnimation { duration: Theme.animFast } }
+                                    spacing: Theme.scaled(6)
+                                    Text {
+                                        text: root.tabIcon(tabRect.modelData)
+                                        font.family: Theme.iconFont
+                                        font.pixelSize: Theme.scaled(13)
+                                        color: CenterState.activeTab === tabRect.modelData ? Colors.on_primary : (tabMouse.containsMouse ? Theme.accentColor : Theme.subtext0)
+                                        Behavior on color { ColorAnimation { duration: Theme.animFast } }
+                                    }
+                                    Text {
+                                        id: tabText
+                                        text: root.tabLabel(tabRect.modelData)
+                                        font.pixelSize: Theme.scaled(11)
+                                        font.weight: Font.DemiBold
+                                        color: CenterState.activeTab === tabRect.modelData ? Colors.on_primary : (tabMouse.containsMouse ? Theme.subtext0 : Theme.text)
+                                        Behavior on color { ColorAnimation { duration: Theme.animFast } }
+                                    }
                                 }
                                 MouseArea { 
                                     id: tabMouse
                                     anchors.fill: parent
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: CenterState.activeTab = modelData 
+                                    onClicked: CenterState.activeTab = tabRect.modelData 
                                 }
                             }
                         }
@@ -291,12 +287,14 @@ MenuWindow {
                     Rectangle {
                         id: caffeineRect
                         width: Theme.scaled(36); height: Theme.scaled(36)
-                        radius: 999
-                        color: CaffeineService.active ? Theme.accentColor : (caffeineMouse.containsMouse ? Theme.cardBackgroundHover : "transparent")
-                        border.width: 0
+                        radius: CaffeineService.active ? Theme.scaled(14) : Theme.scaled(11)
+                        color: CaffeineService.active ? Theme.accentColor : (caffeineMouse.containsMouse ? Theme.cardBackgroundHover : Theme.cardBackground)
+                        border.color: CaffeineService.active ? "transparent" : Theme.glassBorder
+                        border.width: 1
                         antialiasing: true
                         scale: caffeineMouse.pressed ? 0.94 : 1.0
                         
+                        Behavior on radius { NumberAnimation { duration: Theme.animInstant; easing.type: Easing.OutCubic } }
                         Behavior on color { ColorAnimation { duration: Theme.animInstant } }
                         Behavior on scale { NumberAnimation { duration: Theme.animInstant; easing.type: Easing.OutCubic } }
 
@@ -328,12 +326,14 @@ MenuWindow {
                     Rectangle {
                         id: nlRect
                         width: Theme.scaled(36); height: Theme.scaled(36)
-                        radius: 999
-                        color: PowerToolsService.nightLight ? Qt.rgba(250/255, 179/255, 135/255, 0.3) : (nlMouse.containsMouse ? Theme.cardBackgroundHover : "transparent")
-                        border.width: 0
+                        radius: PowerToolsService.nightLight ? Theme.scaled(14) : Theme.scaled(11)
+                        color: PowerToolsService.nightLight ? Theme.powerYellow : (nlMouse.containsMouse ? Theme.cardBackgroundHover : Theme.cardBackground)
+                        border.color: PowerToolsService.nightLight ? "transparent" : Theme.glassBorder
+                        border.width: 1
                         antialiasing: true
                         scale: nlMouse.pressed ? 0.94 : 1.0
                         
+                        Behavior on radius { NumberAnimation { duration: Theme.animInstant; easing.type: Easing.OutCubic } }
                         Behavior on color { ColorAnimation { duration: Theme.animInstant } }
                         Behavior on scale { NumberAnimation { duration: Theme.animInstant; easing.type: Easing.OutCubic } }
 
@@ -342,7 +342,7 @@ MenuWindow {
                             text: PowerToolsService.nightLight ? "󱩌" : "󱩍"
                             font.family: Theme.iconFont
                             font.pixelSize: Theme.scaled(20)
-                            color: PowerToolsService.nightLight ? "#fab387" : (nlMouse.containsMouse ? Theme.subtext0 : "#ffffff")
+                            color: PowerToolsService.nightLight ? Colors.on_primary : (nlMouse.containsMouse ? Theme.text : Theme.subtext0)
                             Behavior on color { ColorAnimation { duration: Theme.animFast } }
                         }
                         MouseArea { 
@@ -365,12 +365,14 @@ MenuWindow {
                     Rectangle {
                         id: dndRect
                         width: Theme.scaled(36); height: Theme.scaled(36)
-                        radius: 999
-                        color: PowerToolsService.dnd ? Qt.rgba(203/255, 166/255, 247/255, 0.3) : (dndMouse.containsMouse ? Theme.cardBackgroundHover : "transparent")
-                        border.width: 0
+                        radius: PowerToolsService.dnd ? Theme.scaled(14) : Theme.scaled(11)
+                        color: PowerToolsService.dnd ? Theme.powerRed : (dndMouse.containsMouse ? Theme.cardBackgroundHover : Theme.cardBackground)
+                        border.color: PowerToolsService.dnd ? "transparent" : Theme.glassBorder
+                        border.width: 1
                         antialiasing: true
                         scale: dndMouse.pressed ? 0.94 : 1.0
                         
+                        Behavior on radius { NumberAnimation { duration: Theme.animInstant; easing.type: Easing.OutCubic } }
                         Behavior on color { ColorAnimation { duration: Theme.animInstant } }
                         Behavior on scale { NumberAnimation { duration: Theme.animInstant; easing.type: Easing.OutCubic } }
 
@@ -379,7 +381,7 @@ MenuWindow {
                             text: PowerToolsService.dnd ? "󰂛" : "󰂚"
                             font.family: Theme.iconFont
                             font.pixelSize: Theme.scaled(20)
-                            color: PowerToolsService.dnd ? "#cba6f7" : (dndMouse.containsMouse ? Theme.subtext0 : "#ffffff")
+                            color: PowerToolsService.dnd ? Colors.on_primary : (dndMouse.containsMouse ? Theme.text : Theme.subtext0)
                             Behavior on color { ColorAnimation { duration: Theme.animFast } }
                         }
                         MouseArea { 
@@ -634,6 +636,119 @@ MenuWindow {
                                 }
                             }
                         }
+
+                        // 2. Active Media Player (when playing/tracked)
+                        MprisPlayer {
+                            visible: MediaPlayerService.trackedPlayer !== null
+                            Layout.fillWidth: true
+                        }
+
+                        // 3. Screen Time Overview Bento Card
+                        Rectangle {
+                            visible: WidgetSettings.enableScreenTime
+                            Layout.fillWidth: true
+                            implicitHeight: dashStCol.implicitHeight + Theme.scaled(22)
+                            color: Theme.cardBackground
+                            radius: Theme.cardRadius
+                            border.color: Theme.glassBorder
+                            border.width: 1
+
+                            ColumnLayout {
+                                id: dashStCol
+                                anchors.fill: parent
+                                anchors.margins: Theme.scaled(12)
+                                spacing: Theme.scaled(8)
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: Theme.scaled(7)
+                                    Text {
+                                        text: "󰔟"
+                                        font.family: Theme.iconFont
+                                        font.pixelSize: Theme.scaled(15)
+                                        color: Theme.accentColor
+                                    }
+                                    Text {
+                                        text: "Screen Time"
+                                        color: Theme.text
+                                        font.pixelSize: Theme.scaled(12)
+                                        font.weight: Font.DemiBold
+                                    }
+                                    Item { Layout.fillWidth: true }
+                                    Text {
+                                        text: ScreenTimeService.todayFormatted
+                                        color: Theme.accentColor
+                                        font.pixelSize: Theme.scaled(13)
+                                        font.weight: Font.Bold
+                                        font.family: "JetBrains Mono"
+                                    }
+                                    Text {
+                                        text: "· " + Math.round(ScreenTimeService.dailyProgress * 100) + "%"
+                                        color: Theme.subtext0
+                                        font.pixelSize: Theme.scaled(10)
+                                        font.family: "JetBrains Mono"
+                                    }
+                                }
+
+                                SquigglyLine {
+                                    Layout.fillWidth: true
+                                    implicitHeight: Theme.scaled(10)
+                                    progress: Math.max(0, Math.min(1, ScreenTimeService.dailyProgress))
+                                    active: root.shown && ScreenTimeService.dailyProgress > 0
+                                    activeColor: Theme.accentColor
+                                    trackColor: Qt.rgba(1, 1, 1, 0.10)
+                                    strokeWidth: Theme.scaled(2.4)
+                                    trackWidth: Theme.scaled(2.0)
+                                    waveAmplitude: Theme.scaled(1.3)
+                                    waveFrequency: 0.22
+                                }
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: Theme.scaled(8)
+
+                                    Repeater {
+                                        model: [
+                                            { icon: "󰍹", label: "Session", val: ScreenTimeService.sessionFormatted, col: Theme.lavender },
+                                            { icon: "󰅐", label: "Uptime",  val: ScreenTimeService.uptimeFormatted,  col: Theme.blue }
+                                        ]
+                                        Rectangle {
+                                            required property var modelData
+                                            Layout.fillWidth: true
+                                            implicitHeight: Theme.scaled(28)
+                                            radius: Theme.scaled(9)
+                                            color: Qt.rgba(1, 1, 1, 0.05)
+
+                                            RowLayout {
+                                                anchors.fill: parent
+                                                anchors.leftMargin: Theme.scaled(9)
+                                                anchors.rightMargin: Theme.scaled(9)
+                                                spacing: Theme.scaled(6)
+                                                Text {
+                                                    text: modelData ? modelData.icon : ""
+                                                    font.family: Theme.iconFont
+                                                    font.pixelSize: Theme.scaled(12)
+                                                    color: modelData ? modelData.col : Theme.accentColor
+                                                }
+                                                Text {
+                                                    text: modelData ? modelData.label : ""
+                                                    color: Theme.subtext0
+                                                    font.pixelSize: Theme.scaled(10)
+                                                }
+                                                Item { Layout.fillWidth: true }
+                                                Text {
+                                                    text: modelData ? modelData.val : ""
+                                                    color: Theme.text
+                                                    font.pixelSize: Theme.scaled(10.5)
+                                                    font.weight: Font.DemiBold
+                                                    font.family: "JetBrains Mono"
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
 
                     // RIGHT COLUMN: Calendar (Top) + Weather (Bottom)
@@ -727,6 +842,14 @@ MenuWindow {
     // The tab strings double as identifiers, so this maps identifier -> label
     // rather than renaming them. "Default" is meaningless to a reader; the tab
     // shows the overview cards.
+    function tabIcon(tabId) {
+        if (tabId === "Default") return "󰕮";
+        if (tabId === "Pomodoro") return "󰔟";
+        if (tabId === "Wallpaper") return "󰸉";
+        if (tabId === "Settings") return "󰒓";
+        return "󰣆";
+    }
+
     function tabLabel(tabId) {
         // "Pomodoro" names one technique, but the tab holds a todo list and a
         // timer; "Focus" covers both.

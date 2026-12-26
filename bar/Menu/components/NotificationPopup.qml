@@ -16,17 +16,18 @@ PanelWindow {
     property bool isInputActive: false
 
     WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.exclusionMode: ExclusionMode.Auto
     WlrLayershell.keyboardFocus: popupStack.isInputActive ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     WlrLayershell.namespace: "notifications"
 
-    // Standard popup position (top-right)
+    // Standard popup position (top-right, always clear of the bar)
     anchors {
         top: true
         right: true
     }
 
     WlrLayershell.margins {
-        top: osdPopup.visible ? (osdPopup.implicitHeight + Theme.scaled(16)) : Theme.scaled(10)
+        top: (Theme.barIsVertical ? 0 : (Theme.barMarginTop + Theme.barHeight + Theme.barMarginBottom)) + (osdPopup.visible ? (osdPopup.implicitHeight + Theme.scaled(16)) : Theme.scaled(10))
         right: Theme.scaled(10)
     }
 

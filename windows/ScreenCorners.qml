@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
 import "../Settings"
@@ -29,95 +30,71 @@ Variants {
             color: "transparent"
             mask: Region {}
 
-            onRChanged: {
-                tl.requestPaint();
-                tr.requestPaint();
-                bl.requestPaint();
-                br.requestPaint();
+            component CornerCutout: Shape {
+                property real sx: 0
+                property real sy: 0
+                property real lx: 0
+                property real ly: 0
+                property real ax: 0
+                property real ay: 0
+
+                width: win.r
+                height: win.r
+                antialiasing: true
+                preferredRendererType: Shape.CurveRenderer
+
+                ShapePath {
+                    fillColor: "#000000"
+                    strokeColor: "transparent"
+                    strokeWidth: 0
+                    startX: sx
+                    startY: sy
+                    PathLine { x: lx; y: ly }
+                    PathArc {
+                        x: ax
+                        y: ay
+                        radiusX: win.r
+                        radiusY: win.r
+                        direction: PathArc.Counterclockwise
+                    }
+                    PathLine { x: sx; y: sy }
+                }
             }
 
             // Top-left corner cutout
-            Canvas {
-                id: tl
+            CornerCutout {
                 anchors.top: parent.top
                 anchors.left: parent.left
-                width: win.r
-                height: win.r
-                onPaint: {
-                    let ctx = getContext("2d");
-                    let r = width;
-                    ctx.clearRect(0, 0, r, r);
-                    ctx.fillStyle = "#000000";
-                    ctx.beginPath();
-                    ctx.moveTo(0, 0);
-                    ctx.lineTo(r, 0);
-                    ctx.arc(r, r, r, -Math.PI / 2, Math.PI, true);
-                    ctx.closePath();
-                    ctx.fill();
-                }
+                sx: 0; sy: 0
+                lx: win.r; ly: 0
+                ax: 0; ay: win.r
             }
 
             // Top-right corner cutout
-            Canvas {
-                id: tr
+            CornerCutout {
                 anchors.top: parent.top
                 anchors.right: parent.right
-                width: win.r
-                height: win.r
-                onPaint: {
-                    let ctx = getContext("2d");
-                    let r = width;
-                    ctx.clearRect(0, 0, r, r);
-                    ctx.fillStyle = "#000000";
-                    ctx.beginPath();
-                    ctx.moveTo(r, 0);
-                    ctx.lineTo(r, r);
-                    ctx.arc(0, r, r, 0, -Math.PI / 2, true);
-                    ctx.closePath();
-                    ctx.fill();
-                }
+                sx: win.r; sy: 0
+                lx: win.r; ly: win.r
+                ax: 0; ay: 0
             }
 
             // Bottom-left corner cutout
-            Canvas {
-                id: bl
+            CornerCutout {
                 anchors.bottom: parent.bottom
                 anchors.left: parent.left
-                width: win.r
-                height: win.r
-                onPaint: {
-                    let ctx = getContext("2d");
-                    let r = width;
-                    ctx.clearRect(0, 0, r, r);
-                    ctx.fillStyle = "#000000";
-                    ctx.beginPath();
-                    ctx.moveTo(0, r);
-                    ctx.lineTo(0, 0);
-                    ctx.arc(r, 0, r, Math.PI, Math.PI / 2, true);
-                    ctx.closePath();
-                    ctx.fill();
-                }
+                sx: 0; sy: win.r
+                lx: 0; ly: 0
+                ax: win.r; ay: win.r
             }
 
             // Bottom-right corner cutout
-            Canvas {
-                id: br
+            CornerCutout {
                 anchors.bottom: parent.bottom
                 anchors.right: parent.right
-                width: win.r
-                height: win.r
-                onPaint: {
-                    let ctx = getContext("2d");
-                    let r = width;
-                    ctx.clearRect(0, 0, r, r);
-                    ctx.fillStyle = "#000000";
-                    ctx.beginPath();
-                    ctx.moveTo(r, r);
-                    ctx.lineTo(0, r);
-                    ctx.arc(0, 0, r, Math.PI / 2, 0, true);
-                    ctx.closePath();
-                    ctx.fill();
-                }
+                sx: win.r; sy: win.r
+                lx: 0; ly: win.r
+                ax: win.r; ay: 0
             }
         }
     }

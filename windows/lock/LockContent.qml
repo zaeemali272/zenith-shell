@@ -5,6 +5,7 @@ import QtQuick.Layouts
 import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
+import Quickshell.Services.Mpris
 import "../.."
 import "../../components"
 import "../../services"
@@ -40,7 +41,7 @@ Item {
             implicitHeight: weatherCol.implicitHeight + Theme.scaled(28)
             radius: root.panelRadius
             color: root.panelColor
-            visible: WidgetSettings.enableWeather
+            visible: WidgetSettings.enableWeather && IdleSettings.lockShowWeather
 
             readonly property var cur: WeatherService.weatherData?.current_condition?.[0]
             readonly property string area: WeatherService.weatherData?.nearest_area?.[0]?.areaName?.[0]?.value || WeatherService.areaName || "Weather"
@@ -222,6 +223,7 @@ Item {
         // Automated Pixelated Snake Mini-Game
         Rectangle {
             id: pixelArcade
+            visible: IdleSettings.lockShowSnake
             Layout.fillWidth: true
             implicitHeight: Theme.scaled(148)
             radius: root.panelRadius
@@ -471,18 +473,155 @@ Item {
 
         Rectangle {
             id: mediaCard
+            readonly property string effectiveIdleWidget: (IdleSettings.lockIdleWidget === "commits" || IdleSettings.lockIdleWidget === "countdown" || IdleSettings.lockIdleWidget === "hide") ? IdleSettings.lockIdleWidget : "quote"
+            visible: IdleSettings.lockShowMedia && (root.player !== null || effectiveIdleWidget !== "hide")
             Layout.fillWidth: true
-            Layout.preferredHeight: Theme.scaled(265)
+            Layout.preferredHeight: Theme.scaled(292)
             radius: root.panelRadius
             color: root.panelColor
-            border.color: Theme.glassBorder
+            border.color: (root.player && MediaPlayerService.isActuallyPlaying) ? Qt.alpha(Colors.primary, 0.32) : Theme.glassBorder
             border.width: 1
             clip: true
 
+            function formatSecs(sec) {
+                let s = Math.max(0, Math.floor(sec || 0));
+                let h = Math.floor(s / 3600);
+                let m = Math.floor((s % 3600) / 60);
+                let r = s % 60;
+                let mm = (h > 0 && m < 10) ? ("0" + m) : ("" + m);
+                let ss = (r < 10 ? "0" : "") + r;
+                return h > 0 ? (h + ":" + mm + ":" + ss) : (mm + ":" + ss);
+            }
+
+            // 30-day git commit stats for Idle "commits" mode
+            property var gitDays: []
+            property int gitTotal: 0
+            property int gitActiveDays: 0
+            property string gitRepoName: {
+                let p = String(IdleSettings.lockGitRepo || "~/zenith").replace(/\/+$/, "");
+                let parts = p.split("/");
+                return parts.length > 0 ? parts[parts.length - 1] : "repo";
+            }
+
+            Process {
+                id: gitLogProc
+                property string buf: ""
+                command: [
+                    "bash", "-c",
+                    "REPO=\"$1\"; REPO=\"${REPO/#\\~/$HOME}\"; " +
+                    "git -C \"$REPO\" log --since='29 days ago' --format='%ad' --date=short 2>/dev/null || true",
+                    "--", IdleSettings.lockGitRepo || "~/zenith"
+                ]
+                stdout: SplitParser {
+                    onRead: (line) => { gitLogProc.buf += line + "\n"; }
+                }
+                onRunningChanged: {
+                    if (running) {
+                        gitLogProc.buf = "";
+                    } else {
+                        let counts = {};
+                        let lines = gitLogProc.buf.split("\n");
+                        for (let i = 0; i < lines.length; i++) {
+                            let d = lines[i].trim();
+                            if (d.length === 10) counts[d] = (counts[d] || 0) + 1;
+                        }
+                        let days = [];
+                        let total = 0;
+                        let active = 0;
+                        let now = new Date();
+                        for (let off = 29; off >= 0; off--) {
+                            let dt = new Date(now.getFullYear(), now.getMonth(), now.getDate() - off);
+                            let y = dt.getFullYear();
+                            let m = (dt.getMonth() + 1 < 10 ? "0" : "") + (dt.getMonth() + 1);
+                            let day = (dt.getDate() < 10 ? "0" : "") + dt.getDate();
+                            let key = y + "-" + m + "-" + day;
+                            let c = counts[key] || 0;
+                            total += c;
+                            if (c > 0) active++;
+                            days.push({ date: key, count: c });
+                        }
+                        mediaCard.gitDays = days;
+                        mediaCard.gitTotal = total;
+                        mediaCard.gitActiveDays = active;
+                    }
+                }
+            }
+
+            Connections {
+                target: LockService
+                function onLockedChanged() {
+                    if (LockService.locked && root.player === null && IdleSettings.lockIdleWidget === "commits") {
+                        gitLogProc.running = true;
+                    }
+                }
+            }
+            Component.onCompleted: {
+                if (IdleSettings.lockIdleWidget === "commits") gitLogProc.running = true;
+            }
+
+            property int quoteIdx: new Date().getDate() % 10
+            readonly property var quotes: [
+                { text: "Simplicity is prerequisite for reliability.", author: "Edsger W. Dijkstra", tag: "SYSTEMS" },
+                { text: "Make it work, make it right, make it fast.", author: "Kent Beck", tag: "CRAFT" },
+                { text: "First, solve the problem. Then, write the code.", author: "John Johnson", tag: "FOCUS" },
+                { text: "Clean code always looks like it was written by someone who cares.", author: "Robert C. Martin", tag: "CRAFT" },
+                { text: "Premature optimization is the root of all evil.", author: "Donald Knuth", tag: "DESIGN" },
+                { text: "Talk is cheap. Show me the code.", author: "Linus Torvalds", tag: "SHIP" },
+                { text: "Perfection is achieved not when there is nothing more to add, but nothing left to take away.", author: "Antoine de Saint-Exupéry", tag: "MINIMAL" },
+                { text: "Programs must be written for people to read, and only incidentally for machines to execute.", author: "Harold Abelson", tag: "CLARITY" },
+                { text: "Everything should be made as simple as possible, but not simpler.", author: "Albert Einstein", tag: "ESSENCE" },
+                { text: "Details are not the details. They make the design.", author: "Charles Eames", tag: "DESIGN" }
+            ]
+
+            // Ambient blurred album-art backdrop (masked to panelRadius so corners stay rounded)
+            Rectangle {
+                id: backdropMask
+                anchors.fill: parent
+                radius: root.panelRadius
+                color: "black"
+                layer.enabled: true
+                visible: false
+            }
+            Item {
+                anchors.fill: parent
+                visible: root.player !== null && art.status === Image.Ready
+                layer.enabled: true
+                layer.effect: MultiEffect {
+                    maskEnabled: true
+                    maskSource: backdropMask
+                }
+
+                Image {
+                    id: artBackdrop
+                    anchors.fill: parent
+                    source: art.source
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
+                    opacity: 0.24
+                    layer.enabled: true
+                    layer.effect: MultiEffect {
+                        blurEnabled: true
+                        blur: 0.8
+                        blurMax: 32
+                    }
+                }
+            }
+            Rectangle {
+                anchors.fill: parent
+                radius: root.panelRadius
+                visible: root.player !== null && art.status === Image.Ready
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.18) }
+                    GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.62) }
+                }
+            }
+
+            // ---- Active Media Player View ----
             ColumnLayout {
                 anchors.fill: parent
-                anchors.margins: Theme.scaled(16)
-                spacing: Theme.scaled(12)
+                anchors.margins: Theme.scaled(14)
+                spacing: Theme.scaled(10)
+                visible: root.player !== null
 
                 Item {
                     id: artBox
@@ -491,16 +630,14 @@ Item {
 
                     readonly property int artRadius: Theme.scaled(12)
 
-                    // Rounded background
                     Rectangle {
                         anchors.fill: parent
                         radius: artBox.artRadius
-                        color: Qt.alpha(Colors.surface_container_high, 0.8)
-                        border.color: Theme.glassBorder
+                        color: Qt.alpha(Colors.surface_container_high, 0.72)
+                        border.color: MediaPlayerService.isActuallyPlaying ? Qt.alpha(Colors.primary, 0.28) : Theme.glassBorder
                         border.width: 1
                     }
 
-                    // Rounded mask for artwork
                     Rectangle {
                         id: artMask
                         anchors.fill: parent
@@ -530,38 +667,226 @@ Item {
                         visible: art.status !== Image.Ready
                         text: "󰎆"
                         font.family: Theme.iconFont
-                        font.pixelSize: Theme.scaled(64)
+                        font.pixelSize: Theme.scaled(58)
                         color: Colors.on_surface_variant
+                    }
+
+                    // Clickable player badge + 4-bar equalizer overlay
+                    Rectangle {
+                        visible: root.player !== null
+                        anchors.top: parent.top
+                        anchors.left: parent.left
+                        anchors.margins: Theme.scaled(8)
+                        height: Theme.scaled(22)
+                        width: badgeRow.implicitWidth + Theme.scaled(14)
+                        radius: height / 2
+                        color: badgeM.containsMouse ? Qt.rgba(0, 0, 0, 0.76) : Qt.rgba(0, 0, 0, 0.58)
+                        border.color: Qt.rgba(255, 255, 255, 0.14)
+                        border.width: 1
+
+                        RowLayout {
+                            id: badgeRow
+                            anchors.centerIn: parent
+                            spacing: Theme.scaled(6)
+
+                            Row {
+                                visible: IdleSettings.lockShowVisualizer
+                                spacing: Theme.scaled(2)
+                                Layout.alignment: Qt.AlignVCenter
+                                Repeater {
+                                    model: [0, 1, 2, 3]
+                                    Rectangle {
+                                        width: Theme.scaled(2.4)
+                                        radius: width / 2
+                                        color: MediaPlayerService.isActuallyPlaying ? Colors.primary : Theme.subtext0
+                                        anchors.bottom: parent.bottom
+                                        height: MediaPlayerService.isActuallyPlaying ? Theme.scaled(10) : Theme.scaled(4)
+                                        SequentialAnimation on height {
+                                            running: LockService.locked && MediaPlayerService.isActuallyPlaying && IdleSettings.lockShowVisualizer
+                                            loops: Animation.Infinite
+                                            NumberAnimation { to: Theme.scaled(4 + (index % 2) * 3); duration: 240 + index * 70; easing.type: Easing.InOutSine }
+                                            NumberAnimation { to: Theme.scaled(11 - (index % 3)); duration: 260 + index * 55; easing.type: Easing.InOutSine }
+                                        }
+                                    }
+                                }
+                            }
+
+                            Text {
+                                text: root.player && root.player.identity ? String(root.player.identity) : "Media"
+                                color: "#ffffff"
+                                font.pixelSize: Theme.scaled(10)
+                                font.weight: Font.Medium
+                                elide: Text.ElideRight
+                                Layout.maximumWidth: Theme.scaled(90)
+                            }
+                        }
+
+                        MouseArea {
+                            id: badgeM
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Mpris.players.values.length > 1 ? Qt.PointingHandCursor : Qt.ArrowCursor
+                            onClicked: {
+                                let list = Mpris.players.values;
+                                if (list.length <= 1) return;
+                                let idx = list.indexOf(root.player);
+                                MediaPlayerService.trackedPlayer = list[(idx + 1) % list.length];
+                            }
+                        }
+                    }
+
+                    // Progress % pill (top-right)
+                    Rectangle {
+                        visible: root.player !== null && root.player.length > 0
+                        anchors.top: parent.top
+                        anchors.right: parent.right
+                        anchors.margins: Theme.scaled(8)
+                        height: Theme.scaled(20)
+                        width: pctLbl.implicitWidth + Theme.scaled(12)
+                        radius: height / 2
+                        color: Qt.rgba(0, 0, 0, 0.58)
+                        border.color: Qt.rgba(255, 255, 255, 0.14)
+                        border.width: 1
+
+                        Text {
+                            id: pctLbl
+                            anchors.centerIn: parent
+                            text: (root.player && root.player.length > 0)
+                                ? Math.round(Math.max(0, Math.min(1, MediaPlayerService.currentPos / root.player.length)) * 100) + "%"
+                                : "0%"
+                            color: Colors.primary
+                            font.pixelSize: Theme.scaled(9.5)
+                            font.weight: Font.DemiBold
+                            font.family: Theme.monoFont
+                        }
                     }
                 }
 
-                Text {
+                ColumnLayout {
                     Layout.fillWidth: true
-                    text: root.player ? MediaPlayerService.formatMediaTitle(String(root.player.trackTitle || "Media"), root.player.identity) : "Nothing playing"
-                    color: Theme.text
-                    font.pixelSize: Theme.scaled(14)
-                    font.weight: Font.DemiBold
-                    elide: Text.ElideRight
+                    spacing: Theme.scaled(2)
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: root.player ? MediaPlayerService.formatMediaTitle(String(root.player.trackTitle || "Media"), root.player.identity) : "Nothing playing"
+                        color: Theme.text
+                        font.pixelSize: Theme.scaled(13.5)
+                        font.weight: Font.DemiBold
+                        elide: Text.ElideRight
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        text: {
+                            if (!root.player) return "";
+                            let a = String(root.player.trackArtist || "");
+                            let alb = String(root.player.trackAlbum || "");
+                            if (a && alb && alb !== String(root.player.trackTitle || "")) return a + " · " + alb;
+                            return a;
+                        }
+                        visible: text !== ""
+                        color: Theme.subtext0
+                        font.pixelSize: Theme.scaled(11)
+                        elide: Text.ElideRight
+                    }
                 }
-                Text {
+
+                // Squiggly seek bar + elapsed/duration timestamps
+                ColumnLayout {
                     Layout.fillWidth: true
-                    text: root.player ? String(root.player.trackArtist || "") : ""
-                    visible: text !== ""
-                    color: Theme.subtext0
-                    font.pixelSize: Theme.scaled(12)
-                    elide: Text.ElideRight
+                    spacing: Theme.scaled(2)
+                    visible: root.player !== null && root.player.length > 0
+
+                    Item {
+                        Layout.fillWidth: true
+                        implicitHeight: Theme.scaled(14)
+
+                        SquigglyLine {
+                            anchors.fill: parent
+                            progress: (root.player && root.player.length > 0) ? Math.max(0, Math.min(1, MediaPlayerService.currentPos / root.player.length)) : 0
+                            active: LockService.locked && MediaPlayerService.isActuallyPlaying
+                            activeColor: Colors.primary
+                            trackColor: Qt.rgba(255, 255, 255, 0.16)
+                            strokeWidth: Theme.scaled(2.4)
+                            trackWidth: Theme.scaled(2.0)
+                            waveAmplitude: Theme.scaled(1.4)
+                            waveFrequency: 0.24
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            enabled: root.player !== null && root.player.canSeek && root.player.length > 0
+                            cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                            function seekToX(mx) {
+                                if (!root.player || !root.player.canSeek || root.player.length <= 0) return;
+                                let ratio = Math.max(0, Math.min(1, mx / Math.max(1, width)));
+                                let target = ratio * root.player.length;
+                                let cur = Number(root.player.position !== undefined ? root.player.position : MediaPlayerService.currentPos) || 0;
+                                if (root.player.seek) root.player.seek(target - cur);
+                                else root.player.position = target;
+                            }
+                            onPressed: (mouse) => seekToX(mouse.x)
+                            onPositionChanged: (mouse) => { if (pressed) seekToX(mouse.x); }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Text {
+                            text: mediaCard.formatSecs(MediaPlayerService.currentPos)
+                            color: Theme.subtext0
+                            font.pixelSize: Theme.scaled(10)
+                            font.family: Theme.monoFont
+                        }
+                        Item { Layout.fillWidth: true }
+                        Text {
+                            text: mediaCard.formatSecs(root.player ? root.player.length : 0)
+                            color: Theme.subtext0
+                            font.pixelSize: Theme.scaled(10)
+                            font.family: Theme.monoFont
+                        }
+                    }
                 }
 
                 RowLayout {
+                    id: lockMediaControls
                     Layout.alignment: Qt.AlignHCenter
-                    Layout.topMargin: Theme.scaled(4)
-                    spacing: Theme.scaled(14)
+                    spacing: Theme.scaled(10)
                     visible: root.player !== null
+                    property real savedVol: 1.0
+                    readonly property bool isPlayerMuted: root.player && root.player.volume !== undefined && root.player.volume <= 0.01
+
+                    // Seek -10s
+                    Rectangle {
+                        visible: !lockVolWrap.volOpen
+                        implicitWidth: Theme.scaled(30); implicitHeight: Theme.scaled(30)
+                        radius: width / 2
+                        color: seekBackM.containsMouse ? Qt.alpha(Colors.primary, 0.2) : Qt.alpha(Colors.surface_container_highest, 0.55)
+                        opacity: (root.player && root.player.canSeek && root.player.length > 0) ? 1.0 : 0.4
+                        Text {
+                            anchors.centerIn: parent
+                            text: "󰒫"
+                            font.family: Theme.iconFont
+                            font.pixelSize: Theme.scaled(15)
+                            color: seekBackM.containsMouse ? Colors.primary : Theme.text
+                        }
+                        MouseArea {
+                            id: seekBackM
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                if (!root.player || !root.player.canSeek || root.player.length <= 0) return;
+                                if (root.player.seek) root.player.seek(-10);
+                                else root.player.position = Math.max(0, Number(root.player.position || 0) - 10);
+                            }
+                        }
+                    }
 
                     Rectangle {
                         implicitWidth: Theme.scaled(32); implicitHeight: Theme.scaled(32)
                         radius: width / 2
-                        color: prevM.containsMouse ? Qt.alpha(Colors.primary, 0.2) : Qt.alpha(Colors.surface_container_highest, 0.6)
+                        color: prevM.containsMouse ? Qt.alpha(Colors.primary, 0.2) : Qt.alpha(Colors.surface_container_highest, 0.55)
+                        opacity: (root.player && root.player.canGoPrevious) ? 1.0 : 0.45
                         Text {
                             anchors.centerIn: parent
                             text: "󰒮"
@@ -573,27 +898,30 @@ Item {
                             id: prevM
                             anchors.fill: parent
                             hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
                             onClicked: if (root.player && root.player.canGoPrevious) root.player.previous()
                         }
                     }
 
                     Rectangle {
-                        implicitWidth: Theme.scaled(36); implicitHeight: Theme.scaled(36)
-                        radius: width / 2
+                        implicitWidth: Theme.scaled(42); implicitHeight: Theme.scaled(36)
+                        radius: MediaPlayerService.isActuallyPlaying ? Theme.scaled(12) : width / 2
                         color: Colors.primary
                         scale: playM.pressed ? 0.92 : 1.0
+                        Behavior on radius { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
                         Behavior on scale { NumberAnimation { duration: Theme.animInstant } }
                         Text {
                             anchors.centerIn: parent
                             text: MediaPlayerService.isActuallyPlaying ? "󰏤" : "󰐊"
                             font.family: Theme.iconFont
-                            font.pixelSize: Theme.scaled(16)
+                            font.pixelSize: Theme.scaled(17)
                             color: Colors.on_primary
                         }
                         MouseArea {
                             id: playM
                             anchors.fill: parent
                             hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
                             onClicked: {
                                 if (!root.player) return;
                                 if (MediaPlayerService.isActuallyPlaying) root.player.pause();
@@ -605,7 +933,8 @@ Item {
                     Rectangle {
                         implicitWidth: Theme.scaled(32); implicitHeight: Theme.scaled(32)
                         radius: width / 2
-                        color: nextM.containsMouse ? Qt.alpha(Colors.primary, 0.2) : Qt.alpha(Colors.surface_container_highest, 0.6)
+                        color: nextM.containsMouse ? Qt.alpha(Colors.primary, 0.2) : Qt.alpha(Colors.surface_container_highest, 0.55)
+                        opacity: (root.player && root.player.canGoNext) ? 1.0 : 0.45
                         Text {
                             anchors.centerIn: parent
                             text: "󰒭"
@@ -617,9 +946,437 @@ Item {
                             id: nextM
                             anchors.fill: parent
                             hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
                             onClicked: if (root.player && root.player.canGoNext) root.player.next()
                         }
                     }
+
+                    // Seek +10s
+                    Rectangle {
+                        visible: !lockVolWrap.volOpen
+                        implicitWidth: Theme.scaled(30); implicitHeight: Theme.scaled(30)
+                        radius: width / 2
+                        color: seekFwdM.containsMouse ? Qt.alpha(Colors.primary, 0.2) : Qt.alpha(Colors.surface_container_highest, 0.55)
+                        opacity: (root.player && root.player.canSeek && root.player.length > 0) ? 1.0 : 0.4
+                        Text {
+                            anchors.centerIn: parent
+                            text: "󰒬"
+                            font.family: Theme.iconFont
+                            font.pixelSize: Theme.scaled(15)
+                            color: seekFwdM.containsMouse ? Colors.primary : Theme.text
+                        }
+                        MouseArea {
+                            id: seekFwdM
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                if (!root.player || !root.player.canSeek || root.player.length <= 0) return;
+                                if (root.player.seek) root.player.seek(10);
+                                else root.player.position = Math.min(root.player.length, Number(root.player.position || 0) + 10);
+                            }
+                        }
+                    }
+
+                    // Player Volume button (mute/unmute player) + inline horizontal slider
+                    RowLayout {
+                        id: lockVolWrap
+                        spacing: volOpen ? Theme.scaled(6) : 0
+                        readonly property bool canVol: root.player !== null && root.player.volume !== undefined
+                        readonly property real playerVol: canVol ? Math.max(0, Math.min(1, Number(root.player.volume))) : 1.0
+                        readonly property bool isHoveringAny: canVol && (volBtnM.containsMouse || volDragM.containsMouse || volDragM.pressed)
+                        property bool volOpen: false
+                        onIsHoveringAnyChanged: {
+                            if (isHoveringAny) {
+                                volCloseTimer.stop();
+                                volOpen = true;
+                            } else {
+                                volCloseTimer.restart();
+                            }
+                        }
+                        Timer {
+                            id: volCloseTimer
+                            interval: 260
+                            onTriggered: if (!lockVolWrap.isHoveringAny) lockVolWrap.volOpen = false
+                        }
+
+                        Rectangle {
+                            implicitWidth: Theme.scaled(30); implicitHeight: Theme.scaled(30)
+                            radius: width / 2
+                            opacity: lockVolWrap.canVol ? 1.0 : 0.4
+                            color: lockVolWrap.volOpen ? Qt.alpha(Colors.primary, 0.2) : Qt.alpha(Colors.surface_container_highest, 0.55)
+                            Text {
+                                anchors.centerIn: parent
+                                text: lockMediaControls.isPlayerMuted ? "󰖁" : (lockVolWrap.playerVol < 0.5 ? "󰖀" : "󰕾")
+                                font.family: Theme.iconFont
+                                font.pixelSize: Theme.scaled(14)
+                                color: lockMediaControls.isPlayerMuted ? Theme.subtext0 : (lockVolWrap.volOpen ? Colors.primary : Theme.text)
+                            }
+                            MouseArea {
+                                id: volBtnM
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: lockVolWrap.canVol ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                onClicked: {
+                                    if (!lockVolWrap.canVol) return;
+                                    if (root.player.volume > 0.01) {
+                                        lockMediaControls.savedVol = root.player.volume;
+                                        root.player.volume = 0;
+                                    } else {
+                                        root.player.volume = lockMediaControls.savedVol > 0.05 ? lockMediaControls.savedVol : 1.0;
+                                    }
+                                }
+                            }
+                        }
+
+                        // Inline Horizontal Slider
+                        Rectangle {
+                            visible: implicitWidth > 1
+                            implicitWidth: lockVolWrap.volOpen ? Theme.scaled(86) : 0
+                            implicitHeight: Theme.scaled(26)
+                            radius: height / 2
+                            clip: true
+                            color: Qt.alpha(Colors.surface_container_highest, 0.72)
+                            border.color: Theme.glassBorder
+                            border.width: 1
+                            Behavior on implicitWidth { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+
+                            Rectangle {
+                                anchors.left: parent.left
+                                anchors.top: parent.top
+                                anchors.bottom: parent.bottom
+                                width: Math.max(Theme.scaled(8), parent.width * lockVolWrap.playerVol)
+                                radius: parent.radius
+                                color: Qt.alpha(Colors.primary, 0.45)
+                            }
+
+                            MouseArea {
+                                id: volDragM
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                function applyX(mx) {
+                                    if (!lockVolWrap.canVol) return;
+                                    let ratio = Math.max(0, Math.min(1, mx / Math.max(1, width)));
+                                    root.player.volume = ratio;
+                                }
+                                onPressed: (mouse) => applyX(mouse.x)
+                                onPositionChanged: (mouse) => { if (pressed) applyX(mouse.x); }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ---- Idle Fallback View (when no media is playing) ----
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: Theme.scaled(16)
+                spacing: Theme.scaled(10)
+                visible: root.player === null && mediaCard.effectiveIdleWidget !== "hide"
+
+                // 1) Git Commit Monthly Heatmap
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    spacing: Theme.scaled(10)
+                    visible: mediaCard.effectiveIdleWidget === "commits"
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Theme.scaled(8)
+                        Text {
+                            text: "󰊢"
+                            font.family: Theme.iconFont
+                            font.pixelSize: Theme.scaled(16)
+                            color: Colors.primary
+                        }
+                        Text {
+                            text: "30D COMMITS · " + mediaCard.gitRepoName.toUpperCase()
+                            color: Theme.subtext0
+                            font.pixelSize: Theme.scaled(10)
+                            font.weight: Font.DemiBold
+                            font.letterSpacing: 0.8
+                            elide: Text.ElideRight
+                            Layout.fillWidth: true
+                        }
+                        Text {
+                            text: mediaCard.gitTotal
+                            color: Colors.primary
+                            font.pixelSize: Theme.scaled(14)
+                            font.weight: Font.Bold
+                            font.family: Theme.monoFont
+                        }
+                    }
+
+                    GridLayout {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        columns: 6
+                        rowSpacing: Theme.scaled(6)
+                        columnSpacing: Theme.scaled(6)
+
+                        Repeater {
+                            model: mediaCard.gitDays.length > 0 ? mediaCard.gitDays : 30
+                            delegate: Rectangle {
+                                required property var modelData
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                radius: Theme.scaled(6)
+                                readonly property int cnt: (typeof modelData === "object" && modelData) ? (modelData.count || 0) : 0
+                                color: cnt === 0
+                                    ? Qt.rgba(255, 255, 255, 0.06)
+                                    : Qt.alpha(Colors.primary, Math.min(1.0, 0.28 + cnt * 0.22))
+                                border.color: cnt > 0 ? Qt.alpha(Colors.primary, 0.35) : Qt.rgba(255, 255, 255, 0.05)
+                                border.width: 1
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Text {
+                            text: mediaCard.gitActiveDays + " active days"
+                            color: Theme.subtext0
+                            font.pixelSize: Theme.scaled(10.5)
+                        }
+                        Item { Layout.fillWidth: true }
+                        Text {
+                            text: "No media playing"
+                            color: Theme.subtext0
+                            font.pixelSize: Theme.scaled(10)
+                            opacity: 0.7
+                        }
+                    }
+                }
+
+                // 2) Daily Quote
+                Item {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    visible: mediaCard.effectiveIdleWidget === "quote"
+
+                    // Subtle decorative watermark quote glyph
+                    Text {
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.topMargin: Theme.scaled(12)
+                        anchors.rightMargin: Theme.scaled(4)
+                        text: "”"
+                        font.pixelSize: Theme.scaled(96)
+                        font.weight: Font.Bold
+                        color: Colors.primary
+                        opacity: 0.08
+                    }
+
+                    ColumnLayout {
+                        anchors.fill: parent
+                        spacing: Theme.scaled(10)
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: Theme.scaled(8)
+                            Text {
+                                text: "󰝗"
+                                font.family: Theme.iconFont
+                                font.pixelSize: Theme.scaled(15)
+                                color: Colors.primary
+                            }
+                            Text {
+                                text: "DAILY QUOTE"
+                                color: Theme.subtext0
+                                font.pixelSize: Theme.scaled(10)
+                                font.weight: Font.DemiBold
+                                font.letterSpacing: 1
+                            }
+                            Item { Layout.fillWidth: true }
+                            Rectangle {
+                                implicitWidth: tagLbl.implicitWidth + Theme.scaled(12)
+                                implicitHeight: Theme.scaled(18)
+                                radius: height / 2
+                                color: Qt.alpha(Colors.primary, 0.16)
+                                border.color: Qt.alpha(Colors.primary, 0.32)
+                                border.width: 1
+                                Text {
+                                    id: tagLbl
+                                    anchors.centerIn: parent
+                                    text: mediaCard.quotes[mediaCard.quoteIdx].tag
+                                    color: Colors.primary
+                                    font.pixelSize: Theme.scaled(8.5)
+                                    font.weight: Font.Bold
+                                    font.letterSpacing: 0.6
+                                }
+                            }
+                        }
+
+                        // Framed quote block with accent bar
+                        Rectangle {
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            radius: Theme.scaled(14)
+                            color: Qt.alpha(Colors.surface_container_high, 0.38)
+                            border.color: Theme.glassBorder
+                            border.width: 1
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.margins: Theme.scaled(14)
+                                spacing: Theme.scaled(12)
+
+                                Rectangle {
+                                    Layout.fillHeight: true
+                                    Layout.topMargin: Theme.scaled(2)
+                                    Layout.bottomMargin: Theme.scaled(2)
+                                    implicitWidth: Theme.scaled(3)
+                                    radius: width / 2
+                                    color: Colors.primary
+                                }
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    Layout.fillHeight: true
+                                    spacing: Theme.scaled(8)
+
+                                    Item { Layout.fillHeight: true }
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: "“" + mediaCard.quotes[mediaCard.quoteIdx].text + "”"
+                                        color: Theme.text
+                                        font.pixelSize: Theme.scaled(13.5)
+                                        font.weight: Font.Medium
+                                        wrapMode: Text.WordWrap
+                                        lineHeight: 1.38
+                                    }
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: "— " + mediaCard.quotes[mediaCard.quoteIdx].author
+                                        color: Colors.primary
+                                        font.pixelSize: Theme.scaled(11)
+                                        font.weight: Font.DemiBold
+                                        elide: Text.ElideRight
+                                    }
+
+                                    Item { Layout.fillHeight: true }
+                                }
+                            }
+                        }
+
+                        // Footer bar: status + shuffle button
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: Theme.scaled(8)
+
+                            Text {
+                                text: "󰎈  Idle · " + (mediaCard.quoteIdx + 1) + "/" + mediaCard.quotes.length
+                                font.family: Theme.iconFont
+                                color: Theme.subtext0
+                                font.pixelSize: Theme.scaled(10)
+                                opacity: 0.75
+                            }
+
+                            Item { Layout.fillWidth: true }
+
+                            Rectangle {
+                                implicitWidth: nextQRow.implicitWidth + Theme.scaled(16)
+                                implicitHeight: Theme.scaled(24)
+                                radius: height / 2
+                                color: nextQM.containsMouse ? Qt.alpha(Colors.primary, 0.22) : Qt.alpha(Colors.surface_container_highest, 0.55)
+                                border.color: nextQM.containsMouse ? Qt.alpha(Colors.primary, 0.45) : Theme.glassBorder
+                                border.width: 1
+
+                                RowLayout {
+                                    id: nextQRow
+                                    anchors.centerIn: parent
+                                    spacing: Theme.scaled(5)
+                                    Text {
+                                        text: "󰑐"
+                                        font.family: Theme.iconFont
+                                        font.pixelSize: Theme.scaled(11)
+                                        color: nextQM.containsMouse ? Colors.primary : Theme.subtext0
+                                    }
+                                    Text {
+                                        text: "Next"
+                                        color: nextQM.containsMouse ? Colors.primary : Theme.text
+                                        font.pixelSize: Theme.scaled(10)
+                                        font.weight: Font.DemiBold
+                                    }
+                                }
+
+                                MouseArea {
+                                    id: nextQM
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: mediaCard.quoteIdx = (mediaCard.quoteIdx + 1) % mediaCard.quotes.length
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // 3) Day / Month / Year Progress
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    spacing: Theme.scaled(10)
+                    visible: mediaCard.effectiveIdleWidget === "countdown"
+
+                    readonly property real dayFrac: (clock.date.getHours() * 60 + clock.date.getMinutes()) / 1440.0
+                    readonly property real monthDays: new Date(clock.date.getFullYear(), clock.date.getMonth() + 1, 0).getDate()
+                    readonly property real monthFrac: clock.date.getDate() / Math.max(1, monthDays)
+                    readonly property real yearFrac: (Math.floor((clock.date - new Date(clock.date.getFullYear(), 0, 0)) / 86400000)) / 365.0
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Theme.scaled(8)
+                        Text {
+                            text: "󰔚"
+                            font.family: Theme.iconFont
+                            font.pixelSize: Theme.scaled(16)
+                            color: Colors.primary
+                        }
+                        Text {
+                            text: "TIME PROGRESS"
+                            color: Theme.subtext0
+                            font.pixelSize: Theme.scaled(10)
+                            font.weight: Font.DemiBold
+                            font.letterSpacing: 1
+                        }
+                    }
+
+                    Repeater {
+                        model: [
+                            { label: "Today", p: parent.dayFrac, col: Colors.primary },
+                            { label: "This Month", p: parent.monthFrac, col: Theme.lavender },
+                            { label: "This Year", p: parent.yearFrac, col: Theme.peach }
+                        ]
+                        ColumnLayout {
+                            required property var modelData
+                            Layout.fillWidth: true
+                            spacing: Theme.scaled(4)
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Text { text: modelData ? (modelData.label || "") : ""; color: Theme.subtext0; font.pixelSize: Theme.scaled(11) }
+                                Item { Layout.fillWidth: true }
+                                Text { text: modelData ? (Math.round((modelData.p || 0) * 100) + "%") : "0%"; color: Theme.text; font.pixelSize: Theme.scaled(11); font.weight: Font.DemiBold; font.family: Theme.monoFont }
+                            }
+                            SquigglyLine {
+                                Layout.fillWidth: true
+                                implicitHeight: Theme.scaled(10)
+                                progress: modelData ? Math.max(0, Math.min(1, modelData.p || 0)) : 0
+                                active: LockService.locked && modelData && modelData.p > 0
+                                activeColor: (modelData && modelData.col) ? modelData.col : Colors.primary
+                                trackColor: Qt.rgba(255, 255, 255, 0.10)
+                                strokeWidth: Theme.scaled(2.4)
+                                trackWidth: Theme.scaled(2.0)
+                                waveAmplitude: Theme.scaled(1.3)
+                                waveFrequency: 0.22
+                            }
+                        }
+                    }
+                    Item { Layout.fillHeight: true }
                 }
             }
         }
@@ -638,6 +1395,7 @@ Item {
         // Clock (12-hour format with AM/PM pill below minutes)
         RowLayout {
             id: clockRow
+            visible: IdleSettings.lockShowClock
             Layout.alignment: Qt.AlignHCenter
             Layout.topMargin: Theme.scaled(8) * root.centerScale
             spacing: Theme.scaled(8)
@@ -1389,6 +2147,7 @@ Item {
 
         Rectangle {
             id: resCard
+            visible: IdleSettings.lockShowSystem
             Layout.fillWidth: true
             implicitHeight: resCol.implicitHeight + Theme.scaled(28)
             radius: root.panelRadius
@@ -1505,7 +2264,7 @@ Item {
         // Screen Time & Usage Card (opposite Pixel Snake, below SYSTEM)
         Rectangle {
             id: screenTimeCard
-            visible: WidgetSettings.enableScreenTime
+            visible: WidgetSettings.enableScreenTime && IdleSettings.lockShowScreenTime
             Layout.fillWidth: true
             implicitHeight: stCol.implicitHeight + Theme.scaled(26)
             radius: root.panelRadius
@@ -1663,8 +2422,9 @@ Item {
 
         Rectangle {
             id: notifCard
+            visible: IdleSettings.lockShowNotifications
             Layout.fillWidth: true
-            Layout.preferredHeight: Math.min(Theme.scaled(310), Math.max(Theme.scaled(190), root.height * 0.36))
+            Layout.preferredHeight: notifCount > 0 ? Math.min(Theme.scaled(310), Math.max(Theme.scaled(190), root.height * 0.36)) : Theme.scaled(175)
             radius: root.panelRadius
             color: root.panelColor
             border.color: Theme.glassBorder
@@ -1675,12 +2435,16 @@ Item {
 
             ColumnLayout {
                 anchors.fill: parent
-                anchors.margins: Theme.scaled(16)
-                spacing: Theme.scaled(12)
+                anchors.topMargin: Theme.scaled(12)
+                anchors.bottomMargin: Theme.scaled(14)
+                anchors.leftMargin: Theme.scaled(16)
+                anchors.rightMargin: Theme.scaled(16)
+                spacing: Theme.scaled(10)
 
                 // Header Row
                 RowLayout {
                     Layout.fillWidth: true
+                    Layout.alignment: Qt.AlignTop
                     spacing: Theme.scaled(8)
 
                     Text {

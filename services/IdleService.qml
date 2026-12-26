@@ -19,6 +19,9 @@ Item {
 
     signal lockRequested()
 
+    property bool catInputIdle: false
+    readonly property bool catPausedByIdle: BarSettings.showCat && BarSettings.catIdlePauseEnabled && BarSettings.catIdlePauseSec > 0 && catInputIdle
+
     readonly property bool inhibited:
         CaffeineService.active
         || (IdleSettings.inhibitWhenAudio && MediaPlayerService.isActuallyPlaying)
@@ -33,22 +36,35 @@ Item {
     Process { id: suspendProc; command: ["systemctl", "suspend"] }
 
     IdleMonitor {
-        enabled: !service.inhibited && IdleSettings.lockTimeout > 0
-        timeout: IdleSettings.lockTimeout
+        id: lockMonitor
+        property bool rearm: false
+        enabled: !rearm && !service.inhibited && !LockService.locked && IdleSettings.lockTimeout > 0
+        timeout: Math.max(1, IdleSettings.lockTimeout)
         respectInhibitors: true
         onIsIdleChanged: if (isIdle) service.lockRequested()
     }
 
+    // Unlocked display timeout (respects inhibitors)
     IdleMonitor {
-        enabled: !service.inhibited && (LockService.locked
-            ? (IdleSettings.lockedScreenOffTimeout > 0 || IdleSettings.screenOffTimeout > 0)
-            : IdleSettings.screenOffTimeout > 0)
-        timeout: LockService.locked && IdleSettings.lockedScreenOffTimeout > 0
-            ? (IdleSettings.screenOffTimeout > 0
-                ? Math.min(IdleSettings.lockedScreenOffTimeout, IdleSettings.screenOffTimeout)
-                : IdleSettings.lockedScreenOffTimeout)
-            : IdleSettings.screenOffTimeout
+        id: screenOffMonitor
+        property bool rearm: false
+        enabled: !rearm && !LockService.locked && !service.inhibited && IdleSettings.screenOffTimeout > 0
+        timeout: Math.max(1, IdleSettings.screenOffTimeout)
         respectInhibitors: true
+        onIsIdleChanged: service.dpms(!isIdle)
+    }
+
+    // Locked display timeout: fresh monitor activated when locked so it always
+    // arms with lockedScreenOffTimeout and isn't blocked by background inhibitors.
+    IdleMonitor {
+        id: lockedScreenOffMonitor
+        property bool rearm: false
+        readonly property int effectiveTimeout: IdleSettings.lockedScreenOffTimeout > 0
+            ? IdleSettings.lockedScreenOffTimeout
+            : IdleSettings.screenOffTimeout
+        enabled: !rearm && LockService.locked && effectiveTimeout > 0
+        timeout: Math.max(1, effectiveTimeout)
+        respectInhibitors: false
         onIsIdleChanged: service.dpms(!isIdle)
     }
 
@@ -60,9 +76,54 @@ Item {
     }
 
     IdleMonitor {
-        enabled: !service.inhibited && IdleSettings.suspendTimeout > 0
-        timeout: IdleSettings.suspendTimeout
+        id: suspendMonitor
+        property bool rearm: false
+        enabled: !rearm && !service.inhibited && IdleSettings.suspendTimeout > 0
+        timeout: Math.max(1, IdleSettings.suspendTimeout)
         respectInhibitors: true
         onIsIdleChanged: if (isIdle) suspendProc.running = true
+    }
+
+    Connections {
+        target: IdleSettings
+        function onLockTimeoutChanged() {
+            lockMonitor.rearm = true;
+            Qt.callLater(() => { lockMonitor.rearm = false; });
+        }
+        function onScreenOffTimeoutChanged() {
+            screenOffMonitor.rearm = true;
+            lockedScreenOffMonitor.rearm = true;
+            Qt.callLater(() => {
+                screenOffMonitor.rearm = false;
+                lockedScreenOffMonitor.rearm = false;
+            });
+        }
+        function onLockedScreenOffTimeoutChanged() {
+            lockedScreenOffMonitor.rearm = true;
+            Qt.callLater(() => { lockedScreenOffMonitor.rearm = false; });
+        }
+        function onSuspendTimeoutChanged() {
+            suspendMonitor.rearm = true;
+            Qt.callLater(() => { suspendMonitor.rearm = false; });
+        }
+    }
+
+    Connections {
+        target: BarSettings
+        function onCatIdlePauseSecChanged() {
+            service.catInputIdle = false;
+            catIdleMonitor.rearm = true;
+            Qt.callLater(() => { catIdleMonitor.rearm = false; });
+        }
+    }
+
+    IdleMonitor {
+        id: catIdleMonitor
+        property bool rearm: false
+        enabled: !rearm && BarSettings.showCat && BarSettings.catIdlePauseEnabled && BarSettings.catIdlePauseSec > 0
+        timeout: Math.max(1, BarSettings.catIdlePauseSec)
+        respectInhibitors: false
+        onIsIdleChanged: service.catInputIdle = isIdle
+        onEnabledChanged: if (!enabled) service.catInputIdle = false
     }
 }

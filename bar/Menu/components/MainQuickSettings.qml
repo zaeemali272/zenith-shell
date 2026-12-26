@@ -1,5 +1,6 @@
 import "../.."
 import "../../../"
+import "../../../components"
 import "../../../services"
 import "../../../Settings"
 import QtQuick
@@ -10,7 +11,7 @@ import Quickshell.Io
 
 ColumnLayout {
     id: root
-    spacing: Theme.scaled(14)
+    spacing: Theme.scaled(12)
     Layout.fillWidth: true
 
     Component.onCompleted: {
@@ -18,86 +19,61 @@ ColumnLayout {
         if (HardwareService.hasBacklight) BrightnessService.update();
     }
 
-    // ==========================================
-    // 1. TOP HEADER ROW
-    // ==========================================
+    // 1. COMPACT STATUS + UTILITY HEADER
     RowLayout {
         Layout.fillWidth: true
-        spacing: Theme.scaled(10)
+        spacing: Theme.scaled(8)
 
-        // Accent bar indicator
-        Rectangle {
-            width: Theme.scaled(4)
-            height: Theme.scaled(20)
-            color: Theme.accentColor
-            radius: 999
-        }
-
-        Text {
-            text: "QUICK SETTINGS"
-            color: Theme.text
-            font.pixelSize: Theme.scaled(12)
-            font.weight: Font.DemiBold
-            font.letterSpacing: 2
-            Layout.alignment: Qt.AlignVCenter
-        }
-
-        Item { Layout.fillWidth: true }
-
-        // Battery Badge (Clickable -> Battery Submenu)
+        // Battery chip (clickable -> battery submenu)
         Rectangle {
             visible: HardwareService.hasBattery
-            height: Theme.scaled(28)
+            implicitWidth: battLayout.implicitWidth + Theme.scaled(18)
             implicitHeight: Theme.scaled(28)
-            implicitWidth: battLayout.implicitWidth + Theme.scaled(24)
-            Layout.preferredHeight: Theme.scaled(28)
-            Layout.preferredWidth: implicitWidth
-            Layout.alignment: Qt.AlignVCenter
-            radius: Theme.scaled(14)
+            radius: height / 2
             color: battMouse.containsMouse ? Theme.cardBackgroundHover : Theme.cardBackground
             border.color: (BatteryService.acOnline || battMouse.containsMouse) ? Theme.accentColor : Theme.glassBorder
             border.width: 1
-            antialiasing: true
             scale: battMouse.pressed ? 0.95 : 1.0
             Behavior on scale { NumberAnimation { duration: Theme.animInstant; easing.type: Easing.OutCubic } }
-            Behavior on border.color { ColorAnimation { duration: Theme.animInstant } }
-            Behavior on color { ColorAnimation { duration: Theme.animInstant } }
 
             RowLayout {
                 id: battLayout
                 anchors.centerIn: parent
                 spacing: Theme.scaled(5)
 
-                // Battery level or charging plug icon
+                BatteryGlyph {
+                    visible: !BatteryService.acOnline && BatteryService.status !== "charging"
+                    percentage: Math.max(0, Math.min(100, BatteryService.percentage))
+                    charging: false
+                    iconColor: BatteryService.percentage <= 15 ? Theme.red : Theme.accentColor
+                }
+
                 Text {
-                    text: BatteryService.acOnline ? "󰚥" : (BatteryService.percentage >= 90 ? "󰁹" : (BatteryService.percentage >= 50 ? "󰁿" : (BatteryService.percentage >= 20 ? "󰁻" : "󰂎")))
-                    visible: text !== ""
+                    visible: BatteryService.acOnline || BatteryService.status === "charging"
+                    text: Theme.pluggedIcon
                     font.family: Theme.iconFont
-                    font.pixelSize: BatteryService.acOnline ? Theme.scaled(13) : Theme.scaled(14)
-                    color: BatteryService.acOnline ? Theme.accentColor : (BatteryService.percentage <= 20 ? Theme.red : Theme.accentColor)
-                    Layout.alignment: Qt.AlignVCenter
+                    font.pixelSize: Theme.scaled(14)
+                    color: Theme.accentColor
 
                     SequentialAnimation on opacity {
-                        running: BatteryService.acOnline && BatteryService.status === "charging"
+                        running: BatteryService.status === "charging"
                         loops: Animation.Infinite
-                        NumberAnimation { from: 1.0; to: 0.45; duration: 750; easing.type: Easing.InOutQuad }
-                        NumberAnimation { from: 0.45; to: 1.0; duration: 750; easing.type: Easing.InOutQuad }
+                        NumberAnimation { from: 1.0; to: 0.35; duration: 750; easing.type: Easing.InOutSine }
+                        NumberAnimation { from: 0.35; to: 1.0; duration: 750; easing.type: Easing.InOutSine }
                     }
                 }
 
-                // 3. Percentage and wattage
                 Text {
                     text: {
                         let pct = (BatteryService.percentage >= 0 ? BatteryService.percentage : 0) + "%";
                         if (BatteryService.acOnline && BatteryService.wattage > 0.5 && !BatteryService.isFullyCharged) {
-                            return pct + " (" + BatteryService.wattage.toFixed(0) + "W)";
+                            return pct + " · " + BatteryService.wattage.toFixed(0) + "W";
                         }
                         return pct;
                     }
                     font.pixelSize: Theme.scaled(11)
                     font.weight: Font.DemiBold
                     color: Theme.text
-                    Layout.alignment: Qt.AlignVCenter
                 }
             }
 
@@ -110,16 +86,17 @@ ColumnLayout {
             }
         }
 
+        Item { Layout.fillWidth: true }
+
         // Settings Button
         Rectangle {
             width: Theme.scaled(28)
             height: Theme.scaled(28)
-            radius: Theme.scaled(14)
+            radius: width / 2
             color: setMouse.containsMouse ? Theme.cardBackgroundHover : Theme.cardBackground
-            border.color: Theme.glassBorder
+            border.color: setMouse.containsMouse ? Theme.accentColor : Theme.glassBorder
             border.width: 1
-            antialiasing: true
-            scale: setMouse.pressed ? 0.95 : 1.0
+            scale: setMouse.pressed ? 0.94 : 1.0
             Behavior on scale { NumberAnimation { duration: Theme.animInstant; easing.type: Easing.OutCubic } }
 
             Text {
@@ -142,16 +119,15 @@ ColumnLayout {
             }
         }
 
-        // Power Button
+        // Power Submenu Button
         Rectangle {
             width: Theme.scaled(28)
             height: Theme.scaled(28)
-            radius: Theme.scaled(14)
-            color: pwrMouse.containsMouse ? Qt.rgba(239/255, 68/255, 68/255, 0.2) : Theme.cardBackground
+            radius: width / 2
+            color: pwrMouse.containsMouse ? Qt.rgba(Theme.powerRed.r, Theme.powerRed.g, Theme.powerRed.b, 0.22) : Theme.cardBackground
             border.color: pwrMouse.containsMouse ? Theme.powerRed : Theme.glassBorder
             border.width: 1
-            antialiasing: true
-            scale: pwrMouse.pressed ? 0.95 : 1.0
+            scale: pwrMouse.pressed ? 0.94 : 1.0
             Behavior on scale { NumberAnimation { duration: Theme.animInstant; easing.type: Easing.OutCubic } }
 
             Text {
@@ -167,84 +143,67 @@ ColumnLayout {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    QuickSettingsService.open("power");
-                }
+                onClicked: QuickSettingsService.open("power")
             }
         }
     }
 
-    // ==========================================
-    // 2. QUICK TILES GRID (Windows / Android Style)
-    // ==========================================
-    GridLayout {
+    // 2. HERO CONNECTIVITY PILLS (Network & Bluetooth)
+    RowLayout {
         Layout.fillWidth: true
-        columns: 2
-        rowSpacing: Theme.scaled(8)
-        columnSpacing: Theme.scaled(8)
+        spacing: Theme.scaled(8)
+        visible: HardwareService.hasNetworking || HardwareService.hasBluetooth
 
-        // --- TILE 1: WI-FI / NETWORK ---
+        // Network Hero Pill
         Rectangle {
             visible: HardwareService.hasNetworking
             Layout.fillWidth: true
-            height: Theme.scaled(58)
-            implicitHeight: Theme.scaled(58)
-            Layout.preferredHeight: Theme.scaled(58)
-            radius: Theme.bubbleRadiusMedium
-            color: (!WifiService.isAirplane && WifiService.currentState === "connected")
-                   ? Qt.rgba(Theme.accentColor.r, Theme.accentColor.g, Theme.accentColor.b, 0.20)
-                   : (wifiTileMouse.containsMouse ? Theme.cardBackgroundHover : Theme.cardBackground)
-            border.color: (!WifiService.isAirplane && WifiService.currentState === "connected")
-                          ? Qt.rgba(Theme.accentColor.r, Theme.accentColor.g, Theme.accentColor.b, 0.5)
-                          : Theme.glassBorder
+            implicitHeight: Theme.scaled(54)
+            radius: Theme.scaled(18)
+            readonly property bool active: !WifiService.isAirplane && WifiService.currentState === "connected"
+            color: active ? Theme.accentColor : (wifiTileMouse.containsMouse ? Theme.cardBackgroundHover : Theme.cardBackground)
+            border.color: active ? "transparent" : Theme.glassBorder
             border.width: 1
+            scale: wifiTileMouse.pressed ? 0.97 : 1.0
+            Behavior on color { ColorAnimation { duration: Theme.animFast } }
+            Behavior on scale { NumberAnimation { duration: Theme.animInstant; easing.type: Easing.OutCubic } }
 
             RowLayout {
                 anchors.fill: parent
-                anchors.margins: Theme.scaled(8)
+                anchors.leftMargin: Theme.scaled(12)
+                anchors.rightMargin: Theme.scaled(8)
                 spacing: Theme.scaled(8)
 
-                // Left Clickable Toggle Zone
                 Item {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
 
                     RowLayout {
                         anchors.fill: parent
-                        spacing: Theme.scaled(8)
+                        spacing: Theme.scaled(9)
 
-                        Rectangle {
-                            width: Theme.scaled(36)
-                            height: Theme.scaled(36)
-                            radius: Theme.scaled(10)
-                            color: (!WifiService.isAirplane && WifiService.currentState === "connected") ? Theme.accentColor : Qt.rgba(1, 1, 1, 0.08)
-
-                            Text {
-                                anchors.centerIn: parent
-                                text: WifiService.isAirplane ? "󰀞" : (WifiService.currentState === "connected" ? "󰤨" : "󰤮")
-                                font.family: Theme.iconFont
-                                font.pixelSize: Theme.scaled(18)
-                                color: (!WifiService.isAirplane && WifiService.currentState === "connected") ? Colors.on_primary : Theme.subtext0
-                            }
+                        Text {
+                            text: WifiService.isAirplane ? "󰀞" : (WifiService.currentState !== "connected" ? "󰤮" : Theme.wifiIconForTier(ResourceService.netSpeedTier))
+                            font.family: Theme.iconFont
+                            font.pixelSize: Theme.scaled(19)
+                            color: parent.parent.parent.parent.active ? Colors.on_primary : Theme.subtext0
                         }
 
                         ColumnLayout {
                             Layout.fillWidth: true
-                            spacing: 1
-
+                            spacing: 0
                             Text {
-                                text: "Network"
+                                text: "Wi-Fi"
                                 font.pixelSize: Theme.scaled(12)
-                                font.weight: Font.DemiBold
-                                color: Theme.text
+                                font.weight: Font.Bold
+                                color: parent.parent.parent.parent.parent.active ? Colors.on_primary : Theme.text
                                 elide: Text.ElideRight
                                 Layout.fillWidth: true
                             }
-
                             Text {
-                                text: WifiService.isAirplane ? "Airplane Mode" : (WifiService.currentSsid ? WifiService.currentSsid : (WifiService.currentState === "connected" ? "Connected" : "Disconnected"))
+                                text: WifiService.isAirplane ? "Airplane" : (WifiService.currentSsid ? WifiService.currentSsid : (WifiService.currentState === "connected" ? "Connected" : "Off"))
                                 font.pixelSize: Theme.scaled(10)
-                                color: Theme.subtext0
+                                color: parent.parent.parent.parent.parent.active ? Qt.alpha(Colors.on_primary, 0.82) : Theme.subtext0
                                 elide: Text.ElideRight
                                 Layout.fillWidth: true
                             }
@@ -260,19 +219,20 @@ ColumnLayout {
                     }
                 }
 
-                // Right Chevron -> Open Submenu
                 Rectangle {
-                    width: Theme.scaled(28)
+                    width: Theme.scaled(26)
                     height: Theme.scaled(36)
-                    radius: Theme.scaled(8)
-                    color: wifiChevronMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : "transparent"
+                    radius: Theme.scaled(12)
+                    color: wifiChevronMouse.containsMouse
+                        ? (parent.parent.active ? Qt.alpha(Colors.on_primary, 0.16) : Qt.rgba(1, 1, 1, 0.10))
+                        : "transparent"
 
                     Text {
                         anchors.centerIn: parent
                         text: "󰅂"
                         font.family: Theme.iconFont
-                        font.pixelSize: Theme.scaled(16)
-                        color: wifiChevronMouse.containsMouse ? Theme.text : Theme.subtext0
+                        font.pixelSize: Theme.scaled(15)
+                        color: parent.parent.parent.active ? Colors.on_primary : Theme.subtext0
                     }
 
                     MouseArea {
@@ -286,25 +246,24 @@ ColumnLayout {
             }
         }
 
-        // --- TILE 2: BLUETOOTH ---
+        // Bluetooth Hero Pill
         Rectangle {
             visible: HardwareService.hasBluetooth
             Layout.fillWidth: true
-            height: Theme.scaled(58)
-            implicitHeight: Theme.scaled(58)
-            Layout.preferredHeight: Theme.scaled(58)
-            radius: Theme.bubbleRadiusMedium
-            color: BluetoothService.powered
-                   ? Qt.rgba(Theme.bluetoothColor.r, Theme.bluetoothColor.g, Theme.bluetoothColor.b, 0.20)
-                   : (btTileMouse.containsMouse ? Theme.cardBackgroundHover : Theme.cardBackground)
-            border.color: BluetoothService.powered
-                          ? Qt.rgba(Theme.bluetoothColor.r, Theme.bluetoothColor.g, Theme.bluetoothColor.b, 0.5)
-                          : Theme.glassBorder
+            implicitHeight: Theme.scaled(54)
+            radius: Theme.scaled(18)
+            readonly property bool active: BluetoothService.powered
+            color: active ? Theme.bluetoothColor : (btTileMouse.containsMouse ? Theme.cardBackgroundHover : Theme.cardBackground)
+            border.color: active ? "transparent" : Theme.glassBorder
             border.width: 1
+            scale: btTileMouse.pressed ? 0.97 : 1.0
+            Behavior on color { ColorAnimation { duration: Theme.animFast } }
+            Behavior on scale { NumberAnimation { duration: Theme.animInstant; easing.type: Easing.OutCubic } }
 
             RowLayout {
                 anchors.fill: parent
-                anchors.margins: Theme.scaled(8)
+                anchors.leftMargin: Theme.scaled(12)
+                anchors.rightMargin: Theme.scaled(8)
                 spacing: Theme.scaled(8)
 
                 Item {
@@ -313,40 +272,30 @@ ColumnLayout {
 
                     RowLayout {
                         anchors.fill: parent
-                        spacing: Theme.scaled(8)
+                        spacing: Theme.scaled(9)
 
-                        Rectangle {
-                            width: Theme.scaled(36)
-                            height: Theme.scaled(36)
-                            radius: Theme.scaled(10)
-                            color: BluetoothService.powered ? Theme.bluetoothColor : Qt.rgba(1, 1, 1, 0.08)
-
-                            Text {
-                                anchors.centerIn: parent
-                                text: BluetoothService.powered ? (BluetoothService.connected ? "󰂱" : "󰂯") : "󰂲"
-                                font.family: Theme.iconFont
-                                font.pixelSize: Theme.scaled(18)
-                                color: BluetoothService.powered ? Colors.on_primary : Theme.subtext0
-                            }
+                        Text {
+                            text: BluetoothService.powered ? (BluetoothService.connected ? "󰂱" : "󰂯") : "󰂲"
+                            font.family: Theme.iconFont
+                            font.pixelSize: Theme.scaled(19)
+                            color: parent.parent.parent.parent.active ? Colors.on_primary : Theme.subtext0
                         }
 
                         ColumnLayout {
                             Layout.fillWidth: true
-                            spacing: 1
-
+                            spacing: 0
                             Text {
                                 text: "Bluetooth"
                                 font.pixelSize: Theme.scaled(12)
-                                font.weight: Font.DemiBold
-                                color: Theme.text
+                                font.weight: Font.Bold
+                                color: parent.parent.parent.parent.parent.active ? Colors.on_primary : Theme.text
                                 elide: Text.ElideRight
                                 Layout.fillWidth: true
                             }
-
                             Text {
                                 text: BluetoothService.connected ? (BluetoothService.connectedName || "Connected") : (BluetoothService.powered ? "On" : "Off")
                                 font.pixelSize: Theme.scaled(10)
-                                color: Theme.subtext0
+                                color: parent.parent.parent.parent.parent.active ? Qt.alpha(Colors.on_primary, 0.82) : Theme.subtext0
                                 elide: Text.ElideRight
                                 Layout.fillWidth: true
                             }
@@ -362,19 +311,20 @@ ColumnLayout {
                     }
                 }
 
-                // Right Chevron -> Open Submenu
                 Rectangle {
-                    width: Theme.scaled(28)
+                    width: Theme.scaled(26)
                     height: Theme.scaled(36)
-                    radius: Theme.scaled(8)
-                    color: btChevronMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : "transparent"
+                    radius: Theme.scaled(12)
+                    color: btChevronMouse.containsMouse
+                        ? (parent.parent.active ? Qt.alpha(Colors.on_primary, 0.16) : Qt.rgba(1, 1, 1, 0.10))
+                        : "transparent"
 
                     Text {
                         anchors.centerIn: parent
                         text: "󰅂"
                         font.family: Theme.iconFont
-                        font.pixelSize: Theme.scaled(16)
-                        color: btChevronMouse.containsMouse ? Theme.text : Theme.subtext0
+                        font.pixelSize: Theme.scaled(15)
+                        color: parent.parent.parent.active ? Colors.on_primary : Theme.subtext0
                     }
 
                     MouseArea {
@@ -390,501 +340,196 @@ ColumnLayout {
                 }
             }
         }
+    }
 
-        // --- TILE 3: POWER MODE ---
-        Rectangle {
-            Layout.fillWidth: true
-            height: Theme.scaled(58)
-            implicitHeight: Theme.scaled(58)
-            Layout.preferredHeight: Theme.scaled(58)
-            radius: Theme.bubbleRadiusMedium
-            color: pwrModeMouse.containsMouse ? Theme.cardBackgroundHover : Theme.cardBackground
-            border.color: Theme.glassBorder
-            border.width: 1
+    // 3. COMPACT SQUIRCLE UTILITY DOCK
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: Theme.scaled(6)
 
-            RowLayout {
-                anchors.fill: parent
-                anchors.margins: Theme.scaled(8)
-                spacing: Theme.scaled(8)
+        Repeater {
+            model: [
+                {
+                    id: "profile",
+                    icon: PowerProfileService.currentProfile === "performance" ? "󰓅" : (PowerProfileService.currentProfile === "power-saver" ? "󰌪" : "󰾅"),
+                    label: PowerProfileService.currentProfile === "power-saver" ? "Saver" : (PowerProfileService.currentProfile === "performance" ? "Perf" : "Bal"),
+                    active: PowerProfileService.currentProfile === "performance",
+                    col: Theme.accentColor
+                },
+                {
+                    id: "nightlight",
+                    icon: PowerToolsService.nightLight ? "󰖔" : "󰖙",
+                    label: PowerToolsService.nightLight ? (PowerToolsService.nightLightTemp + "K") : "Warm",
+                    active: PowerToolsService.nightLight,
+                    col: Theme.powerYellow
+                },
+                {
+                    id: "caffeine",
+                    icon: CaffeineService.active ? "󰅶" : "󰛊",
+                    label: "Awake",
+                    active: CaffeineService.active,
+                    col: Theme.accentColor
+                },
+                {
+                    id: "dnd",
+                    icon: PowerToolsService.dnd ? "󰂛" : "󰂚",
+                    label: "DND",
+                    active: PowerToolsService.dnd,
+                    col: Theme.powerRed
+                },
+                {
+                    id: "display",
+                    icon: "󰍹",
+                    label: "Display",
+                    active: false,
+                    col: Theme.accentColor
+                },
+                {
+                    id: "scheme",
+                    icon: "󰏘",
+                    label: "Theme",
+                    active: false,
+                    col: Theme.accentColor
+                }
+            ]
+
+            delegate: ColumnLayout {
+                id: dockItem
+                required property var modelData
+                Layout.fillWidth: true
+                spacing: Theme.scaled(4)
 
                 Rectangle {
-                    width: Theme.scaled(36)
-                    height: Theme.scaled(36)
-                    radius: Theme.scaled(10)
-                    color: Qt.rgba(Theme.mauve.r, Theme.mauve.g, Theme.mauve.b, 0.25)
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: "󰓅"
-                        font.family: Theme.iconFont
-                        font.pixelSize: Theme.scaled(18)
-                        color: Theme.mauve
-                    }
-                }
-
-                ColumnLayout {
                     Layout.fillWidth: true
-                    spacing: 1
-
-                    Text {
-                        text: "Power Mode"
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Theme.fontSize
-                        font.weight: Font.DemiBold
-                        color: Theme.text
-                        elide: Text.ElideRight
-                        Layout.fillWidth: true
-                    }
-
-                    Text {
-                        text: PowerProfileService.currentProfile.toUpperCase()
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Theme.scaled(11)
-                        color: Theme.subtext0
-                        elide: Text.ElideRight
-                        Layout.fillWidth: true
-                    }
-                }
-
-                Text {
-                    text: "󰅂"
-                    font.family: Theme.iconFont
-                    font.pixelSize: Theme.scaled(16)
-                    color: pwrModeMouse.containsMouse ? Theme.text : Theme.subtext0
-                }
-            }
-
-            MouseArea {
-                id: pwrModeMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: QuickSettingsService.open("powerprofile")
-            }
-        }
-
-        // --- TILE 4: NIGHT LIGHT ---
-        Rectangle {
-            Layout.fillWidth: true
-            height: Theme.scaled(58)
-            implicitHeight: Theme.scaled(58)
-            Layout.preferredHeight: Theme.scaled(58)
-            radius: Theme.bubbleRadiusMedium
-            color: PowerToolsService.nightLight
-                   ? Qt.rgba(Theme.powerYellow.r, Theme.powerYellow.g, Theme.powerYellow.b, 0.20)
-                   : (nlMouse.containsMouse ? Theme.cardBackgroundHover : Theme.cardBackground)
-            border.color: PowerToolsService.nightLight
-                          ? Qt.rgba(Theme.powerYellow.r, Theme.powerYellow.g, Theme.powerYellow.b, 0.5)
-                          : Theme.glassBorder
-            border.width: 1
-
-            RowLayout {
-                anchors.fill: parent
-                anchors.margins: Theme.scaled(8)
-                spacing: Theme.scaled(8)
-
-                Rectangle {
-                    width: Theme.scaled(36)
-                    height: Theme.scaled(36)
-                    radius: Theme.scaled(10)
-                    color: PowerToolsService.nightLight ? Theme.powerYellow : Qt.rgba(1, 1, 1, 0.08)
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: PowerToolsService.nightLight ? "󰖔" : "󰖙"
-                        font.family: Theme.iconFont
-                        font.pixelSize: Theme.scaled(18)
-                        color: PowerToolsService.nightLight ? Colors.background : Theme.subtext0
-                    }
-                }
-
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 1
-
-                    Text {
-                        text: "Night Light"
-                        font.pixelSize: Theme.scaled(12)
-                        font.weight: Font.DemiBold
-                        color: Theme.text
-                        elide: Text.ElideRight
-                        Layout.fillWidth: true
-                    }
-
-                    Text {
-                        text: PowerToolsService.nightLight ? ("Warm (" + PowerToolsService.nightLightTemp + "K)") : "Off"
-                        font.pixelSize: Theme.scaled(10)
-                        color: PowerToolsService.nightLight ? Theme.powerYellow : Theme.subtext0
-                        elide: Text.ElideRight
-                        Layout.fillWidth: true
-                    }
-                }
-            }
-
-            MouseArea {
-                id: nlMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: PowerToolsService.toggleNightLight()
-                onWheel: (wheel) => {
-                    if (PowerToolsService.nightLight) {
-                        let delta = wheel.angleDelta.y > 0 ? 5 : -5;
-                        PowerToolsService.setNightLightIntensity(PowerToolsService.nightLightIntensity + delta);
-                    }
-                }
-            }
-        }
-
-        // --- TILE 5: CAFFEINE (KEEP AWAKE) ---
-        Rectangle {
-            Layout.fillWidth: true
-            height: Theme.scaled(58)
-            implicitHeight: Theme.scaled(58)
-            Layout.preferredHeight: Theme.scaled(58)
-            radius: Theme.bubbleRadiusMedium
-            color: CaffeineService.active
-                   ? Qt.rgba(Theme.accentColor.r, Theme.accentColor.g, Theme.accentColor.b, 0.20)
-                   : (caffMouse.containsMouse ? Theme.cardBackgroundHover : Theme.cardBackground)
-            border.color: CaffeineService.active
-                          ? Qt.rgba(Theme.accentColor.r, Theme.accentColor.g, Theme.accentColor.b, 0.5)
-                          : Theme.glassBorder
-            border.width: 1
-
-            RowLayout {
-                anchors.fill: parent
-                anchors.margins: Theme.scaled(8)
-                spacing: Theme.scaled(8)
-
-                Rectangle {
-                    width: Theme.scaled(36)
-                    height: Theme.scaled(36)
-                    radius: Theme.scaled(10)
-                    color: CaffeineService.active ? Theme.accentColor : Qt.rgba(1, 1, 1, 0.08)
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: CaffeineService.active ? "󰅶" : "󰛊"
-                        font.family: Theme.iconFont
-                        font.pixelSize: Theme.scaled(18)
-                        color: CaffeineService.active ? Colors.on_primary : Theme.subtext0
-                    }
-                }
-
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 1
-
-                    Text {
-                        text: "Caffeine"
-                        font.pixelSize: Theme.scaled(12)
-                        font.weight: Font.DemiBold
-                        color: Theme.text
-                        elide: Text.ElideRight
-                        Layout.fillWidth: true
-                    }
-
-                    Text {
-                        text: CaffeineService.active ? "Screen Awake" : "Sleep Enabled"
-                        font.pixelSize: Theme.scaled(10)
-                        color: CaffeineService.active ? Theme.accentColor : Theme.subtext0
-                        elide: Text.ElideRight
-                        Layout.fillWidth: true
-                    }
-                }
-            }
-
-            MouseArea {
-                id: caffMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: CaffeineService.toggle()
-            }
-        }
-
-        // --- TILE 6: DO NOT DISTURB ---
-        Rectangle {
-            Layout.fillWidth: true
-            height: Theme.scaled(58)
-            implicitHeight: Theme.scaled(58)
-            Layout.preferredHeight: Theme.scaled(58)
-            radius: Theme.bubbleRadiusMedium
-            color: PowerToolsService.dnd
-                   ? Qt.rgba(Theme.powerRed.r, Theme.powerRed.g, Theme.powerRed.b, 0.20)
-                   : (dndMouse.containsMouse ? Theme.cardBackgroundHover : Theme.cardBackground)
-            border.color: PowerToolsService.dnd
-                          ? Qt.rgba(Theme.powerRed.r, Theme.powerRed.g, Theme.powerRed.b, 0.5)
-                          : Theme.glassBorder
-            border.width: 1
-
-            RowLayout {
-                anchors.fill: parent
-                anchors.margins: Theme.scaled(8)
-                spacing: Theme.scaled(8)
-
-                Rectangle {
-                    width: Theme.scaled(36)
-                    height: Theme.scaled(36)
-                    radius: Theme.scaled(10)
-                    color: PowerToolsService.dnd ? Theme.powerRed : Qt.rgba(1, 1, 1, 0.08)
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: PowerToolsService.dnd ? "󰂛" : "󰂚"
-                        font.family: Theme.iconFont
-                        font.pixelSize: Theme.scaled(18)
-                        color: PowerToolsService.dnd ? Colors.on_primary : Theme.subtext0
-                    }
-                }
-
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 1
-
-                    Text {
-                        text: "Do Not Disturb"
-                        font.pixelSize: Theme.scaled(12)
-                        font.weight: Font.DemiBold
-                        color: Theme.text
-                        elide: Text.ElideRight
-                        Layout.fillWidth: true
-                    }
-
-                    Text {
-                        text: PowerToolsService.dnd ? "Muted" : "Active"
-                        font.pixelSize: Theme.scaled(10)
-                        color: Theme.subtext0
-                        elide: Text.ElideRight
-                        Layout.fillWidth: true
-                    }
-                }
-            }
-
-            MouseArea {
-                id: dndMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: PowerToolsService.toggleDnd()
-            }
-        }
-
-        // --- TILE 7: PROJECT / DISPLAY ---
-        Rectangle {
-            Layout.fillWidth: true
-            height: Theme.scaled(58)
-            implicitHeight: Theme.scaled(58)
-            Layout.preferredHeight: Theme.scaled(58)
-            radius: Theme.bubbleRadiusMedium
-            color: projTileMouse.containsMouse ? Theme.cardBackgroundHover : Theme.cardBackground
-            border.color: Theme.glassBorder
-            border.width: 1
-
-            RowLayout {
-                anchors.fill: parent
-                anchors.margins: Theme.scaled(8)
-                spacing: Theme.scaled(8)
-
-                Rectangle {
-                    width: Theme.scaled(36)
-                    height: Theme.scaled(36)
-                    radius: Theme.scaled(10)
-                    color: Qt.rgba(Theme.accentColor.r, Theme.accentColor.g, Theme.accentColor.b, 0.20)
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: "󰍹"
-                        font.family: Theme.iconFont
-                        font.pixelSize: Theme.scaled(18)
-                        color: Theme.accentColor
-                    }
-                }
-
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 1
-
-                    Text {
-                        text: "Project"
-                        font.pixelSize: Theme.scaled(12)
-                        font.weight: Font.DemiBold
-                        color: Theme.text
-                        elide: Text.ElideRight
-                        Layout.fillWidth: true
-                    }
-
-                    Text {
-                        text: "Displays & Resolution"
-                        font.pixelSize: Theme.scaled(10)
-                        color: Theme.subtext0
-                        elide: Text.ElideRight
-                        Layout.fillWidth: true
-                    }
-                }
-
-                Text {
-                    text: "󰅂"
-                    font.family: Theme.iconFont
-                    font.pixelSize: Theme.scaled(16)
-                    color: projTileMouse.containsMouse ? Theme.text : Theme.subtext0
-                }
-            }
-
-            MouseArea {
-                id: projTileMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    QuickSettingsService.close();
-                    DisplayService.openDisplaySettings();
-                }
-            }
-        }
-
-        // --- TILE 8: COLOR SCHEME TUNING ---
-        Rectangle {
-            Layout.fillWidth: true
-            height: Theme.scaled(58)
-            implicitHeight: Theme.scaled(58)
-            Layout.preferredHeight: Theme.scaled(58)
-            radius: Theme.bubbleRadiusMedium
-            color: schemeTileMouse.containsMouse ? Theme.cardBackgroundHover : Theme.cardBackground
-            border.color: schemeTileMouse.containsMouse ? Theme.glassBorderHover : Theme.glassBorder
-            border.width: 1
-
-            RowLayout {
-                anchors.fill: parent
-                anchors.margins: Theme.scaled(8)
-                spacing: Theme.scaled(8)
-
-                Rectangle {
-                    width: Theme.scaled(36)
-                    height: Theme.scaled(36)
-                    radius: Theme.scaled(10)
-                    color: Qt.rgba(Colors.primary.r, Colors.primary.g, Colors.primary.b, schemeTileMouse.containsMouse ? 0.22 : 0.14)
-
+                    implicitHeight: Theme.scaled(44)
+                    radius: dockItem.modelData.active ? Theme.scaled(16) : Theme.scaled(13)
+                    readonly property color col: dockItem.modelData ? dockItem.modelData.col : Theme.accentColor
+                    color: dockItem.modelData.active
+                        ? col
+                        : (dockM.containsMouse ? Theme.cardBackgroundHover : Theme.cardBackground)
+                    border.color: dockItem.modelData.active ? "transparent" : Theme.glassBorder
+                    border.width: 1
+                    scale: dockM.pressed ? 0.92 : 1.0
+                    Behavior on radius { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
                     Behavior on color { ColorAnimation { duration: Theme.animFast } }
+                    Behavior on scale { NumberAnimation { duration: Theme.animInstant } }
 
                     Text {
                         anchors.centerIn: parent
-                        text: "󰏘"
+                        text: dockItem.modelData ? dockItem.modelData.icon : ""
                         font.family: Theme.iconFont
                         font.pixelSize: Theme.scaled(18)
-                        color: Theme.accentColor
-                    }
-                }
-
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 1
-
-                    Text {
-                        text: "Color Scheme"
-                        font.pixelSize: Theme.scaled(12)
-                        font.weight: Font.DemiBold
-                        color: Theme.text
-                        elide: Text.ElideRight
-                        Layout.fillWidth: true
+                        color: dockItem.modelData.active
+                            ? Colors.on_primary
+                            : (dockM.containsMouse ? dockItem.modelData.col : Theme.subtext0)
                     }
 
-                    Text {
-                        text: ThemeService.schemeTypeDisplayName
-                        font.pixelSize: Theme.scaled(10)
-                        color: Theme.accentColor
-                        font.weight: Font.DemiBold
-                        elide: Text.ElideRight
-                        Layout.fillWidth: true
+                    MouseArea {
+                        id: dockM
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            let id = dockItem.modelData.id;
+                            if (id === "profile") QuickSettingsService.open("powerprofile");
+                            else if (id === "nightlight") PowerToolsService.toggleNightLight();
+                            else if (id === "caffeine") CaffeineService.toggle();
+                            else if (id === "dnd") PowerToolsService.toggleDnd();
+                            else if (id === "display") { QuickSettingsService.close(); DisplayService.openDisplaySettings(); }
+                            else if (id === "scheme") ThemeService.cycleSchemeType();
+                        }
+                        onWheel: (wheel) => {
+                            if (dockItem.modelData.id === "nightlight" && PowerToolsService.nightLight) {
+                                PowerToolsService.setNightLightIntensity(PowerToolsService.nightLightIntensity + (wheel.angleDelta.y > 0 ? 5 : -5));
+                            }
+                        }
                     }
                 }
 
                 Text {
-                    text: "󰑐"
-                    font.family: Theme.iconFont
-                    font.pixelSize: Theme.scaled(15)
-                    color: schemeTileMouse.containsMouse ? Theme.accentColor : Theme.subtext0
-                    Behavior on color { ColorAnimation { duration: Theme.animFast } }
-                }
-            }
-
-            MouseArea {
-                id: schemeTileMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                acceptedButtons: Qt.LeftButton | Qt.RightButton
-                onClicked: (mouse) => {
-                    if (mouse.button === Qt.RightButton) {
-                        ThemeService.cycleSchemeType(false);
-                    } else {
-                        ThemeService.cycleSchemeType(true);
-                    }
-                }
-                onWheel: (wheel) => {
-                    ThemeService.cycleSchemeType(wheel.angleDelta.y < 0);
+                    Layout.alignment: Qt.AlignHCenter
+                    text: dockItem.modelData ? dockItem.modelData.label : ""
+                    font.pixelSize: Theme.scaled(9.5)
+                    font.weight: dockItem.modelData.active ? Font.DemiBold : Font.Normal
+                    color: dockItem.modelData.active ? Theme.text : Theme.subtext0
                 }
             }
         }
     }
 
-    // ==========================================
-    // 2.5 MEDIA PLAYER CARD (Windows 11 / Android Style)
-    // ==========================================
+    // 4. MEDIA PLAYER
     MprisPlayer {
         visible: MediaPlayerService.trackedPlayer !== null
         Layout.fillWidth: true
     }
 
-    // ==========================================
-    // 3. SLIDERS SECTION (Windows / Android Style)
-    // ==========================================
+    // 5. TACTILE FULL-FILL CAPSULE SLIDERS
     ColumnLayout {
         Layout.fillWidth: true
-        spacing: Theme.scaled(10)
+        spacing: Theme.scaled(8)
 
-        // --- VOLUME SLIDER ---
+        // Volume Capsule Slider
         Rectangle {
+            id: volCap
             Layout.fillWidth: true
-            height: Theme.scaled(44)
-            implicitHeight: Theme.scaled(44)
-            Layout.preferredHeight: Theme.scaled(44)
-            radius: Theme.scaled(12)
+            implicitHeight: Theme.scaled(38)
+            radius: Theme.scaled(14)
             color: Theme.cardBackground
             border.color: Theme.glassBorder
             border.width: 1
+            clip: true
+
+            readonly property real ratio: VolumeService.muted ? 0.0 : Math.max(0, Math.min(1, VolumeService.outputVolume / 100.0))
+
+            // Fill bar
+            Rectangle {
+                anchors.left: parent.left
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                width: Math.max(Theme.scaled(38), parent.width * volCap.ratio)
+                radius: parent.radius
+                color: VolumeService.muted
+                    ? Qt.rgba(Theme.red.r, Theme.red.g, Theme.red.b, 0.28)
+                    : Qt.rgba(Theme.accentColor.r, Theme.accentColor.g, Theme.accentColor.b, 0.28)
+                Behavior on width { NumberAnimation { duration: Theme.animInstant; easing.type: Easing.OutCubic } }
+            }
 
             MouseArea {
+                id: volDragArea
                 anchors.fill: parent
-                z: -1
+                anchors.rightMargin: Theme.scaled(36)
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                function applyX(mx) {
+                    let frac = Math.max(0, Math.min(1, mx / Math.max(1, width)));
+                    VolumeService.setOutputVolume(Math.round(frac * 100));
+                }
+                onPressed: (mouse) => applyX(mouse.x)
+                onPositionChanged: (mouse) => { if (pressed) applyX(mouse.x); }
                 onWheel: (wheel) => {
                     let delta = wheel.angleDelta.y > 0 ? 5 : -5;
-                    let newVol = Math.max(0, Math.min(100, VolumeService.outputVolume + delta));
-                    VolumeService.setOutputVolume(newVol);
+                    VolumeService.setOutputVolume(Math.max(0, Math.min(100, VolumeService.outputVolume + delta)));
                 }
             }
 
             RowLayout {
                 anchors.fill: parent
                 anchors.leftMargin: Theme.scaled(10)
-                anchors.rightMargin: Theme.scaled(10)
-                spacing: Theme.scaled(10)
+                anchors.rightMargin: Theme.scaled(8)
+                spacing: Theme.scaled(8)
 
-                // Speaker Icon (Clickable to Mute/Unmute)
                 Rectangle {
-                    width: Theme.scaled(28)
-                    height: Theme.scaled(28)
-                    radius: Theme.scaled(8)
-                    color: volIcoMouse.containsMouse ? Theme.cardBackgroundHover : "transparent"
-
+                    width: Theme.scaled(26)
+                    height: Theme.scaled(26)
+                    radius: width / 2
+                    color: volIcoMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : "transparent"
                     Text {
                         anchors.centerIn: parent
                         text: VolumeService.muted ? "󰖁" : (VolumeService.outputVolume >= 60 ? "󰕾" : (VolumeService.outputVolume >= 20 ? "󰖀" : "󰕿"))
                         font.family: Theme.iconFont
-                        font.pixelSize: Theme.scaled(18)
+                        font.pixelSize: Theme.scaled(17)
                         color: VolumeService.muted ? Theme.red : Theme.accentColor
                     }
-
                     MouseArea {
                         id: volIcoMouse
                         anchors.fill: parent
@@ -894,84 +539,28 @@ ColumnLayout {
                     }
                 }
 
-                // Interactive Slider Bar
-                Item {
-                    id: volSliderTrack
-                    Layout.fillWidth: true
-                    height: Theme.scaled(24)
-
-                    Rectangle {
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
-                        height: Theme.scaled(8)
-                        radius: Theme.scaled(4)
-                        color: Qt.rgba(1, 1, 1, 0.10)
-
-                        // Filled Portion
-                        Rectangle {
-                            height: parent.height
-                            width: parent.width * (Math.max(0, Math.min(100, VolumeService.outputVolume)) / 100)
-                            radius: Theme.scaled(4)
-                            color: VolumeService.muted ? Theme.surface2 : Theme.accentColor
-                            Behavior on width { NumberAnimation { duration: Theme.animInstant; easing.type: Easing.OutCubic } }
-                        }
-                    }
-
-                    // Floating Handle Knob
-                    Rectangle {
-                        x: Math.max(0, Math.min(parent.width - width, (parent.width * (Math.max(0, Math.min(100, VolumeService.outputVolume)) / 100)) - (width / 2)))
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: Theme.scaled(16)
-                        height: Theme.scaled(16)
-                        radius: Theme.scaled(8)
-                        color: "#ffffff"
-                        border.color: VolumeService.muted ? Theme.surface2 : Theme.accentColor
-                        border.width: 2
-                        scale: volDragArea.pressed ? 1.2 : 1.0
-                        Behavior on scale { NumberAnimation { duration: Theme.animInstant } }
-                    }
-
-                    MouseArea {
-                        id: volDragArea
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-
-                        function updateFromMouse(mouseX) {
-                            let fraction = Math.max(0, Math.min(1, mouseX / volSliderTrack.width));
-                            let vol = Math.round(fraction * 100);
-                            VolumeService.setOutputVolume(vol);
-                        }
-
-                        onPressed: (mouse) => updateFromMouse(mouse.x)
-                        onPositionChanged: (mouse) => { if (pressed) updateFromMouse(mouse.x); }
-                        onWheel: (wheel) => {
-                            let delta = wheel.angleDelta.y > 0 ? 5 : -5;
-                            let newVol = Math.max(0, Math.min(100, VolumeService.outputVolume + delta));
-                            VolumeService.setOutputVolume(newVol);
-                        }
-                    }
+                Text {
+                    text: "Volume"
+                    font.pixelSize: Theme.scaled(11.5)
+                    font.weight: Font.Medium
+                    color: Theme.text
                 }
 
-                // Volume Readout Text
+                Item { Layout.fillWidth: true }
+
                 Text {
                     text: VolumeService.muted ? "Muted" : (VolumeService.outputVolume + "%")
                     font.pixelSize: Theme.scaled(11)
                     font.family: "JetBrains Mono"
                     font.weight: Font.DemiBold
-                    color: Theme.text
-                    Layout.preferredWidth: Theme.scaled(44)
-                    horizontalAlignment: Text.AlignRight
+                    color: VolumeService.muted ? Theme.red : Theme.text
                 }
 
-                // Submenu Chevron
                 Rectangle {
                     width: Theme.scaled(24)
-                    height: Theme.scaled(28)
-                    radius: Theme.scaled(6)
+                    height: Theme.scaled(26)
+                    radius: Theme.scaled(8)
                     color: volChevMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : "transparent"
-
                     Text {
                         anchors.centerIn: parent
                         text: "󰅂"
@@ -979,7 +568,6 @@ ColumnLayout {
                         font.pixelSize: Theme.scaled(14)
                         color: volChevMouse.containsMouse ? Theme.text : Theme.subtext0
                     }
-
                     MouseArea {
                         id: volChevMouse
                         anchors.fill: parent
@@ -991,304 +579,311 @@ ColumnLayout {
             }
         }
 
-        // --- BRIGHTNESS SLIDER ---
+        // Brightness Capsule Slider
         Rectangle {
+            id: brightCap
             visible: HardwareService.hasBacklight
             Layout.fillWidth: true
-            height: Theme.scaled(44)
-            implicitHeight: Theme.scaled(44)
-            Layout.preferredHeight: Theme.scaled(44)
-            radius: Theme.scaled(12)
+            implicitHeight: Theme.scaled(38)
+            radius: Theme.scaled(14)
             color: Theme.cardBackground
             border.color: Theme.glassBorder
             border.width: 1
+            clip: true
+
+            readonly property real ratio: Math.max(0.01, Math.min(1, BrightnessService.percentage / 100.0))
+
+            Rectangle {
+                anchors.left: parent.left
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                width: Math.max(Theme.scaled(38), parent.width * brightCap.ratio)
+                radius: parent.radius
+                color: Qt.rgba(Theme.accentColor.r, Theme.accentColor.g, Theme.accentColor.b, 0.28)
+                Behavior on width { NumberAnimation { duration: Theme.animInstant; easing.type: Easing.OutCubic } }
+            }
 
             MouseArea {
+                id: brightDragArea
                 anchors.fill: parent
-                z: -1
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                function applyX(mx) {
+                    let frac = Math.max(0.01, Math.min(1, mx / Math.max(1, width)));
+                    BrightnessService.setBrightness(Math.round(frac * 100));
+                }
+                onPressed: (mouse) => applyX(mouse.x)
+                onPositionChanged: (mouse) => { if (pressed) applyX(mouse.x); }
                 onWheel: (wheel) => {
                     let delta = wheel.angleDelta.y > 0 ? 5 : -5;
-                    let newB = Math.max(1, Math.min(100, BrightnessService.percentage + delta));
-                    BrightnessService.setBrightness(newB);
+                    BrightnessService.setBrightness(Math.max(1, Math.min(100, BrightnessService.percentage + delta)));
                 }
             }
 
             RowLayout {
                 anchors.fill: parent
-                anchors.leftMargin: Theme.scaled(10)
-                anchors.rightMargin: Theme.scaled(10)
+                anchors.leftMargin: Theme.scaled(14)
+                anchors.rightMargin: Theme.scaled(14)
                 spacing: Theme.scaled(10)
 
-                // Sun Icon
                 Text {
                     text: BrightnessService.percentage >= 60 ? "󰃠" : (BrightnessService.percentage >= 30 ? "󰃟" : "󰃞")
                     font.family: Theme.iconFont
-                    font.pixelSize: Theme.scaled(18)
+                    font.pixelSize: Theme.scaled(17)
                     color: Theme.accentColor
-                    Layout.alignment: Qt.AlignVCenter
                 }
 
-                // Interactive Slider Bar
-                Item {
-                    id: brightSliderTrack
-                    Layout.fillWidth: true
-                    height: Theme.scaled(24)
-
-                    Rectangle {
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
-                        height: Theme.scaled(8)
-                        radius: Theme.scaled(4)
-                        color: Qt.rgba(1, 1, 1, 0.10)
-                        antialiasing: true
-
-                        // Filled Portion
-                        Rectangle {
-                            height: parent.height
-                            width: parent.width * (Math.max(1, Math.min(100, BrightnessService.percentage)) / 100)
-                            radius: Theme.scaled(4)
-                            color: Theme.accentColor
-                            antialiasing: true
-                            Behavior on width { NumberAnimation { duration: Theme.animInstant; easing.type: Easing.OutCubic } }
-                        }
-                    }
-
-                    // Floating Handle Knob
-                    Rectangle {
-                        x: Math.max(0, Math.min(parent.width - width, (parent.width * (Math.max(1, Math.min(100, BrightnessService.percentage)) / 100)) - (width / 2)))
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: Theme.scaled(16)
-                        height: Theme.scaled(16)
-                        radius: Theme.scaled(8)
-                        color: "#ffffff"
-                        border.color: Theme.accentColor
-                        border.width: 2
-                        antialiasing: true
-                        scale: brightDragArea.pressed ? 1.2 : 1.0
-                        Behavior on scale { NumberAnimation { duration: Theme.animInstant } }
-                    }
-
-                    MouseArea {
-                        id: brightDragArea
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-
-                        function updateFromMouse(mouseX) {
-                            let fraction = Math.max(0.01, Math.min(1, mouseX / brightSliderTrack.width));
-                            let bright = Math.round(fraction * 100);
-                            BrightnessService.setBrightness(bright);
-                        }
-
-                        onPressed: (mouse) => updateFromMouse(mouse.x)
-                        onPositionChanged: (mouse) => { if (pressed) updateFromMouse(mouse.x); }
-                        onWheel: (wheel) => {
-                            let delta = wheel.angleDelta.y > 0 ? 5 : -5;
-                            let newB = Math.max(1, Math.min(100, BrightnessService.percentage + delta));
-                            BrightnessService.setBrightness(newB);
-                        }
-                    }
+                Text {
+                    text: "Brightness"
+                    font.pixelSize: Theme.scaled(11.5)
+                    font.weight: Font.Medium
+                    color: Theme.text
                 }
 
-                // Brightness Readout Text
+                Item { Layout.fillWidth: true }
+
                 Text {
                     text: BrightnessService.percentage + "%"
                     font.pixelSize: Theme.scaled(11)
                     font.family: "JetBrains Mono"
                     font.weight: Font.DemiBold
                     color: Theme.text
-                    Layout.preferredWidth: Theme.scaled(44)
-                    horizontalAlignment: Text.AlignRight
                 }
             }
         }
 
-        // --- NIGHT LIGHT INTENSITY SLIDER (Only shown when Night Light is ON) ---
+        // Night Light Warmth Capsule Slider (only when Night Light is ON)
         Rectangle {
-            id: nlSliderCard
+            id: nlCap
             visible: PowerToolsService.nightLight
             Layout.fillWidth: true
-            height: Theme.scaled(44)
-            implicitHeight: Theme.scaled(44)
-            Layout.preferredHeight: visible ? Theme.scaled(44) : 0
-            radius: Theme.scaled(12)
+            implicitHeight: Theme.scaled(36)
+            radius: Theme.scaled(14)
             color: Theme.cardBackground
             border.color: Qt.rgba(Theme.powerYellow.r, Theme.powerYellow.g, Theme.powerYellow.b, 0.35)
             border.width: 1
+            clip: true
+
+            readonly property real ratio: Math.max(0.05, Math.min(1, PowerToolsService.nightLightIntensity / 100.0))
+
+            Rectangle {
+                anchors.left: parent.left
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                width: Math.max(Theme.scaled(36), parent.width * nlCap.ratio)
+                radius: parent.radius
+                color: Qt.rgba(Theme.powerYellow.r, Theme.powerYellow.g, Theme.powerYellow.b, 0.25)
+                Behavior on width { NumberAnimation { duration: Theme.animInstant; easing.type: Easing.OutCubic } }
+            }
 
             MouseArea {
                 anchors.fill: parent
-                z: -1
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                function applyX(mx) {
+                    let frac = Math.max(0.05, Math.min(1, mx / Math.max(1, width)));
+                    PowerToolsService.setNightLightIntensity(Math.round(frac * 100));
+                }
+                onPressed: (mouse) => applyX(mouse.x)
+                onPositionChanged: (mouse) => { if (pressed) applyX(mouse.x); }
                 onWheel: (wheel) => {
-                    let delta = wheel.angleDelta.y > 0 ? 5 : -5;
-                    PowerToolsService.setNightLightIntensity(PowerToolsService.nightLightIntensity + delta);
+                    PowerToolsService.setNightLightIntensity(PowerToolsService.nightLightIntensity + (wheel.angleDelta.y > 0 ? 5 : -5));
                 }
             }
 
             RowLayout {
                 anchors.fill: parent
-                anchors.leftMargin: Theme.scaled(10)
-                anchors.rightMargin: Theme.scaled(10)
+                anchors.leftMargin: Theme.scaled(14)
+                anchors.rightMargin: Theme.scaled(14)
                 spacing: Theme.scaled(10)
 
-                // Night Light Warmth Icon (Clickable to Toggle Night Light)
-                Rectangle {
-                    width: Theme.scaled(28)
-                    height: Theme.scaled(28)
-                    radius: Theme.scaled(8)
-                    color: nlSliderIcoMouse.containsMouse ? Theme.cardBackgroundHover : "transparent"
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: "󰖔"
-                        font.family: Theme.iconFont
-                        font.pixelSize: Theme.scaled(18)
-                        color: Theme.powerYellow
-                    }
-
-                    MouseArea {
-                        id: nlSliderIcoMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: PowerToolsService.toggleNightLight()
-                    }
+                Text {
+                    text: "󰖔"
+                    font.family: Theme.iconFont
+                    font.pixelSize: Theme.scaled(16)
+                    color: Theme.powerYellow
                 }
-
-                // Interactive Slider Bar
-                Item {
-                    id: nlSliderTrack
-                    Layout.fillWidth: true
-                    height: Theme.scaled(24)
-
-                    Rectangle {
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
-                        height: Theme.scaled(8)
-                        radius: Theme.scaled(4)
-                        color: Qt.rgba(1, 1, 1, 0.10)
-
-                        // Filled Portion
-                        Rectangle {
-                            height: parent.height
-                            width: parent.width * (Math.max(0, Math.min(100, PowerToolsService.nightLightIntensity)) / 100)
-                            radius: Theme.scaled(4)
-                            color: Theme.powerYellow
-                            Behavior on width { NumberAnimation { duration: Theme.animInstant; easing.type: Easing.OutCubic } }
-                        }
-                    }
-
-                    // Floating Handle Knob
-                    Rectangle {
-                        x: Math.max(0, Math.min(parent.width - width, (parent.width * (Math.max(0, Math.min(100, PowerToolsService.nightLightIntensity)) / 100)) - (width / 2)))
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: Theme.scaled(16)
-                        height: Theme.scaled(16)
-                        radius: Theme.scaled(8)
-                        color: "#ffffff"
-                        border.color: Theme.powerYellow
-                        border.width: 2
-                        scale: nlDragArea.pressed ? 1.2 : 1.0
-                        Behavior on scale { NumberAnimation { duration: Theme.animInstant } }
-                    }
-
-                    MouseArea {
-                        id: nlDragArea
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-
-                        function updateFromMouse(mouseX) {
-                            let fraction = Math.max(0.05, Math.min(1.0, mouseX / nlSliderTrack.width));
-                            let intensity = Math.round(fraction * 100);
-                            PowerToolsService.setNightLightIntensity(intensity);
-                        }
-
-                        onPressed: (mouse) => updateFromMouse(mouse.x)
-                        onPositionChanged: (mouse) => { if (pressed) updateFromMouse(mouse.x); }
-                        onWheel: (wheel) => {
-                            let delta = wheel.angleDelta.y > 0 ? 5 : -5;
-                            PowerToolsService.setNightLightIntensity(PowerToolsService.nightLightIntensity + delta);
-                        }
-                    }
+                Text {
+                    text: "Warmth"
+                    font.pixelSize: Theme.scaled(11.5)
+                    font.weight: Font.Medium
+                    color: Theme.text
                 }
-
-                // Night Light Warmth Readout Text
+                Item { Layout.fillWidth: true }
                 Text {
                     text: PowerToolsService.nightLightTemp + "K"
                     font.pixelSize: Theme.scaled(11)
                     font.family: "JetBrains Mono"
                     font.weight: Font.DemiBold
                     color: Theme.powerYellow
-                    Layout.preferredWidth: Theme.scaled(48)
-                    horizontalAlignment: Text.AlignRight
                 }
             }
         }
     }
 
-    // ==========================================
-    // 4. SESSION / POWER FOOTER ROW
-    // ==========================================
-    RowLayout {
+    // 6. SCREEN TIME SECTION
+    Rectangle {
+        id: qsScreenTimeCard
+        visible: WidgetSettings.enableScreenTime
         Layout.fillWidth: true
-        spacing: Theme.scaled(8)
+        implicitHeight: qsStCol.implicitHeight + Theme.scaled(22)
+        radius: Theme.scaled(16)
+        color: qsStMouse.containsMouse ? Theme.cardBackgroundHover : Theme.cardBackground
+        border.color: qsStMouse.containsMouse ? Theme.accentColor : Theme.glassBorder
+        border.width: 1
 
-        Repeater {
-            model: [
-                { id: "lock",    icon: "󰌾", label: "Lock",    cmd: "loginctl lock-session" },
-                { id: "sleep",   icon: "󰒲", label: "Sleep",   cmd: "systemctl suspend" },
-                { id: "restart", icon: "󰑐", label: "Restart", cmd: "systemctl reboot" },
-                { id: "power",   icon: "󰐥", label: "Power",   cmd: "systemctl poweroff" }
-            ]
+        MouseArea {
+            id: qsStMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: {
+                QuickSettingsService.close();
+                ScreenTimeService.windowOpen = true;
+            }
+        }
 
-            delegate: Rectangle {
-                id: pwrBtn
+        ColumnLayout {
+            id: qsStCol
+            anchors.fill: parent
+            anchors.margins: Theme.scaled(11)
+            spacing: Theme.scaled(8)
+
+            RowLayout {
                 Layout.fillWidth: true
-                height: Theme.scaled(38)
-                implicitHeight: Theme.scaled(38)
-                Layout.preferredHeight: Theme.scaled(38)
-                radius: Theme.bubbleRadiusSmall
-                color: pwrBtnMouse.containsMouse
-                       ? (modelData.id === "power" ? Qt.rgba(Theme.powerRed.r, Theme.powerRed.g, Theme.powerRed.b, 0.25) : Theme.cardBackgroundHover)
-                       : Theme.cardBackground
-                border.color: Theme.glassBorder
-                border.width: 1
-                scale: pwrBtnMouse.pressed ? 0.95 : 1.0
-                Behavior on scale { NumberAnimation { duration: Theme.animInstant; easing.type: Easing.OutCubic } }
+                spacing: Theme.scaled(7)
 
-                RowLayout {
-                    anchors.centerIn: parent
-                    spacing: Theme.scaled(6)
+                Text {
+                    text: "󰔟"
+                    font.family: Theme.iconFont
+                    font.pixelSize: Theme.scaled(14)
+                    color: Theme.accentColor
+                }
+                Text {
+                    text: "Screen Time"
+                    color: Theme.text
+                    font.pixelSize: Theme.scaled(11.5)
+                    font.weight: Font.DemiBold
+                }
+                Item { Layout.fillWidth: true }
+                Text {
+                    text: ScreenTimeService.todayFormatted
+                    color: Theme.accentColor
+                    font.pixelSize: Theme.scaled(12.5)
+                    font.weight: Font.Bold
+                    font.family: "JetBrains Mono"
+                }
+                Text {
+                    text: "· " + Math.round(ScreenTimeService.dailyProgress * 100) + "%"
+                    color: Theme.subtext0
+                    font.pixelSize: Theme.scaled(10)
+                    font.family: "JetBrains Mono"
+                }
+            }
 
-                    Text {
-                        text: modelData.icon
-                        font.family: Theme.iconFont
-                        font.pixelSize: Theme.scaled(14)
-                        color: modelData.id === "power" ? Theme.powerRed : (pwrBtnMouse.containsMouse ? Theme.accentColor : Theme.text)
-                    }
+            SquigglyLine {
+                Layout.fillWidth: true
+                implicitHeight: Theme.scaled(10)
+                progress: Math.max(0, Math.min(1, ScreenTimeService.dailyProgress))
+                active: root.visible && ScreenTimeService.dailyProgress > 0
+                activeColor: Theme.accentColor
+                trackColor: Qt.rgba(1, 1, 1, 0.10)
+                strokeWidth: Theme.scaled(2.4)
+                trackWidth: Theme.scaled(2.0)
+                waveAmplitude: Theme.scaled(1.3)
+                waveFrequency: 0.22
+            }
 
-                    Text {
-                        text: modelData.label
-                        font.pixelSize: Theme.scaled(11)
-                        font.weight: Font.DemiBold
-                        color: Theme.text
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Theme.scaled(8)
+
+                Repeater {
+                    model: [
+                        { icon: "󰍹", label: "Session", val: ScreenTimeService.sessionFormatted, col: Theme.lavender },
+                        { icon: "󰅐", label: "Uptime",  val: ScreenTimeService.uptimeFormatted,  col: Theme.blue }
+                    ]
+
+                    Rectangle {
+                        required property var modelData
+                        Layout.fillWidth: true
+                        implicitHeight: Theme.scaled(28)
+                        radius: Theme.scaled(9)
+                        color: Qt.rgba(1, 1, 1, 0.05)
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: Theme.scaled(9)
+                            anchors.rightMargin: Theme.scaled(9)
+                            spacing: Theme.scaled(6)
+                            Text {
+                                text: modelData ? modelData.icon : ""
+                                font.family: Theme.iconFont
+                                font.pixelSize: Theme.scaled(12)
+                                color: modelData ? modelData.col : Theme.accentColor
+                            }
+                            Text {
+                                text: modelData ? modelData.label : ""
+                                color: Theme.subtext0
+                                font.pixelSize: Theme.scaled(10)
+                            }
+                            Item { Layout.fillWidth: true }
+                            Text {
+                                text: modelData ? modelData.val : ""
+                                color: Theme.text
+                                font.pixelSize: Theme.scaled(10.5)
+                                font.weight: Font.DemiBold
+                                font.family: "JetBrains Mono"
+                            }
+                        }
                     }
                 }
+            }
 
-                MouseArea {
-                    id: pwrBtnMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        QuickSettingsService.close();
-                        if (modelData.id === "lock") {
-                            LockService.lock();
-                        } else {
-                            PowerToolsService.runSessionCommand(modelData.cmd);
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: Theme.scaled(5)
+                visible: ScreenTimeService.appBreakdown && ScreenTimeService.appBreakdown.length > 0
+
+                Repeater {
+                    model: ScreenTimeService.appBreakdown.slice(0, 3)
+
+                    ColumnLayout {
+                        required property var modelData
+                        Layout.fillWidth: true
+                        spacing: Theme.scaled(2)
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Text {
+                                text: modelData ? (modelData.name || modelData.appId || "App") : ""
+                                color: Theme.text
+                                font.pixelSize: Theme.scaled(10.5)
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                            }
+                            Text {
+                                text: modelData ? (modelData.formatted || "") : ""
+                                color: Theme.subtext0
+                                font.pixelSize: Theme.scaled(10)
+                                font.family: "JetBrains Mono"
+                            }
+                        }
+
+                        Rectangle {
+                            Layout.fillWidth: true
+                            height: Theme.scaled(4)
+                            radius: height / 2
+                            color: Qt.rgba(1, 1, 1, 0.08)
+
+                            Rectangle {
+                                anchors.left: parent.left
+                                anchors.top: parent.top
+                                anchors.bottom: parent.bottom
+                                width: parent.width * (modelData ? Math.max(0.04, Math.min(1, modelData.ratio || 0)) : 0)
+                                radius: height / 2
+                                color: Theme.accentColor
+                            }
                         }
                     }
                 }

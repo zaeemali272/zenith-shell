@@ -122,7 +122,7 @@ Singleton {
     property real _lastPos: -1
     Timer {
         id: engineTimer
-        interval: 1000
+        interval: (trackedPlayer && trackedPlayer.playbackState === MprisPlaybackState.Playing) ? 1000 : 4000
         running: Mpris.players.values.length > 0
         repeat: true
         onTriggered: {

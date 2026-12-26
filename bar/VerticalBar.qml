@@ -138,7 +138,7 @@ PanelWindow {
     implicitWidth: vbar.railWidth
     implicitHeight: screen ? screen.height : Theme.screenHeight
     color: "transparent"
-    visible: !HyprlandService.isFullscreen && !LockService.locked
+    visible: Theme.barIsVertical && !HyprlandService.isFullscreen && !LockService.locked
 
     function formatSpeedShort(kb) {
         if (kb <= 0) return "0K";
@@ -1314,7 +1314,9 @@ PanelWindow {
                         Timer {
                             id: vCatTimer
                             property int frameCount: 0
-                            interval: {
+                            property int idleDecelStep: 0
+                            property bool idleSettled: false
+                            readonly property int baseInterval: {
                                 switch (PowerProfileService.currentProfile) {
                                     case "performance": return 80;
                                     case "turbo": return 50;
@@ -1323,9 +1325,31 @@ PanelWindow {
                                     default: return 200;
                                 }
                             }
-                            running: BarSettings.showCat && !HyprlandService.isFullscreen
+                            interval: Math.round(baseInterval * Math.pow(1.38, idleDecelStep))
+                            running: BarSettings.showCat && !HyprlandService.isFullscreen && (!IdleService.catPausedByIdle || !idleSettled)
                             repeat: true
-                            onTriggered: frameCount++
+                            onTriggered: {
+                                frameCount++;
+                                if (IdleService.catPausedByIdle) {
+                                    idleDecelStep = Math.min(5, idleDecelStep + 1);
+                                    if (idleDecelStep >= 4 && (frameCount % 4) === 0) {
+                                        idleSettled = true;
+                                    }
+                                } else {
+                                    idleDecelStep = 0;
+                                    idleSettled = false;
+                                }
+                            }
+                        }
+
+                        Connections {
+                            target: IdleService
+                            function onCatPausedByIdleChanged() {
+                                if (!IdleService.catPausedByIdle) {
+                                    vCatTimer.idleDecelStep = 0;
+                                    vCatTimer.idleSettled = false;
+                                }
+                            }
                         }
 
                         Timer {

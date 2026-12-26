@@ -288,6 +288,33 @@ QtObject {
     readonly property string memIcon: ""
     readonly property string tempIcon: ""
 
+    function formatWindowTitle(rawTitle, rawClass, style) {
+        let t = String(rawTitle || "").trim();
+        let c = String(rawClass || "").trim();
+        if (style === "app") {
+            let base = c;
+            if (base.indexOf(".") !== -1) {
+                let parts = base.split(".");
+                base = parts[parts.length - 1];
+            }
+            if (base === "" && t !== "") return t;
+            if (base === "") return "";
+            return base.charAt(0).toUpperCase() + base.slice(1);
+        }
+        if (style === "topic") {
+            if (t === "") return formatWindowTitle("", c, "app");
+            let seps = [" — ", " - ", " | ", " · "];
+            for (let i = 0; i < seps.length; i++) {
+                let idx = t.lastIndexOf(seps[i]);
+                if (idx > 0) {
+                    return t.slice(0, idx).trim();
+                }
+            }
+            return t;
+        }
+        return t !== "" ? t : c;
+    }
+
     function wifiIconForTier(tier) {
         if (iconStyle === "curved") {
             if (tier >= 4) return "󰤨";

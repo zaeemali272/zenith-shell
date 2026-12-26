@@ -133,11 +133,13 @@ def read_net(iface):
         pass
     return 0, 0
 
-INTERVAL = 1.5
+INTERVAL = 2.5
 last_t, last_i = read_cpu()
 iface = default_iface()
 last_rx, last_tx = read_net(iface)
 last_wall = time.monotonic()
+last_fs_check = 0.0
+cached_fs_perc = 0
 _startup_ppid = os.getppid()
 
 while True:
@@ -177,26 +179,28 @@ while True:
             load = float(f.read().split()[0])
         load_perc = int(round(load * 10))
 
-        fs_perc = 0
-        try:
-            best_perc = 0
-            for path in (os.path.expanduser("~"), "/home", "/"):
-                if not os.path.exists(path):
-                    continue
-                st = os.statvfs(path)
-                if st.f_blocks > 0:
-                    p = int(round(100.0 * (1.0 - (st.f_bavail / st.f_blocks))))
-                    if p > 0:
-                        best_perc = p
-                        break
-            fs_perc = best_perc
-        except Exception:
-            pass
+        now = time.monotonic()
+        if last_fs_check == 0.0 or (now - last_fs_check) >= 30.0:
+            try:
+                best_perc = 0
+                for path in (os.path.expanduser("~"), "/home", "/"):
+                    if not os.path.exists(path):
+                        continue
+                    st = os.statvfs(path)
+                    if st.f_blocks > 0:
+                        p = int(round(100.0 * (1.0 - (st.f_bavail / st.f_blocks))))
+                        if p > 0:
+                            best_perc = p
+                            break
+                cached_fs_perc = best_perc
+                last_fs_check = now
+            except Exception:
+                pass
+        fs_perc = cached_fs_perc
 
         # Re-resolve the route occasionally: wifi <-> ethernet switches change it.
         iface = default_iface()
         rx, tx = read_net(iface)
-        now = time.monotonic()
         dt = max(now - last_wall, 0.1)
         net_down = int(max(0, rx - last_rx) / 1024 / dt) if rx >= last_rx else 0
         net_up = int(max(0, tx - last_tx) / 1024 / dt) if tx >= last_tx else 0

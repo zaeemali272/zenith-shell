@@ -82,7 +82,7 @@ Item {
         if (Hyprland.focusedWorkspace && activeRawTitle !== "") return Hyprland.focusedWorkspace.id;
         return -1;
     }
-    readonly property string activeDisplayTitle: activeRawTitle !== "" ? activeRawTitle : activeRawClass
+    readonly property string activeDisplayTitle: Theme.formatWindowTitle(activeRawTitle, activeRawClass, BarSettings.activeWindowTitleStyle)
     readonly property string activeGlyph: {
         workspaceBar.updateCounter;
         let info = getAppInfo(activeRawClass, activeRawTitle);

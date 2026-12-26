@@ -49,17 +49,33 @@ PanelWindow {
     implicitHeight: Theme.barHeight
     implicitWidth: screen ? screen.width : Theme.screenWidth
     color: "transparent"
-    visible: !HyprlandService.isFullscreen && !LockService.locked
+    visible: !Theme.barIsVertical && !HyprlandService.isFullscreen && !LockService.locked
 
     property bool roamingCatDocked: BarSettings.roamingCatOnEventsOnly
     property bool roamingCatLanding: false
+    property real _lastRoamTimeMs: 0
 
     function triggerEventRoam() {
-        if (BarSettings.showCat && BarSettings.roamingCat && BarSettings.roamingCatOnEventsOnly && bar.roamingCatDocked) {
+        if (BarSettings.showCat && BarSettings.roamingCat && BarSettings.roamingCatOnEventsOnly && bar.roamingCatDocked && !IdleService.catPausedByIdle) {
+            let cooldownMs = BarSettings.roamingCatEventCooldownEnabled ? (Math.max(0, BarSettings.roamingCatEventCooldownSec) * 1000) : 0;
+            if (cooldownMs > 0 && bar._lastRoamTimeMs > 0 && (Date.now() - bar._lastRoamTimeMs) < cooldownMs) {
+                return;
+            }
+            bar._lastRoamTimeMs = Date.now();
+            roamingCat.inRecallPortal = false;
             roamingCat.x = roamingCat.startX;
             bar.roamingCatLanding = false;
             bar.roamingCatDocked = false;
         }
+    }
+
+    function triggerCatPortalRecall() {
+        if (!BarSettings.showCat || !BarSettings.roamingCat || !BarSettings.roamingCatHoverTeleport) return;
+        if (bar.roamingCatDocked || roamingCat.inRecallPortal || !roamingCat.activeVisible) return;
+        if (roamingCat.x >= roamingCat.approachX) return;
+        roamingCat.recallX = roamingCat.x;
+        roamingCat.recallP = 0.0;
+        roamingCat.inRecallPortal = true;
     }
 
     Connections {
@@ -260,7 +276,11 @@ PanelWindow {
             readonly property bool isPortalMode: (BarSettings.roamingCatStyle || "swoop") === "portal"
             readonly property bool inPortalZone: isPortalMode && activeZone !== null
             readonly property bool inRightPortal: inPortalZone && activeZone.isRight
-            readonly property bool isLeaping: !isPortalMode && activeZone !== null
+            property bool inRecallPortal: false
+            property real recallX: 0
+            property real recallP: 0
+            readonly property bool isAnyPortal: inPortalZone || inRecallPortal
+            readonly property bool isLeaping: !isPortalMode && !inRecallPortal && activeZone !== null
             readonly property bool isRocketLeap: isLeaping && activeZone.w > Theme.scaled(100)
             readonly property real jumpArc: isLeaping ? Math.sin(activeZone.p * Math.PI) : 0
             readonly property real jumpTilt: isLeaping ? (Math.cos(activeZone.p * Math.PI) * (isRocketLeap ? 10 : 6)) : 0
@@ -271,7 +291,8 @@ PanelWindow {
                 interval: BarSettings.roamingCatPauseSec > 0 ? (BarSettings.roamingCatPauseSec * 1000) : 900
                 repeat: false
                 onTriggered: {
-                    if (!BarSettings.roamingCatOnEventsOnly) {
+                    if (!BarSettings.roamingCatOnEventsOnly && !IdleService.catPausedByIdle) {
+                        bar._lastRoamTimeMs = Date.now();
                         roamingCat.x = roamingCat.startX;
                         bar.roamingCatLanding = false;
                         bar.roamingCatDocked = false;
@@ -279,16 +300,46 @@ PanelWindow {
                 }
             }
 
+            Connections {
+                target: IdleService
+                function onCatPausedByIdleChanged() {
+                    if (!IdleService.catPausedByIdle && bar.roamingCatDocked && !BarSettings.roamingCatOnEventsOnly && !roamDockedTimer.running) {
+                        roamDockedTimer.restart();
+                    }
+                }
+            }
+
             Timer {
                 id: roamMoveTimer
-                interval: 16
+                interval: 33
                 repeat: true
                 running: roamingCat.activeVisible
                 onTriggered: {
-                    let baseSpeed = Math.max(0.4, Theme.scale * BarSettings.roamingCatSpeed * 0.5);
-                    let speed = roamingCat.inPortalZone
-                        ? (baseSpeed * 3.0)
-                        : (roamingCat.isRocketLeap ? (baseSpeed * 2.6) : (roamingCat.isLeaping ? (baseSpeed * 1.35) : baseSpeed));
+                    if (roamingCat.inRecallPortal) {
+                        let np = roamingCat.recallP + 0.052;
+                        if (np >= 0.45 && !bar.roamingCatLanding) {
+                            bar.roamingCatLanding = true;
+                        }
+                        if (np >= 1.0) {
+                            roamingCat.inRecallPortal = false;
+                            roamingCat.x = roamingCat.dockX;
+                            bar.roamingCatDocked = true;
+                            bar.roamingCatLanding = false;
+                            bar._lastRoamTimeMs = Date.now();
+                            if (!BarSettings.roamingCatOnEventsOnly) {
+                                roamDockedTimer.restart();
+                            }
+                            return;
+                        }
+                        roamingCat.recallP = np;
+                        return;
+                    }
+                    let baseSpeed = Math.max(0.8, Theme.scale * BarSettings.roamingCatSpeed * 1.0);
+                    let speed = (roamingCat.inRightPortal && roamingCat.activeZone && roamingCat.activeZone.p >= 0.52)
+                        ? (baseSpeed * 0.55)
+                        : (roamingCat.inPortalZone
+                            ? (baseSpeed * 1.15)
+                            : (roamingCat.isRocketLeap ? (baseSpeed * 2.6) : (roamingCat.isLeaping ? (baseSpeed * 1.35) : baseSpeed)));
                     let nx = roamingCat.x + speed;
 
                     // Expand the battery/quick-settings pill as the cat leaps into it
@@ -300,6 +351,7 @@ PanelWindow {
                     if (nx >= roamingCat.dockX) {
                         bar.roamingCatDocked = true;
                         bar.roamingCatLanding = false;
+                        bar._lastRoamTimeMs = Date.now();
                         if (!BarSettings.roamingCatOnEventsOnly) {
                             roamDockedTimer.restart();
                         }
@@ -401,7 +453,7 @@ PanelWindow {
                 ? activeTl.workspace.id
                 : ((activeIpc && activeIpc.workspace && activeIpc.workspace.id !== undefined) ? activeIpc.workspace.id : -1)
             readonly property bool activeTlOnFocusedWs: !Hyprland.focusedWorkspace || activeTlWsId === -1 || activeTlWsId === Hyprland.focusedWorkspace.id
-            readonly property string displayTitle: activeTlOnFocusedWs ? (rawTitle !== "" ? rawTitle : rawClass) : ""
+            readonly property string displayTitle: activeTlOnFocusedWs ? Theme.formatWindowTitle(rawTitle, rawClass, BarSettings.activeWindowTitleStyle) : ""
             readonly property string symbolicGlyph: {
                 let c = (rawClass || "").toLowerCase();
                 let t = (rawTitle || "").toLowerCase();
@@ -833,6 +885,9 @@ PanelWindow {
         RowLayout {
             id: rightLayout
             anchors.right: parent.right
+            HoverHandler {
+                onHoveredChanged: if (hovered) bar.triggerCatPortalRecall()
+            }
             anchors.rightMargin: (Theme.barIsCombined
                 ? (Theme.barIsEdgeDocked ? Theme.scaled(12) : Theme.scaled(8))
                 : (Theme.barIsFilled ? Theme.scaled(8) : 0))
@@ -1120,49 +1175,133 @@ PanelWindow {
             right: true
         }
 
-        implicitHeight: Theme.barMarginTop + Theme.barHeight + Theme.scaled(26)
+        implicitHeight: Theme.barMarginTop + Theme.barHeight + Theme.scaled(48)
+
+        Item {
+            id: roamingCatClip
+            clip: roamingCat.isAnyPortal
+            x: {
+                if (roamingCat.inRecallPortal) return 0;
+                if (!roamingCat.inPortalZone || !roamingCat.activeZone) return 0;
+                if (roamingCat.inRightPortal) return 0;
+                if (roamingCat.activeZone.p >= 0.48) return bar.adaptiveSideInset + roamingCat.activeZone.e;
+                return 0;
+            }
+            y: 0
+            width: {
+                if (roamingCat.inRecallPortal) {
+                    if (roamingCat.recallP < 0.45) return Math.max(0, bar.adaptiveSideInset + roamingCat.recallX + roamingCat.width / 2);
+                    return parent.width;
+                }
+                if (!roamingCat.inPortalZone || !roamingCat.activeZone) return parent.width;
+                if (roamingCat.inRightPortal) return parent.width;
+                if (roamingCat.activeZone.p < 0.48) return Math.max(0, bar.adaptiveSideInset + roamingCat.activeZone.s);
+                return Math.max(0, parent.width - x);
+            }
+            height: {
+                if (roamingCat.inRecallPortal && roamingCat.recallP >= 0.45) {
+                    return Theme.barMarginTop + Theme.barHeight + Theme.scaled(5);
+                }
+                if (roamingCat.inRightPortal && roamingCat.activeZone && roamingCat.activeZone.p >= 0.48) {
+                    return Theme.barMarginTop + Theme.barHeight + Theme.scaled(5);
+                }
+                return parent.height;
+            }
 
         Item {
             id: roamingCatItem
             width: Theme.scaled(44)
             height: Theme.scaled(32)
             x: {
-                if (roamingCat.inRightPortal && roamingCat.activeZone && roamingCat.activeZone.p > 0.65) {
-                    return bar.adaptiveSideInset + roamingCat.dockX;
+                if (roamingCat.inRecallPortal) {
+                    if (roamingCat.recallP >= 0.48) {
+                        return bar.adaptiveSideInset + roamingCat.dockX + (roamingCat.width - width) / 2 - roamingCatClip.x;
+                    }
+                    let t = Math.min(1.0, roamingCat.recallP / 0.35);
+                    let targetX = roamingCat.recallX + roamingCat.width / 2 - width / 2;
+                    return bar.adaptiveSideInset + roamingCat.recallX + (targetX - roamingCat.recallX) * t - roamingCatClip.x;
                 }
-                return bar.adaptiveSideInset + roamingCat.x;
+                let absX = (roamingCat.inRightPortal && roamingCat.activeZone && roamingCat.activeZone.p >= 0.52)
+                    ? (bar.adaptiveSideInset + roamingCat.dockX + (roamingCat.width - width) / 2)
+                    : (bar.adaptiveSideInset + roamingCat.x);
+                return absX - roamingCatClip.x;
             }
             y: {
                 let baseY = Theme.barMarginTop + (Theme.barHeight - height) / 2;
-                if (roamingCat.inRightPortal && roamingCat.activeZone && roamingCat.activeZone.p > 0.65) {
-                    let t = Math.min(1.0, (roamingCat.activeZone.p - 0.65) / 0.35);
-                    let eased = 1.0 - Math.pow(1.0 - t, 3);
-                    return baseY + (1.0 - eased) * Theme.scaled(22);
+                if (roamingCat.inRecallPortal) {
+                    if (roamingCat.recallP >= 0.48) {
+                        let t = Math.min(1.0, (roamingCat.recallP - 0.48) / 0.52);
+                        let eased = 1.0 - Math.pow(1.0 - t, 2.4);
+                        let portalY = Theme.barMarginTop + Theme.barHeight + Theme.scaled(5) - height / 2;
+                        let hopArc = Math.sin(t * Math.PI) * Theme.scaled(6);
+                        return portalY + (baseY - portalY) * eased - hopArc;
+                    }
+                    return baseY;
                 }
-                return baseY + roamingCat.jumpArc * Theme.scaled(roamingCat.isRocketLeap ? 15 : 8);
+                if (roamingCat.inPortalZone && roamingCat.activeZone) {
+                    let p = roamingCat.activeZone.p;
+                    if (roamingCat.inRightPortal && p >= 0.52) {
+                        let t = Math.min(1.0, (p - 0.52) / 0.48);
+                        let eased = 1.0 - Math.pow(1.0 - t, 2.4);
+                        let portalY = Theme.barMarginTop + Theme.barHeight + Theme.scaled(5) - height / 2;
+                        let hopArc = Math.sin(t * Math.PI) * Theme.scaled(6);
+                        return portalY + (baseY - portalY) * eased - hopArc;
+                    }
+                    if (!roamingCat.inRightPortal && p >= 0.68) {
+                        let t = Math.min(1.0, (p - 0.68) / 0.32);
+                        return baseY - Math.sin(t * Math.PI) * Theme.scaled(9);
+                    }
+                    return baseY;
+                }
+                let swoopDip = Theme.barHeight * 0.55 + Theme.scaled(roamingCat.isRocketLeap ? 16 : 11);
+                return baseY + roamingCat.jumpArc * swoopDip;
             }
-            rotation: roamingCat.jumpTilt
+            rotation: {
+                if (roamingCat.inRecallPortal) {
+                    if (roamingCat.recallP < 0.35) return (roamingCat.recallP / 0.35) * 14;
+                    if (roamingCat.recallP >= 0.48) return -(1.0 - (roamingCat.recallP - 0.48) / 0.52) * 12;
+                    return 0;
+                }
+                if (roamingCat.inPortalZone && roamingCat.activeZone) {
+                    let p = roamingCat.activeZone.p;
+                    if (p < 0.25) return (p / 0.25) * 12;
+                    if (roamingCat.inRightPortal && p >= 0.52) return -(1.0 - (p - 0.52) / 0.48) * 12;
+                    if (p >= 0.68) return -(1.0 - (p - 0.68) / 0.32) * 14;
+                    return 0;
+                }
+                return roamingCat.jumpTilt;
+            }
             opacity: {
-                if (!roamingCat.inPortalZone) return 1.0;
-                let p = roamingCat.activeZone.p;
-                if (p < 0.22) return Math.max(0.0, 1.0 - p / 0.22);
-                if (roamingCat.inRightPortal) {
-                    if (p > 0.65) return Math.min(1.0, (p - 0.65) / 0.25);
+                if (roamingCat.inRecallPortal) {
+                    if (roamingCat.recallP < 0.35) return Math.max(0.0, 1.0 - Math.max(0.0, (roamingCat.recallP - 0.14) / 0.21));
+                    if (roamingCat.recallP >= 0.48) return Math.min(1.0, (roamingCat.recallP - 0.48) / 0.12);
                     return 0.0;
                 }
-                if (p > 0.78) return Math.max(0.0, (p - 0.78) / 0.22);
+                if (!roamingCat.inPortalZone) return 1.0;
+                let p = roamingCat.activeZone.p;
+                if (p < 0.28) return Math.max(0.0, 1.0 - Math.max(0.0, (p - 0.14) / 0.14));
+                if (roamingCat.inRightPortal) {
+                    if (p >= 0.52) return Math.min(1.0, (p - 0.52) / 0.10);
+                    return 0.0;
+                }
+                if (p >= 0.68) return Math.min(1.0, (p - 0.68) / 0.10);
                 return 0.0;
             }
             scale: {
+                if (roamingCat.inRecallPortal) {
+                    if (roamingCat.recallP < 0.35) return Math.max(0.45, 1.0 - (roamingCat.recallP / 0.35) * 0.55);
+                    if (roamingCat.recallP >= 0.48) return Math.min(1.0, 0.55 + ((roamingCat.recallP - 0.48) / 0.36) * 0.45);
+                    return 0.45;
+                }
                 if (!roamingCat.inPortalZone) return 1.0;
                 let p = roamingCat.activeZone.p;
-                if (p < 0.22) return Math.max(0.15, 1.0 - (p / 0.22) * 0.85);
+                if (p < 0.28) return Math.max(0.45, 1.0 - (p / 0.28) * 0.55);
                 if (roamingCat.inRightPortal) {
-                    if (p > 0.65) return Math.min(1.0, 0.20 + ((p - 0.65) / 0.35) * 0.80);
-                    return 0.15;
+                    if (p >= 0.52) return Math.min(1.0, 0.55 + ((p - 0.52) / 0.36) * 0.45);
+                    return 0.45;
                 }
-                if (p > 0.78) return Math.max(0.15, 0.15 + ((p - 0.78) / 0.22) * 0.85);
-                return 0.15;
+                if (p >= 0.68) return Math.min(1.0, 0.60 + ((p - 0.68) / 0.24) * 0.40);
+                return 0.45;
             }
 
             Image {
@@ -1238,9 +1377,11 @@ PanelWindow {
                 height: Theme.scaled(40)
                 z: -1
                 property real flicker: 0
-                NumberAnimation on flicker {
+                Timer {
+                    interval: 40
+                    repeat: true
                     running: roamFireCanvas.visible
-                    from: 0; to: Math.PI * 2; duration: 420; loops: Animation.Infinite
+                    onTriggered: roamFireCanvas.flicker = (roamFireCanvas.flicker + (Math.PI * 2) * (40 / 420)) % (Math.PI * 2)
                 }
                 onFlickerChanged: if (visible) requestPaint()
                 onPaint: {
@@ -1274,6 +1415,7 @@ PanelWindow {
                     return Theme.catColor;
                 }
             }
+        }
         }
 
         // Swirling Portal Vortexes (Portal Hop mode)
@@ -1343,15 +1485,18 @@ PanelWindow {
         PortalVortex {
             id: entryPortal
             property real lastX: 0
-            onXChanged: if (roamingCat.inPortalZone) lastX = x
+            onXChanged: if (roamingCat.isAnyPortal) lastX = x
+            readonly property bool entryOpen: (roamingCat.inRecallPortal && roamingCat.recallP < 0.52) || (roamingCat.inPortalZone && roamingCat.activeZone && roamingCat.activeZone.p < 0.45)
             visible: opacity > 0.01
             portalColor: "#38bdf8"
-            x: roamingCat.activeZone ? (bar.adaptiveSideInset + roamingCat.activeZone.s - width / 2 - Theme.scaled(8)) : lastX
+            x: roamingCat.inRecallPortal
+                ? (bar.adaptiveSideInset + roamingCat.recallX + roamingCat.width / 2 - width / 2)
+                : (roamingCat.activeZone ? (bar.adaptiveSideInset + roamingCat.activeZone.s - width / 2) : lastX)
             y: Theme.barMarginTop + (Theme.barHeight - height) / 2
-            opacity: roamingCat.inPortalZone ? 1.0 : 0.0
-            scale: roamingCat.inPortalZone ? 1.0 : 0.15
-            Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.InOutCubic } }
-            Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
+            opacity: entryOpen ? 1.0 : 0.0
+            scale: entryOpen ? 1.0 : 0.15
+            Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.InOutCubic } }
+            Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
         }
 
         PortalVortex {
@@ -1359,11 +1504,11 @@ PanelWindow {
             property real lastX: 0
             property real lastY: Theme.barMarginTop + (Theme.barHeight - height) / 2
             property bool lastHorizontal: false
-            readonly property bool portalOpen: roamingCat.inPortalZone || (roamingCat.isPortalMode && rightPortalHoldTimer.running)
+            readonly property bool portalOpen: (roamingCat.inRecallPortal && roamingCat.recallP > 0.35) || (roamingCat.inPortalZone && roamingCat.activeZone && roamingCat.activeZone.p > 0.48) || (roamingCat.isAnyPortal && rightPortalHoldTimer.running) || ((roamingCat.isPortalMode || BarSettings.roamingCatHoverTeleport) && rightPortalHoldTimer.running)
             Connections {
                 target: bar
                 function onRoamingCatDockedChanged() {
-                    if (bar.roamingCatDocked && roamingCat.isPortalMode) {
+                    if (bar.roamingCatDocked && (roamingCat.isPortalMode || BarSettings.roamingCatHoverTeleport)) {
                         exitPortal.lastHorizontal = true;
                         exitPortal.lastX = bar.adaptiveSideInset + roamingCat.dockX + (roamingCat.width - exitPortal.width) / 2;
                         exitPortal.lastY = Theme.barMarginTop + Theme.barHeight - Theme.scaled(3);
@@ -1373,31 +1518,29 @@ PanelWindow {
             }
             Timer {
                 id: rightPortalHoldTimer
-                interval: 180
+                interval: 360
                 repeat: false
             }
-            onXChanged: if (roamingCat.inPortalZone) lastX = x
-            onYChanged: if (roamingCat.inPortalZone) lastY = y
-            onHorizontalChanged: if (roamingCat.inPortalZone) lastHorizontal = horizontal
+            onXChanged: if (roamingCat.isAnyPortal) lastX = x
+            onYChanged: if (roamingCat.isAnyPortal) lastY = y
+            onHorizontalChanged: if (roamingCat.isAnyPortal) lastHorizontal = horizontal
             visible: opacity > 0.01
-            horizontal: roamingCat.inPortalZone ? roamingCat.inRightPortal : lastHorizontal
+            horizontal: roamingCat.inRecallPortal ? true : (roamingCat.inPortalZone ? roamingCat.inRightPortal : lastHorizontal)
             portalColor: "#fb923c"
             x: {
-                if (!roamingCat.activeZone) return lastX;
-                if (roamingCat.inRightPortal) {
+                if (roamingCat.inRecallPortal || roamingCat.inRightPortal) {
                     return bar.adaptiveSideInset + roamingCat.dockX + (roamingCat.width - width) / 2;
                 }
-                return bar.adaptiveSideInset + roamingCat.activeZone.e - width / 2 + Theme.scaled(8);
+                if (!roamingCat.activeZone) return lastX;
+                return bar.adaptiveSideInset + roamingCat.activeZone.e - width / 2;
             }
-            y: roamingCat.activeZone
-                ? (roamingCat.inRightPortal
-                    ? (Theme.barMarginTop + Theme.barHeight - Theme.scaled(3))
-                    : (Theme.barMarginTop + (Theme.barHeight - height) / 2))
-                : lastY
+            y: (roamingCat.inRecallPortal || (roamingCat.activeZone && roamingCat.inRightPortal))
+                ? (Theme.barMarginTop + Theme.barHeight - Theme.scaled(3))
+                : (roamingCat.activeZone ? (Theme.barMarginTop + (Theme.barHeight - height) / 2) : lastY)
             opacity: portalOpen ? 1.0 : 0.0
             scale: portalOpen ? 1.0 : 0.15
-            Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.InOutCubic } }
-            Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
+            Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.InOutCubic } }
+            Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
         }
     }
 }

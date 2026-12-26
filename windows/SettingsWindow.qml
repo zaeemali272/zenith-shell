@@ -75,6 +75,7 @@ MenuWindow {
                             { name: "Media", icon: "󰎆" },
                             { name: "Hyprland", icon: "󱓞" },
                             { name: "Displays", icon: "󰍹" },
+                            { name: "Lockscreen", icon: "󰌾" },
                             { name: "Tools & HUD", icon: "󱁤" }
                         ]
                         delegate: Rectangle {
@@ -229,6 +230,7 @@ MenuWindow {
                         Tabs.MediaTab { Layout.fillWidth: true }
                         Tabs.HyprlandTab { Layout.fillWidth: true }
                         Tabs.DisplayTab { Layout.fillWidth: true }
+                        Tabs.LockscreenTab { Layout.fillWidth: true }
                         Tabs.ToolsTab { Layout.fillWidth: true }
                     }
                 }

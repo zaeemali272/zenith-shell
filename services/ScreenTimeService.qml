@@ -222,7 +222,7 @@ Item {
 
     Timer {
         id: tickTimer
-        interval: 1000
+        interval: root.windowOpen ? 1000 : 15000
         repeat: true
         running: !LockService.locked
         onTriggered: {
@@ -239,7 +239,7 @@ Item {
 
             // Ignore long gaps caused by system suspend/sleep
             let deltaSec = Math.round((now - root._lastTickMs) / 1000);
-            let step = (deltaSec >= 1 && deltaSec <= 5) ? deltaSec : 1;
+            let step = (deltaSec >= 1 && deltaSec <= 60) ? deltaSec : Math.round(tickTimer.interval / 1000);
             root._lastTickMs = now;
 
             root.todaySeconds += step;
@@ -267,7 +267,7 @@ Item {
 
     Timer {
         id: uptimeTimer
-        interval: 15000
+        interval: root.windowOpen ? 15000 : 60000
         repeat: true
         running: true
         onTriggered: root.refreshUptime()

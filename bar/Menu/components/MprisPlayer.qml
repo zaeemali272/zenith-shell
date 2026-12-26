@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import QtQuick.Effects
 import Quickshell
 import Quickshell.Services.Mpris
+import "../../../components"
 import "../../../services"
 import "../../../"
 
@@ -33,9 +34,14 @@ Rectangle {
     }
 
     function formatTime(s) {
-        if (s < 0 || isNaN(s)) return "0:00"
-        let mins = Math.floor(s / 60); let secs = Math.floor(s % 60)
-        return mins + ":" + (secs < 10 ? "0" : "") + secs
+        if (s < 0 || isNaN(s)) return "0:00";
+        let total = Math.floor(s);
+        let hrs = Math.floor(total / 3600);
+        let mins = Math.floor((total % 3600) / 60);
+        let secs = total % 60;
+        let mm = (hrs > 0 && mins < 10) ? ("0" + mins) : ("" + mins);
+        let ss = (secs < 10 ? "0" : "") + secs;
+        return hrs > 0 ? (hrs + ":" + mm + ":" + ss) : (mm + ":" + ss);
     }
 
     // --- UI Layout ---
@@ -120,25 +126,55 @@ Rectangle {
 
             ColumnLayout {
                 Layout.fillWidth: true; spacing: 0
-                Slider {
-                    id: posSlider; Layout.fillWidth: true; 
+                Item {
+                    id: posSliderWrap
+                    Layout.fillWidth: true
                     Layout.preferredHeight: Theme.scaled(18)
-                    from: 0; to: (player && player.length > 0) ? player.length : 100
-                    value: mprisPlayer.currentPos
-                    onMoved: { if(player) player.position = value }
-                    padding: 0; leftPadding: 0; rightPadding: 0; topPadding: 0; bottomPadding: 0
-                    background: Rectangle {
-                        x: posSlider.leftPadding + Theme.scaled(6); y: posSlider.topPadding + (posSlider.availableHeight - height) / 2
-                        height: Theme.scaled(4); width: posSlider.availableWidth - Theme.scaled(12); radius: Theme.scaled(2); color: Qt.rgba(255, 255, 255, 0.08); border.color: Theme.glassBorder; border.width: 1
-                        antialiasing: true
-                        Rectangle { width: posSlider.visualPosition * parent.width; height: Theme.scaled(4); color: Theme.accentColor; radius: Theme.scaled(2); antialiasing: true }
+                    readonly property real ratio: (player && player.length > 0) ? Math.max(0, Math.min(1, mprisPlayer.currentPos / player.length)) : 0
+
+                    SquigglyLine {
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        anchors.leftMargin: Theme.scaled(4)
+                        anchors.rightMargin: Theme.scaled(4)
+                        height: Theme.scaled(14)
+                        progress: posSliderWrap.ratio
+                        active: mprisPlayer.visible && mprisPlayer.isActuallyPlaying
+                        activeColor: Theme.accentColor
+                        trackColor: Qt.rgba(255, 255, 255, 0.14)
+                        strokeWidth: Theme.scaled(2.4)
+                        trackWidth: Theme.scaled(2.0)
+                        waveAmplitude: Theme.scaled(1.4)
+                        waveFrequency: 0.24
                     }
-                    handle: Rectangle {
-                        x: posSlider.leftPadding + posSlider.visualPosition * (posSlider.availableWidth - width)
-                        y: posSlider.topPadding + (posSlider.availableHeight - height) / 2
+
+                    Rectangle {
+                        x: Theme.scaled(4) + posSliderWrap.ratio * Math.max(0, parent.width - Theme.scaled(8) - width)
+                        anchors.verticalCenter: parent.verticalCenter
                         width: Theme.scaled(10); height: Theme.scaled(10); radius: Theme.scaled(5); color: Theme.accentColor
-                        antialiasing: true
-                        visible: posSlider.hovered || posSlider.pressed
+                        visible: posSlider.containsMouse || posSlider.pressed
+                    }
+
+                    MouseArea {
+                        id: posSlider
+                        readonly property bool hovered: containsMouse
+                        anchors.fill: parent
+                        enabled: !mprisVolWrap.volOpen && !!(player && player.canSeek && player.length > 0)
+                        hoverEnabled: true
+                        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        function seekToX(mx) {
+                            if (!player || !player.canSeek || player.length <= 0) return;
+                            let pad = Theme.scaled(4);
+                            let usable = Math.max(1, width - pad * 2);
+                            let r = Math.max(0, Math.min(1, (mx - pad) / usable));
+                            let target = r * player.length;
+                            let cur = Number(player.position !== undefined ? player.position : mprisPlayer.currentPos) || 0;
+                            if (player.seek) player.seek(target - cur);
+                            else player.position = target;
+                        }
+                        onPressed: (mouse) => seekToX(mouse.x)
+                        onPositionChanged: (mouse) => { if (pressed) seekToX(mouse.x); }
                     }
                 }
                 RowLayout {
@@ -152,7 +188,36 @@ Rectangle {
             RowLayout {
                 Layout.fillWidth: true
                 RowLayout {
-                    spacing: Theme.scaled(6)
+                    spacing: Theme.scaled(4)
+                    Button {
+                        id: seekBackBtn
+                        visible: !mprisVolWrap.volOpen
+                        flat: true
+                        implicitWidth: Theme.scaled(30)
+                        implicitHeight: Theme.scaled(30)
+                        hoverEnabled: true
+                        enabled: !!(player && player.canSeek && player.length > 0)
+                        opacity: enabled ? 1.0 : 0.4
+                        HoverHandler { cursorShape: Qt.PointingHandCursor }
+                        onClicked: {
+                            if (!player || !player.canSeek || player.length <= 0) return;
+                            if (player.seek) player.seek(-10);
+                            else player.position = Math.max(0, Number(player.position || 0) - 10);
+                        }
+                        background: Rectangle {
+                            radius: height / 2
+                            color: seekBackBtn.pressed ? Theme.accentColor : (seekBackBtn.hovered ? Theme.cardBackgroundHover : "transparent")
+                            Behavior on color { ColorAnimation { duration: Theme.animFast } }
+                        }
+                        contentItem: Text {
+                            text: "󰒫"
+                            font.family: Theme.iconFont
+                            color: seekBackBtn.hovered ? Theme.accentColor : Theme.text
+                            font.pixelSize: Theme.scaled(16)
+                            horizontalAlignment: Text.AlignHCenter
+                            verticalAlignment: Text.AlignVCenter
+                        }
+                    }
                     Button { 
                         id: prevBtn
                         flat: true
@@ -244,6 +309,124 @@ Rectangle {
                             verticalAlignment: Text.AlignVCenter 
                             Behavior on color { ColorAnimation { duration: Theme.animFast } }
                         } 
+                    }
+                    Button {
+                        id: seekFwdBtn
+                        visible: !mprisVolWrap.volOpen
+                        flat: true
+                        implicitWidth: Theme.scaled(30)
+                        implicitHeight: Theme.scaled(30)
+                        hoverEnabled: true
+                        enabled: !!(player && player.canSeek && player.length > 0)
+                        opacity: enabled ? 1.0 : 0.4
+                        HoverHandler { cursorShape: Qt.PointingHandCursor }
+                        onClicked: {
+                            if (!player || !player.canSeek || player.length <= 0) return;
+                            if (player.seek) player.seek(10);
+                            else player.position = Math.min(player.length, Number(player.position || 0) + 10);
+                        }
+                        background: Rectangle {
+                            radius: height / 2
+                            color: seekFwdBtn.pressed ? Theme.accentColor : (seekFwdBtn.hovered ? Theme.cardBackgroundHover : "transparent")
+                            Behavior on color { ColorAnimation { duration: Theme.animFast } }
+                        }
+                        contentItem: Text {
+                            text: "󰒬"
+                            font.family: Theme.iconFont
+                            color: seekFwdBtn.hovered ? Theme.accentColor : Theme.text
+                            font.pixelSize: Theme.scaled(16)
+                            horizontalAlignment: Text.AlignHCenter
+                            verticalAlignment: Text.AlignVCenter
+                        }
+                    }
+                    RowLayout {
+                        id: mprisVolWrap
+                        spacing: volOpen ? Theme.scaled(6) : 0
+                        property real savedVol: 1.0
+                        readonly property bool canVol: player !== null && player.volume !== undefined
+                        readonly property real playerVol: canVol ? Math.max(0, Math.min(1, Number(player.volume))) : 1.0
+                        readonly property bool playerMuted: canVol && playerVol <= 0.01
+                        readonly property bool isHoveringAny: canVol && (mprisVolM.containsMouse || mprisVolDragM.containsMouse || mprisVolDragM.pressed)
+                        property bool volOpen: false
+                        onIsHoveringAnyChanged: {
+                            if (isHoveringAny) {
+                                mprisVolCloseTimer.stop();
+                                volOpen = true;
+                            } else {
+                                mprisVolCloseTimer.restart();
+                            }
+                        }
+                        Timer {
+                            id: mprisVolCloseTimer
+                            interval: 260
+                            onTriggered: if (!mprisVolWrap.isHoveringAny) mprisVolWrap.volOpen = false
+                        }
+
+                        Rectangle {
+                            implicitWidth: Theme.scaled(30)
+                            implicitHeight: Theme.scaled(30)
+                            radius: width / 2
+                            opacity: mprisVolWrap.canVol ? 1.0 : 0.4
+                            color: mprisVolWrap.volOpen ? Theme.cardBackgroundHover : "transparent"
+                            Text {
+                                anchors.centerIn: parent
+                                text: mprisVolWrap.playerMuted ? "󰖁" : (mprisVolWrap.playerVol < 0.5 ? "󰖀" : "󰕾")
+                                font.family: Theme.iconFont
+                                color: mprisVolWrap.playerMuted ? Theme.subtext0 : (mprisVolWrap.volOpen ? Theme.accentColor : Theme.text)
+                                font.pixelSize: Theme.scaled(16)
+                            }
+                            MouseArea {
+                                id: mprisVolM
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: mprisVolWrap.canVol ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                onClicked: {
+                                    if (!mprisVolWrap.canVol) return;
+                                    if (player.volume > 0.01) {
+                                        mprisVolWrap.savedVol = player.volume;
+                                        player.volume = 0;
+                                    } else {
+                                        player.volume = mprisVolWrap.savedVol > 0.05 ? mprisVolWrap.savedVol : 1.0;
+                                    }
+                                }
+                            }
+                        }
+
+                        // Inline Horizontal Slider
+                        Rectangle {
+                            visible: implicitWidth > 1
+                            implicitWidth: mprisVolWrap.volOpen ? Theme.scaled(78) : 0
+                            implicitHeight: Theme.scaled(24)
+                            radius: height / 2
+                            clip: true
+                            color: Qt.rgba(255, 255, 255, 0.10)
+                            border.color: Theme.glassBorder
+                            border.width: 1
+                            Behavior on implicitWidth { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+
+                            Rectangle {
+                                anchors.left: parent.left
+                                anchors.top: parent.top
+                                anchors.bottom: parent.bottom
+                                width: Math.max(Theme.scaled(8), parent.width * mprisVolWrap.playerVol)
+                                radius: parent.radius
+                                color: Qt.rgba(Theme.accentColor.r, Theme.accentColor.g, Theme.accentColor.b, 0.55)
+                            }
+
+                            MouseArea {
+                                id: mprisVolDragM
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                function applyX(mx) {
+                                    if (!mprisVolWrap.canVol) return;
+                                    let ratio = Math.max(0, Math.min(1, mx / Math.max(1, width)));
+                                    player.volume = ratio;
+                                }
+                                onPressed: (mouse) => applyX(mouse.x)
+                                onPositionChanged: (mouse) => { if (pressed) applyX(mouse.x); }
+                            }
+                        }
                     }
                 }
                 

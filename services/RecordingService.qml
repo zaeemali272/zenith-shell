@@ -124,9 +124,9 @@ Item {
     }
 
     Timer {
-        interval: 1000
+        interval: root.recording ? 1000 : 15000
         repeat: true
-        running: true
+        running: !LockService.locked
         onTriggered: {
             if (root.recording) root.elapsedSeconds++;
             if (!pollProc.running) pollProc.running = true;

@@ -291,7 +291,7 @@ Item {
                 visible: implicitWidth > 1
                 height: Theme.scaled(28)
                 implicitHeight: Theme.scaled(28)
-                implicitWidth: catSlotActive ? Theme.scaled(30) : 0
+                implicitWidth: catSlotActive ? Theme.scaled(26) : 0
                 Layout.preferredWidth: implicitWidth
                 Layout.preferredHeight: implicitHeight
                 Layout.alignment: Qt.AlignVCenter
@@ -311,9 +311,11 @@ Item {
                     width: Theme.scaled(46)
                     height: Theme.scaled(34)
                     property real flicker: 0
-                    NumberAnimation on flicker {
-                        running: dockedFireCanvas.visible
-                        from: 0; to: Math.PI * 2; duration: 420; loops: Animation.Infinite
+                    Timer {
+                        interval: 40
+                        repeat: true
+                        running: dockedFireCanvas.visible && !IdleService.catPausedByIdle
+                        onTriggered: dockedFireCanvas.flicker = (dockedFireCanvas.flicker + (Math.PI * 2) * (40 / 420)) % (Math.PI * 2)
                     }
                     onFlickerChanged: if (visible) requestPaint()
                     onPaint: {
@@ -338,7 +340,7 @@ Item {
                 Image {
                     id: catSprite
                     anchors.centerIn: parent
-                    anchors.horizontalCenterOffset: Theme.scaled(2)
+                    anchors.horizontalCenterOffset: 0
                     visible: BarSettings.showCat && (Theme.barIsVertical || !BarSettings.roamingCat || root.catDocked)
                     source: "../../assets/cat_f" + Math.floor(frameTimer.frameCount % 4) + ".png"
                     width: Theme.scaled(38)
@@ -360,7 +362,9 @@ Item {
                 Timer {
                     id: frameTimer
                     property int frameCount: 0
-                    interval: {
+                    property int idleDecelStep: 0
+                    property bool idleSettled: false
+                    readonly property int baseInterval: {
                         switch (PowerProfileService.currentProfile) {
                             case "performance": return 80;
                             case "turbo": return 50;
@@ -369,9 +373,31 @@ Item {
                             default: return 200;
                         }
                     }
-                    running: catSubBtn.visible && !HyprlandService.isFullscreen && !LockService.locked
+                    interval: Math.round(baseInterval * Math.pow(1.38, idleDecelStep))
+                    running: catSubBtn.visible && !HyprlandService.isFullscreen && !LockService.locked && (!IdleService.catPausedByIdle || !idleSettled)
                     repeat: true
-                    onTriggered: frameCount++
+                    onTriggered: {
+                        frameCount++;
+                        if (IdleService.catPausedByIdle) {
+                            idleDecelStep = Math.min(5, idleDecelStep + 1);
+                            if (idleDecelStep >= 4 && (frameCount % 4) === 0) {
+                                idleSettled = true;
+                            }
+                        } else {
+                            idleDecelStep = 0;
+                            idleSettled = false;
+                        }
+                    }
+                }
+
+                Connections {
+                    target: IdleService
+                    function onCatPausedByIdleChanged() {
+                        if (!IdleService.catPausedByIdle) {
+                            frameTimer.idleDecelStep = 0;
+                            frameTimer.idleSettled = false;
+                        }
+                    }
                 }
 
                 MouseArea {

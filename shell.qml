@@ -379,11 +379,50 @@ Scope {
     // boot saves memory and startup time, then stays cached for fast re-open).
     property bool _qsLoaded: false
     property bool _ccLoaded: false
+    property bool _diLoaded: false
+
+    Timer {
+        id: ccUnloadTimer
+        interval: 15000
+        repeat: false
+        onTriggered: if (!CenterState.qsVisible && !Variables.controlCenterOpen) _ccLoaded = false
+    }
+
+    Timer {
+        id: qsUnloadTimer
+        interval: 15000
+        repeat: false
+        onTriggered: if (!QuickSettingsService.qsVisible && !Variables.quickSettingsOpen) _qsLoaded = false
+    }
+
+    Timer {
+        id: diUnloadTimer
+        interval: 15000
+        repeat: false
+        onTriggered: if (!DynamicIslandService.active) _diLoaded = false
+    }
+
+    Connections {
+        target: DynamicIslandService
+        function onActiveChanged() {
+            if (DynamicIslandService.active) {
+                diUnloadTimer.stop();
+                _diLoaded = true;
+            } else {
+                diUnloadTimer.restart();
+            }
+        }
+    }
 
     Connections {
         target: CenterState
         function onQsVisibleChanged() {
-            if (CenterState.qsVisible) _ccLoaded = true;
+            if (CenterState.qsVisible) {
+                ccUnloadTimer.stop();
+                _ccLoaded = true;
+            } else {
+                ccUnloadTimer.restart();
+            }
         }
         function onToolRequested(toolName) {
             MenuService.closeAll();
@@ -395,7 +434,12 @@ Scope {
     Connections {
         target: QuickSettingsService
         function onQsVisibleChanged() {
-            if (QuickSettingsService.qsVisible) _qsLoaded = true;
+            if (QuickSettingsService.qsVisible) {
+                qsUnloadTimer.stop();
+                _qsLoaded = true;
+            } else {
+                qsUnloadTimer.restart();
+            }
         }
     }
 
@@ -431,14 +475,20 @@ Scope {
         id: screenCorners
     }
 
-    DynamicIslandOverlay {
-        id: dynamicIslandOverlay
+    Loader {
+        id: dynamicIslandLoader
+        active: _diLoaded || DynamicIslandService.active
+        sourceComponent: Component {
+            DynamicIslandOverlay {}
+        }
     }
 
     HyprlandFocusGrab {
         id: dynamicIslandGrab
         active: DynamicIslandService.active
-        windows: bar.item ? [bar.item, dynamicIslandOverlay] : [dynamicIslandOverlay]
+        windows: bar.item
+            ? (dynamicIslandLoader.item ? [bar.item, dynamicIslandLoader.item] : [bar.item])
+            : (dynamicIslandLoader.item ? [dynamicIslandLoader.item] : [])
         onCleared: {
             if (DynamicIslandService.active) {
                 DynamicIslandService.close();

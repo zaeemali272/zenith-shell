@@ -1,5 +1,6 @@
 import "../.."
 import "../../../"
+import "../../../components"
 import "../../../services"
 import QtQuick
 import QtQuick.Layouts
@@ -47,12 +48,27 @@ ColumnLayout {
                 color: "transparent"
                 border.width: 0
                 antialiasing: true
+                BatteryGlyph {
+                    anchors.centerIn: parent
+                    visible: !BatteryService.acOnline && BatteryService.status !== "charging"
+                    percentage: Math.max(0, Math.min(100, BatteryService.percentage))
+                    charging: false
+                    iconColor: BatteryService.percentage <= 15 ? Theme.red : Theme.accentColor
+                    scale: 1.8
+                }
                 Text {
                     anchors.centerIn: parent
-                    text: BatteryService.acOnline ? "󰚥" : "󰁹"
+                    visible: BatteryService.acOnline || BatteryService.status === "charging"
+                    text: Theme.pluggedIcon
                     font.family: Theme.iconFont
-                    font.pixelSize: Theme.scaled(36)
-                    color: (BatteryService.acOnline && BatteryService.status !== "charging") ? "#ffffff" : Theme.accentColor
+                    font.pixelSize: Theme.scaled(34)
+                    color: Theme.accentColor
+                    SequentialAnimation on opacity {
+                        running: BatteryService.status === "charging"
+                        loops: Animation.Infinite
+                        NumberAnimation { from: 1.0; to: 0.35; duration: 750; easing.type: Easing.InOutSine }
+                        NumberAnimation { from: 0.35; to: 1.0; duration: 750; easing.type: Easing.InOutSine }
+                    }
                 }
             }
 
@@ -71,13 +87,18 @@ ColumnLayout {
                 }
                 Text { text: (root.isLimitActive ? "Conservative" : BatteryService.status).toUpperCase(); font.pixelSize: Theme.scaled(10); font.weight: Font.DemiBold; color: Theme.subtext0 }
                 
-                Rectangle {
-                    Layout.fillWidth: true; Layout.topMargin: Theme.scaled(6); height: Theme.scaled(6); radius: Theme.scaled(3); color: Qt.rgba(1,1,1,0.08)
-                    Rectangle {
-                        width: parent.width * (BatteryService.percentage / 100); height: parent.height; radius: Theme.scaled(3)
-                        color: BatteryService.acOnline ? Theme.accentColor : (BatteryService.percentage <= 20 ? Theme.red : Theme.accentColor)
-                        Behavior on width { NumberAnimation { duration: 1000; easing.type: Easing.OutCubic } }
-                    }
+                SquigglyLine {
+                    Layout.fillWidth: true
+                    Layout.topMargin: Theme.scaled(6)
+                    implicitHeight: Theme.scaled(10)
+                    progress: Math.max(0, Math.min(1, BatteryService.percentage / 100.0))
+                    active: root.visible && BatteryService.acOnline && BatteryService.status === "charging"
+                    activeColor: BatteryService.acOnline ? Theme.accentColor : (BatteryService.percentage <= 20 ? Theme.red : Theme.accentColor)
+                    trackColor: Qt.rgba(1, 1, 1, 0.10)
+                    strokeWidth: Theme.scaled(2.4)
+                    trackWidth: Theme.scaled(2.0)
+                    waveAmplitude: Theme.scaled(1.3)
+                    waveFrequency: 0.22
                 }
             }
         }

@@ -510,6 +510,58 @@ ColumnLayout {
         }
 
         SettingRow {
+            label: "Window Text Format"
+            description: "Choose whether the active window/workspace label shows only the tab topic, app name, or complete title"
+            settingEnabled: BarSettings.showActiveWindow
+
+            Rectangle {
+                width: Shell.Theme.scaled(240)
+                height: Shell.Theme.scaled(32)
+                radius: Shell.Theme.scaled(9)
+                color: Shell.Theme.cardBackground
+                border.color: Shell.Theme.cardBorder
+                border.width: 1
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.margins: Shell.Theme.scaled(3)
+                    spacing: Shell.Theme.scaled(3)
+
+                    Repeater {
+                        model: [
+                            { id: "topic", label: "Topic" },
+                            { id: "app",   label: "App" },
+                            { id: "full",  label: "Full Title" }
+                        ]
+                        delegate: Rectangle {
+                            id: awStyleBtn
+                            required property var modelData
+                            readonly property bool active: (BarSettings.activeWindowTitleStyle || "full") === awStyleBtn.modelData.id
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            radius: Shell.Theme.scaled(6)
+                            color: active ? Shell.Theme.accentColor : (awStyleM.containsMouse ? Shell.Theme.cardBackgroundHover : "transparent")
+                            Text {
+                                anchors.centerIn: parent
+                                text: awStyleBtn.modelData.label
+                                font.pixelSize: Shell.Theme.scaled(10)
+                                font.weight: awStyleBtn.active ? Font.DemiBold : Font.Medium
+                                color: awStyleBtn.active ? Shell.Colors.on_primary : Shell.Theme.subtext0
+                            }
+                            MouseArea {
+                                id: awStyleM
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: BarSettings.activeWindowTitleStyle = awStyleBtn.modelData.id
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        SettingRow {
             label: "Show Volume & Brightness"
             description: "Display interactive volume and brightness percentage chips (scroll to adjust)"
             MaterialSwitch {
@@ -621,13 +673,48 @@ ColumnLayout {
         }
 
         SettingRow {
+            settingEnabled: BarSettings.showCat && BarSettings.roamingCat && BarSettings.roamingCatOnEventsOnly
+            label: "Enable Event Roam Cooldown"
+            description: BarSettings.roamingCatOnEventsOnly
+                ? "Wait for the cooldown interval before an event-triggered roam can repeat"
+                : "Available when Roam Only On Events is enabled"
+            MaterialSwitch {
+                checked: BarSettings.roamingCatEventCooldownEnabled
+                onClicked: BarSettings.roamingCatEventCooldownEnabled = checked
+                onToggled: BarSettings.roamingCatEventCooldownEnabled = checked
+            }
+        }
+
+        SettingRow {
+            settingEnabled: BarSettings.showCat && BarSettings.roamingCat && BarSettings.roamingCatOnEventsOnly && BarSettings.roamingCatEventCooldownEnabled
+            label: "Event Roam Cooldown (s)"
+            description: "Minimum seconds before an event-triggered roam can repeat"
+            NumberInput {
+                from: 1; to: 120; step: 1
+                value: BarSettings.roamingCatEventCooldownSec
+                onValueModified: (value) => BarSettings.roamingCatEventCooldownSec = value
+            }
+        }
+
+        SettingRow {
+            settingEnabled: BarSettings.showCat && BarSettings.roamingCat
+            label: "Portal Recall on Right Pill Hover"
+            description: "Teleport the roaming cat straight back to the right pill through a portal when hovering the right pill"
+            MaterialSwitch {
+                checked: BarSettings.roamingCatHoverTeleport
+                onClicked: BarSettings.roamingCatHoverTeleport = checked
+                onToggled: BarSettings.roamingCatHoverTeleport = checked
+            }
+        }
+
+        SettingRow {
             settingEnabled: BarSettings.showCat && BarSettings.roamingCat
             label: "Cat Run Speed"
             description: "How fast the roaming cat runs across the bar (1 = slow, 8 = fast)"
             NumberInput {
                 from: 1; to: 8; step: 1
                 value: Math.round(BarSettings.roamingCatSpeed)
-                onValueModified: BarSettings.roamingCatSpeed = value
+                onValueModified: (value) => BarSettings.roamingCatSpeed = value
             }
         }
 
@@ -640,7 +727,29 @@ ColumnLayout {
             NumberInput {
                 from: 0; to: 15; step: 1
                 value: BarSettings.roamingCatPauseSec
-                onValueModified: BarSettings.roamingCatPauseSec = value
+                onValueModified: (value) => BarSettings.roamingCatPauseSec = value
+            }
+        }
+
+        SettingRow {
+            settingEnabled: BarSettings.showCat
+            label: "Pause Cat on Inactivity"
+            description: "Slow down and pause the cat on her 1st frame when there is no cursor or keyboard movement"
+            MaterialSwitch {
+                checked: BarSettings.catIdlePauseEnabled
+                onClicked: BarSettings.catIdlePauseEnabled = checked
+                onToggled: BarSettings.catIdlePauseEnabled = checked
+            }
+        }
+
+        SettingRow {
+            settingEnabled: BarSettings.showCat && BarSettings.catIdlePauseEnabled
+            label: "Cat Inactivity Timeout (s)"
+            description: "Seconds with no cursor or keyboard movement before pausing the cat"
+            NumberInput {
+                from: 1; to: 300; step: 1
+                value: BarSettings.catIdlePauseSec
+                onValueModified: (value) => BarSettings.catIdlePauseSec = value
             }
         }
 
