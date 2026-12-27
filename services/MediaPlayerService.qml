@@ -272,6 +272,57 @@ Singleton {
         onTriggered: _initialized = true
     }
 
+    readonly property var _musicAppTokens: ["spotify", "youtube-music", "pear-desktop", "limusic", "elisa", "rhythmbox", "audacious", "clementine", "cmus", "mpd"]
+
+    function isMusicPlayer(player) {
+        if (!player) return false;
+        let id = (player.identity || "").toLowerCase();
+        let entry = (player.desktopEntry || "").toLowerCase();
+        for (let i = 0; i < _musicAppTokens.length; i++) {
+            let tok = _musicAppTokens[i];
+            if (id.includes(tok) || entry.includes(tok)) return true;
+        }
+        return false;
+    }
+
+    function earbudTargetPlayer() {
+        let players = Mpris.players.values;
+        if (!players || players.length === 0) return null;
+        if (MediaSettings.earbudsMediaFocus === "music_first") {
+            let playingMusic = players.find(p => p.playbackState === MprisPlaybackState.Playing && isMusicPlayer(p) && !isBlacklisted(p));
+            if (playingMusic) return playingMusic;
+            let anyMusic = players.find(p => isMusicPlayer(p) && !isBlacklisted(p));
+            if (anyMusic) return anyMusic;
+        }
+        if (service.trackedPlayer && !isBlacklisted(service.trackedPlayer)) return service.trackedPlayer;
+        let playingAny = players.find(p => p.playbackState === MprisPlaybackState.Playing && !isBlacklisted(p));
+        return playingAny || players[0];
+    }
+
+    readonly property string earbudTargetName: {
+        let p = earbudTargetPlayer();
+        return p ? (p.identity || "Unknown Player") : "No active player";
+    }
+
+    function handleEarbudAction(action) {
+        if (!MediaSettings.earbudsControlsEnabled) return;
+        let target = earbudTargetPlayer();
+        if (!target) return;
+        updateTrackedPlayer(target);
+        if (action === "play_pause") {
+            if (target.playPause) target.playPause();
+            else if (target.playbackState === MprisPlaybackState.Playing) target.pause();
+            else target.play();
+        } else if (action === "next") {
+            if (target.next) target.next();
+        } else if (action === "prev") {
+            if (target.previous) target.previous();
+        } else if (action === "stop") {
+            if (target.stop) target.stop();
+            else if (target.pause) target.pause();
+        }
+    }
+
     Component.onCompleted: {
         if (!service.mediaFocus) return;
         let players = Mpris.players.values;

@@ -61,7 +61,9 @@ Item {
                 "gapsIn", "gapsOut", "gapsWorkspaces", "borderSize", "rounding",
                 "activeOpacity", "inactiveOpacity", "dimInactive", "dimStrength",
                 "blurEnabled", "blurSize", "blurPasses", "blurVibrancy", "blurXray",
-                "shadowEnabled", "shadowRange", "barMargins"
+                "shadowEnabled", "shadowRange", "barMargins",
+                "gestureSwipeDistance", "gestureSwipeCancelRatio",
+                "gestureSwipeDirectionLock", "gestureSwipeCreateNew"
             ]
         },
         {
@@ -78,7 +80,7 @@ Item {
         {
             name: "media",
             obj: MediaSettings,
-            keys: ["truncateTrackTitle", "maxTrackTitleLength", "autoManageMediaFocus", "barMargins"]
+            keys: ["truncateTrackTitle", "maxTrackTitleLength", "autoManageMediaFocus", "barMargins", "earbudsControlsEnabled", "earbudsMediaFocus"]
         },
         {
             name: "notification",

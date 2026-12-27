@@ -29,6 +29,12 @@ Item {
     property bool shadowEnabled: true
     property int shadowRange: 12
 
+    // Touchpad Gestures
+    property int gestureSwipeDistance: 700
+    property real gestureSwipeCancelRatio: 0.15
+    property bool gestureSwipeDirectionLock: true
+    property bool gestureSwipeCreateNew: true
+
     // Pending batch queue so startup load / fast slider drags never drop updates
     property var _pendingUpdates: ({})
 
@@ -49,6 +55,10 @@ Item {
     onBlurXrayChanged: applyLua("decoration.blur.xray", blurXray)
     onShadowEnabledChanged: applyLua("decoration.shadow.enabled", shadowEnabled)
     onShadowRangeChanged: applyLua("decoration.shadow.range", shadowRange)
+    onGestureSwipeDistanceChanged: applyLua("gestures.workspace_swipe_distance", gestureSwipeDistance)
+    onGestureSwipeCancelRatioChanged: applyLua("gestures.workspace_swipe_cancel_ratio", Number(gestureSwipeCancelRatio.toFixed(2)))
+    onGestureSwipeDirectionLockChanged: applyLua("gestures.workspace_swipe_direction_lock", gestureSwipeDirectionLock)
+    onGestureSwipeCreateNewChanged: applyLua("gestures.workspace_swipe_create_new", gestureSwipeCreateNew)
     onBarMarginsChanged: {
         BarSettings.marginTop = barMargins;
         BarSettings.marginLeft = barMargins;

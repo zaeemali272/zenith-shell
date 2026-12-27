@@ -264,6 +264,14 @@ Scope {
             if (!GeneralSettings.enableJarvisOrb) return;
             if (!jarvisVisible) MenuService.closeAll();
             jarvisVisible = !jarvisVisible;
+        } else if (lowerAction === "media_play_pause") {
+            MediaPlayerService.handleEarbudAction("play_pause");
+        } else if (lowerAction === "media_next") {
+            MediaPlayerService.handleEarbudAction("next");
+        } else if (lowerAction === "media_prev") {
+            MediaPlayerService.handleEarbudAction("prev");
+        } else if (lowerAction === "media_stop") {
+            MediaPlayerService.handleEarbudAction("stop");
         } else if (lowerAction === "display" || lowerAction === "displays" || lowerAction === "resolution" || lowerAction === "project") {
             CenterState.toggle("Display");
         } else if (lowerAction === "settings" || lowerAction === "config") {

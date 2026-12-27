@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
 import "../../../Settings"
+import "../../../services"
 import "../components"
 import "../../../" as Shell
 
@@ -53,6 +54,59 @@ ColumnLayout {
                 BarSettings.marginRight = value;
             }
             Layout.preferredWidth: Shell.Theme.scaled(150)
+        }
+    }
+
+    Text { text: "Earbuds & Headset Controls"; font.pixelSize: 18; font.weight: Font.DemiBold; color: Shell.Theme.text; Layout.margins: 20; Layout.topMargin: 28 }
+
+    SettingRow {
+        label: "Enable Earbuds Controls"
+        description: "Route Bluetooth earbud and headset media taps (play/pause/skip) through Zenith"
+        MaterialSwitch {
+            checked: MediaSettings.earbudsControlsEnabled
+            onClicked: MediaSettings.earbudsControlsEnabled = checked
+            onToggled: MediaSettings.earbudsControlsEnabled = checked
+        }
+    }
+
+    SettingRow {
+        visible: MediaSettings.earbudsControlsEnabled
+        label: "Earbuds Media Focus"
+        description: "Choose whether earbuds control Spotify/YT-Music/Limusic first or the last played player (current target: " + MediaPlayerService.earbudTargetName + ")"
+        Row {
+            spacing: Shell.Theme.scaled(8)
+            Repeater {
+                model: [
+                    { id: "music_first", label: "Spotify / YT-Music First" },
+                    { id: "last_played", label: "Last Played Player" }
+                ]
+                delegate: Rectangle {
+                    readonly property bool isActive: MediaSettings.earbudsMediaFocus === modelData.id
+                    implicitWidth: focusLbl.implicitWidth + Shell.Theme.scaled(22)
+                    implicitHeight: Shell.Theme.scaled(32)
+                    radius: Shell.Theme.scaled(10)
+                    color: isActive ? Shell.Theme.accentColor : (focusM.containsMouse ? Shell.Theme.cardBackgroundHover : Shell.Theme.cardBackground)
+                    border.color: isActive ? Shell.Theme.accentColor : Shell.Theme.glassBorder
+                    border.width: 1
+
+                    Text {
+                        id: focusLbl
+                        anchors.centerIn: parent
+                        text: modelData.label
+                        font.pixelSize: Shell.Theme.scaled(11.5)
+                        font.weight: isActive ? Font.DemiBold : Font.Medium
+                        color: isActive ? Shell.Colors.on_primary : Shell.Theme.text
+                    }
+
+                    MouseArea {
+                        id: focusM
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: MediaSettings.earbudsMediaFocus = modelData.id
+                    }
+                }
+            }
         }
     }
 

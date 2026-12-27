@@ -26,6 +26,17 @@ MenuWindow {
                 mainContent.forceActiveFocus();
                 updateFocusForTab(CenterState.activeTab);
             });
+        } else {
+            MenuService.closeRequested();
+        }
+    }
+
+    onVisibleChanged: {
+        if (!visible) {
+            CenterState.activeTab = "Default";
+            CenterState.focusTool = "Todo";
+            CenterState.wallpaperSubTab = "Wallpaper";
+            CenterState.settingsSubTab = 0;
         }
     }
 

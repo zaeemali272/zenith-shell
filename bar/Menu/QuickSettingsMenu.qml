@@ -52,6 +52,13 @@ MenuWindow {
             Qt.callLater(() => mainContent.forceActiveFocus());
         } else {
             QuickSettingsService.menuHovered = false;
+            MenuService.closeRequested();
+        }
+    }
+
+    onVisibleChanged: {
+        if (!visible) {
+            QuickSettingsService.activeTab = "main";
         }
     }
 

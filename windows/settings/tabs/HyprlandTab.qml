@@ -228,5 +228,50 @@ ColumnLayout {
         }
     }
 
+    Text { text: "Touchpad Gestures"; font.pixelSize: 18; font.weight: Font.DemiBold; color: Shell.Theme.text; Layout.margins: 20; Layout.topMargin: 28 }
+
+    SettingRow {
+        label: "Workspace Swipe Distance"
+        description: "Touchpad travel distance (px) required to complete a workspace swipe"
+        NumberInput {
+            from: 200; to: 1500; step: 50
+            value: HyprlandSettings.gestureSwipeDistance
+            onValueModified: HyprlandSettings.gestureSwipeDistance = value
+            Layout.preferredWidth: Shell.Theme.scaled(150)
+        }
+    }
+
+    SettingRow {
+        label: "Swipe Cancel Ratio"
+        description: "Minimum swipe progress required before committing to the next workspace (" + Math.round(HyprlandSettings.gestureSwipeCancelRatio * 100) + "%)"
+        Slider {
+            from: 0.05; to: 0.50; stepSize: 0.05
+            value: HyprlandSettings.gestureSwipeCancelRatio
+            onMoved: HyprlandSettings.gestureSwipeCancelRatio = value
+            onValueChanged: if (pressed) HyprlandSettings.gestureSwipeCancelRatio = value
+            Layout.preferredWidth: Shell.Theme.scaled(180)
+        }
+    }
+
+    SettingRow {
+        label: "Swipe Direction Lock"
+        description: "Lock gesture axis after initial movement to prevent accidental diagonal swipes"
+        MaterialSwitch {
+            checked: HyprlandSettings.gestureSwipeDirectionLock
+            onClicked: HyprlandSettings.gestureSwipeDirectionLock = checked
+            onToggled: HyprlandSettings.gestureSwipeDirectionLock = checked
+        }
+    }
+
+    SettingRow {
+        label: "Create New Workspace on Swipe"
+        description: "Allow swiping past the last active workspace to open a fresh workspace"
+        MaterialSwitch {
+            checked: HyprlandSettings.gestureSwipeCreateNew
+            onClicked: HyprlandSettings.gestureSwipeCreateNew = checked
+            onToggled: HyprlandSettings.gestureSwipeCreateNew = checked
+        }
+    }
+
     Item { Layout.fillHeight: true }
 }

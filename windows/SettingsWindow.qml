@@ -29,6 +29,7 @@ MenuWindow {
 
     onVisibleChanged: {
         if (visible) settingsFlickable.forceActiveFocus();
+        else view.currentIndex = 0;
     }
 
     StyledRect {

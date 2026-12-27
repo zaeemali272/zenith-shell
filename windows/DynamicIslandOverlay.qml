@@ -420,7 +420,15 @@ PanelWindow {
             Rectangle {
                 id: launcherResultsView
                 width: parent.width
-                readonly property int listDesiredHeight: Math.min(Shell.Theme.scaled(368), Math.max(Shell.Theme.scaled(64), DynamicIslandService.displayedApps.length * Shell.Theme.scaled(54) + Shell.Theme.scaled(8)))
+                readonly property int listDesiredHeight: {
+                    let count = DynamicIslandService.displayedApps.length;
+                    if (count === 0) return Shell.Theme.scaled(64);
+                    if (DynamicIslandService.launcherGridView) {
+                        let rows = Math.ceil(count / 4);
+                        return Math.min(Shell.Theme.scaled(368), Math.max(Shell.Theme.scaled(104), rows * Shell.Theme.scaled(96) + Shell.Theme.scaled(8)));
+                    }
+                    return Math.min(Shell.Theme.scaled(368), Math.max(Shell.Theme.scaled(64), count * Shell.Theme.scaled(54) + Shell.Theme.scaled(8)));
+                }
                 height: listDesiredHeight + Shell.Theme.scaled(74)
                 implicitHeight: height
                 radius: Shell.Theme.scaled(16)
@@ -500,12 +508,162 @@ PanelWindow {
                             color: Shell.Theme.subtext0
                             Layout.rightMargin: Shell.Theme.scaled(4)
                         }
+
+                        // List / Grid view toggle
+                        Rectangle {
+                            Layout.preferredWidth: viewToggleRow.implicitWidth + Shell.Theme.scaled(14)
+                            Layout.preferredHeight: Shell.Theme.scaled(24)
+                            radius: 999
+                            color: DynamicIslandService.launcherGridView
+                                ? Shell.Theme.accentColor
+                                : (viewToggleMouse.containsMouse ? Shell.Theme.cardBackgroundHover : Shell.Theme.cardBackground)
+                            border.color: DynamicIslandService.launcherGridView ? Shell.Theme.accentColor : Shell.Theme.glassBorder
+                            border.width: 1
+                            Behavior on color { ColorAnimation { duration: Shell.Theme.animInstant } }
+
+                            Row {
+                                id: viewToggleRow
+                                anchors.centerIn: parent
+                                spacing: Shell.Theme.scaled(4)
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: DynamicIslandService.launcherGridView ? "󰕰" : "󰉹"
+                                    font.family: Shell.Theme.iconFont
+                                    font.pixelSize: Shell.Theme.scaled(11)
+                                    color: DynamicIslandService.launcherGridView ? Shell.Colors.on_primary : Shell.Theme.subtext1
+                                }
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: DynamicIslandService.launcherGridView ? "Grid" : "List"
+                                    font.pixelSize: Shell.Theme.scaled(10)
+                                    font.weight: Font.DemiBold
+                                    color: DynamicIslandService.launcherGridView ? Shell.Colors.on_primary : Shell.Theme.subtext1
+                                }
+                            }
+
+                            MouseArea {
+                                id: viewToggleMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: DynamicIslandService.launcherGridView = !DynamicIslandService.launcherGridView
+                            }
+                        }
                     }
 
                     // Main Results List
                     Item {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
+
+                        // Grid View (4 columns)
+                        GridView {
+                            id: appGridView
+                            FastWheel {}
+                            anchors.fill: parent
+                            clip: true
+                            model: DynamicIslandService.displayedApps
+                            cellWidth: Math.floor(width / 4)
+                            cellHeight: Shell.Theme.scaled(96)
+                            boundsBehavior: Flickable.StopAtBounds
+                            currentIndex: DynamicIslandService.selectedIndex
+                            visible: DynamicIslandService.launcherGridView && DynamicIslandService.displayedApps.length > 0
+
+                            ScrollBar.vertical: ScrollBar {
+                                parent: appGridView
+                                anchors.top: appGridView.top
+                                anchors.bottom: appGridView.bottom
+                                anchors.right: appGridView.right
+                                anchors.rightMargin: 1
+                                policy: ScrollBar.AsNeeded
+                                width: 3
+                                contentItem: Rectangle { radius: 999; color: Shell.Theme.accentColor; opacity: 0.6 }
+                            }
+
+                            delegate: Item {
+                                id: gridSlot
+                                width: appGridView.cellWidth
+                                height: appGridView.cellHeight
+                                required property var modelData
+                                required property int index
+                                readonly property bool isSelected: index === DynamicIslandService.selectedIndex
+                                readonly property bool hasGlyph: !!(modelData && (modelData.isMath || modelData.isTerminal || modelData.isAction || modelData.isWeb))
+
+                                Rectangle {
+                                    anchors.fill: parent
+                                    anchors.margins: Shell.Theme.scaled(3)
+                                    radius: Shell.Theme.scaled(12)
+                                    color: gridSlot.isSelected
+                                        ? Qt.rgba(Shell.Theme.accentColor.r, Shell.Theme.accentColor.g, Shell.Theme.accentColor.b, 0.22)
+                                        : (gridMouse.containsMouse ? Shell.Theme.cardBackgroundHover : Qt.rgba(1, 1, 1, 0.03))
+                                    border.color: gridSlot.isSelected ? Shell.Theme.accentColor : "transparent"
+                                    border.width: 1
+
+                                    Column {
+                                        anchors.centerIn: parent
+                                        width: parent.width - Shell.Theme.scaled(12)
+                                        spacing: Shell.Theme.scaled(6)
+
+                                        Item {
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            width: Shell.Theme.scaled(42)
+                                            height: Shell.Theme.scaled(42)
+
+                                            Text {
+                                                anchors.centerIn: parent
+                                                visible: gridSlot.hasGlyph
+                                                text: {
+                                                    if (!gridSlot.modelData) return "";
+                                                    if (gridSlot.modelData.isMath) return "󰪚";
+                                                    if (gridSlot.modelData.isTerminal) return "󰆍";
+                                                    if (gridSlot.modelData.glyph) return gridSlot.modelData.glyph;
+                                                    return "󰀻";
+                                                }
+                                                font.family: Shell.Theme.iconFont
+                                                font.pixelSize: Shell.Theme.scaled(20)
+                                                color: (gridSlot.modelData && (gridSlot.modelData.isMath || gridSlot.modelData.isAction || gridSlot.modelData.isWeb))
+                                                    ? Shell.Theme.accentColor
+                                                    : Shell.Theme.text
+                                            }
+
+                                            Loader {
+                                                anchors.centerIn: parent
+                                                width: Shell.Theme.scaled(30)
+                                                height: Shell.Theme.scaled(30)
+                                                active: !!(gridSlot.modelData && !gridSlot.hasGlyph)
+                                                sourceComponent: IconImage {
+                                                    appName: (gridSlot.modelData && gridSlot.modelData.name) ? gridSlot.modelData.name : ""
+                                                    desktopEntry: (gridSlot.modelData && gridSlot.modelData.id) ? gridSlot.modelData.id : ""
+                                                    iconName: (gridSlot.modelData && gridSlot.modelData.icon) ? gridSlot.modelData.icon : ""
+                                                }
+                                            }
+                                        }
+
+                                        Text {
+                                            width: parent.width
+                                            horizontalAlignment: Text.AlignHCenter
+                                            elide: Text.ElideRight
+                                            text: (gridSlot.modelData && gridSlot.modelData.name) ? gridSlot.modelData.name : "Unknown"
+                                            color: gridSlot.isSelected ? Shell.Theme.accentColor : Shell.Theme.text
+                                            font.pixelSize: Shell.Theme.scaled(11)
+                                            font.weight: gridSlot.isSelected ? Font.DemiBold : Font.Medium
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        id: gridMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onEntered: DynamicIslandService.selectedIndex = gridSlot.index
+                                        onClicked: {
+                                            let item = DynamicIslandService.displayedApps[gridSlot.index] || gridSlot.modelData;
+                                            DynamicIslandService.launchApp(item);
+                                        }
+                                    }
+                                }
+                            }
+                        }
 
                         ListView {
                             id: appListView
@@ -529,7 +687,7 @@ PanelWindow {
                                 contentItem: Rectangle { radius: 999; color: Shell.Theme.accentColor; opacity: 0.6 }
                             }
 
-                            visible: DynamicIslandService.displayedApps.length > 0
+                            visible: !DynamicIslandService.launcherGridView && DynamicIslandService.displayedApps.length > 0
 
                             delegate: Rectangle {
                                 id: appDelegate

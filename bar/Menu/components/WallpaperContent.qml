@@ -107,6 +107,8 @@ ColumnLayout {
         if (visible) {
             refreshThumbnails();
             loadCurrentWallpaper();
+        } else {
+            activeSubTab = "Wallpaper";
         }
     }
 

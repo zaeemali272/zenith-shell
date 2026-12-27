@@ -12,6 +12,10 @@ ColumnLayout {
 
     property int activeTab: 0
 
+    onVisibleChanged: {
+        if (!visible) activeTab = 0;
+    }
+
     readonly property var subTabs: [
         { name: "General", icon: "󰘚" },
         { name: "Bar", icon: "󰇄" },

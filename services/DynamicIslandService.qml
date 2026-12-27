@@ -42,6 +42,7 @@ QtObject {
     readonly property var emojiCategories: ["All", "Smileys", "People", "Animals", "Food", "Activities", "Travel", "Objects", "Symbols", "Flags"]
     readonly property var launcherCategories: ["All", "Apps", "Actions"]
     property string launcherCategory: "All"
+    property bool launcherGridView: false
 
     readonly property var systemActions: [
         { id: "act_settings", name: "Zenith Settings", genericName: "Configure Zenith shell, bar, and theme", glyph: "󰒓", keywords: "settings config preferences zenith", actionId: "settings_general" },
@@ -238,6 +239,8 @@ QtObject {
         query = "";
         selectedIndex = 0;
         deleteFocused = false;
+        launcherCategory = "All";
+        launcherGridView = false;
     }
 
     function toggle(mode) {
@@ -444,7 +447,7 @@ QtObject {
         let isActionPrefix = q.startsWith(">");
         let actionQuery = isActionPrefix ? q.slice(1).trim() : q;
 
-        // Empty query: show Actions if Actions tab selected, otherwise top apps
+        // Empty query: show Actions if Actions tab selected, all apps for Apps tab, otherwise top apps
         if (q === "") {
             if (launcherCategory === "Actions") {
                 displayedApps = systemActions.map(a => ({
@@ -456,6 +459,12 @@ QtObject {
                     badge: "ACTION",
                     id: a.id
                 }));
+            } else if (launcherCategory === "Apps") {
+                displayedApps = allAppsCache.slice().sort((a, b) => {
+                    let an = a.nameLower || "";
+                    let bn = b.nameLower || "";
+                    return an < bn ? -1 : (an > bn ? 1 : 0);
+                });
             } else {
                 displayedApps = topAppsCache;
             }
@@ -613,7 +622,7 @@ QtObject {
             });
         }
 
-        displayedApps = results.slice(0, 10);
+        displayedApps = results.slice(0, launcherCategory === "Apps" ? 50 : 10);
     }
 
     function runInTerminal(cmdText) {

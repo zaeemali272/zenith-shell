@@ -245,12 +245,13 @@ RowLayout {
         color: (Theme.barIsCombined && (DynamicIslandService.active || root.islandOsdActive || root.islandBatteryActive || root.islandDeviceActive || root.islandNotifActive))
             ? Qt.rgba(Colors.surface_container_lowest.r, Colors.surface_container_lowest.g, Colors.surface_container_lowest.b, 0.96)
             : Theme.pillColor
-        border.width: (DynamicIslandService.active || root.islandBatteryActive || root.islandDeviceActive || (root.islandNotifActive && root.islandNotifIsCall))
+        border.width: (DynamicIslandService.active || root.islandOsdActive || root.islandBatteryActive || root.islandDeviceActive || (root.islandNotifActive && root.islandNotifIsCall))
             ? 1
             : Theme.barPillBorderWidth
         border.color: {
-            if ((Theme.barIsFilled || Theme.barIsCombined) && !DynamicIslandService.active && !root.islandBatteryActive && !root.islandDeviceActive && !(root.islandNotifActive && root.islandNotifIsCall)) return "transparent";
+            if ((Theme.barIsFilled || Theme.barIsCombined) && !DynamicIslandService.active && !root.islandOsdActive && !root.islandBatteryActive && !root.islandDeviceActive && !(root.islandNotifActive && root.islandNotifIsCall)) return "transparent";
             if (DynamicIslandService.active) return Theme.accentColor;
+            if (root.islandOsdActive) return Qt.rgba(Theme.accentColor.r, Theme.accentColor.g, Theme.accentColor.b, 0.50);
             if (root.islandBatteryActive) return Qt.rgba(root.islandBatteryColor.r, root.islandBatteryColor.g, root.islandBatteryColor.b, 0.55);
             if (root.islandDeviceActive) {
                 let c = root.islandDeviceConnected ? root.iosGreen : root.iosRed;
@@ -799,18 +800,23 @@ RowLayout {
         RowLayout {
             id: dynamicIslandOsdContent
             anchors.fill: parent
-            anchors.leftMargin: Theme.scaled(12)
-            anchors.rightMargin: Theme.scaled(12)
+            anchors.leftMargin: Theme.scaled(8)
+            anchors.rightMargin: Theme.scaled(10)
             spacing: Theme.scaled(8)
             opacity: root.islandOsdActive ? 1.0 : 0.0
             visible: opacity > 0.01
             Behavior on opacity { NumberAnimation { duration: 120; easing.type: Easing.OutQuad } }
 
+            readonly property bool isMutedOrZero: root.islandOsdValue <= 0
+            readonly property bool isBoosted: root.islandOsdType === "volume" && root.islandOsdValue > 1.0
+            readonly property color osdAccent: isMutedOrZero ? Theme.powerRed : (isBoosted ? Theme.amber : Theme.accentColor)
+
+            // Themed icon
             Text {
-                font.family: Theme.iconFont
-                font.pixelSize: Theme.scaled(15)
-                color: (root.islandOsdValue <= 0) ? root.iosRed : "#ffffff"
                 Layout.alignment: Qt.AlignVCenter
+                font.family: Theme.iconFont
+                font.pixelSize: Theme.scaled(16)
+                color: dynamicIslandOsdContent.osdAccent
                 text: {
                     if (root.islandOsdType === "brightness") {
                         if (root.islandOsdValue <= 0.33) return "󰃞";
@@ -834,7 +840,7 @@ RowLayout {
                 id: islandOsdTrack
                 Layout.fillWidth: true
                 Layout.alignment: Qt.AlignVCenter
-                height: Theme.scaled(18)
+                height: Theme.scaled(20)
                 color: "transparent"
 
                 function setFromX(mouseX) {
@@ -860,19 +866,21 @@ RowLayout {
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    height: Theme.scaled(5)
+                    height: Theme.scaled(8)
                     radius: height / 2
-                    color: Qt.rgba(255, 255, 255, 0.16)
+                    color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
                     clip: true
 
                     Rectangle {
+                        id: osdFillBar
                         anchors.left: parent.left
                         anchors.top: parent.top
                         anchors.bottom: parent.bottom
                         width: Math.max(0, Math.min(parent.width, islandOsdTrack.visualPos * parent.width))
                         radius: parent.radius
-                        color: (root.islandOsdValue <= 0) ? root.iosRed : "#ffffff"
+                        color: dynamicIslandOsdContent.osdAccent
                         Behavior on width { enabled: !islandOsdMouse.pressed; SmoothedAnimation { velocity: 2200; duration: -1 } }
+                        Behavior on color { ColorAnimation { duration: Theme.animFast } }
                     }
                 }
 
@@ -897,7 +905,7 @@ RowLayout {
 
             Text {
                 text: (root.islandOsdType === "mic" && root.islandOsdValue <= 0) ? "MUTE" : (Math.round(root.islandOsdValue * 100) + "%")
-                color: (root.islandOsdValue <= 0) ? root.iosRed : "#ffffff"
+                color: dynamicIslandOsdContent.osdAccent
                 font.family: "JetBrains Mono"
                 font.weight: Font.DemiBold
                 font.pixelSize: Theme.scaled(11)

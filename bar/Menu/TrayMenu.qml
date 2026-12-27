@@ -28,6 +28,13 @@ PopupWindow {
         }
     }
 
+    Connections {
+        target: MenuService
+        function onCloseRequested() {
+            root.visible = false;
+        }
+    }
+
     implicitWidth: menuSurface.implicitWidth
     implicitHeight: menuSurface.implicitHeight + Theme.scaled(10)
 
