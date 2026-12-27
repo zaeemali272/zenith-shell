@@ -825,8 +825,8 @@ thunar_close_bg = "transparent" if is_plain_thunar else f"alpha({fg}, 0.08)"
 thunar_close_margin = "1px 2px" if is_plain_thunar else "0 18px 0 6px"
 thunar_close_size = "24px" if is_plain_thunar else "30px"
 thunar_sidebar_pad = "0 10px" if is_plain_thunar else "0 20px"
-thunar_sidebar_sel_bg = sel_color if is_plain_thunar else f"alpha({pri}, 0.15)"
-thunar_sidebar_sel_fg = fg if is_plain_thunar else pri
+thunar_sidebar_sel_bg = pri
+thunar_sidebar_sel_fg = on_pri
 thunar_view_bg = bg_dark if is_plain_thunar else surf_elevated
 thunar_view_radius = "0" if is_plain_thunar else "15px"
 thunar_view_margin = "0" if is_plain_thunar else "10px 15px 0 0"
@@ -838,8 +838,20 @@ thunar_status_radius = "0" if is_plain_thunar else "15px"
 thunar_status_margin = "0" if is_plain_thunar else "15px 5px 15px -10px"
 thunar_status_pad = "4px 12px" if is_plain_thunar else "10px 10px"
 thunar_status_backdrop_bg = bg_dark_backdrop if is_plain_thunar else surf_elevated_backdrop
-thunar_path_checked_bg = sel_color if is_plain_thunar else f"alpha({pri}, 0.15)"
-thunar_path_checked_fg = fg if is_plain_thunar else pri
+thunar_path_checked_bg = pri
+thunar_path_checked_fg = on_pri
+
+import base64
+check_svg_b64 = base64.b64encode(
+    f'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">'
+    f'<path d="M3.5 8.5 L6.5 11.5 L12.5 4.5" fill="none" stroke="{on_pri}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'
+    f'</svg>'.encode()
+).decode()
+indet_svg_b64 = base64.b64encode(
+    f'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">'
+    f'<path d="M4 8 L12 8" fill="none" stroke="{on_pri}" stroke-width="2.2" stroke-linecap="round"/>'
+    f'</svg>'.encode()
+).decode()
 
 gtk3_css = f"""/* ====================================================================
  * Zenith Shell - Orchis Borderless Material GTK 3 Theme & Thunar Styling
@@ -1065,32 +1077,67 @@ radiobutton button {{
 check,
 radio {{
     background: transparent;
-    background-color: transparent;
-    border: none;
+    background-color: alpha({fg}, 0.08);
+    border: 1.5px solid {outl};
     box-shadow: none;
-    color: {outl};
-    min-height: 20px;
-    min-width: 20px;
-    margin: 0 4px 0 0;
+    color: {on_pri};
+    min-height: 16px;
+    min-width: 16px;
+    margin: 0 6px 0 0;
     padding: 0;
+    -gtk-icon-shadow: none;
+    -gtk-icon-effect: none;
+    transition: all 120ms ease;
 }}
 
-check:checked,
-check:indeterminate {{
-    background: transparent;
-    background-color: transparent;
-    border: none;
+check {{
+    border-radius: 5px;
+}}
+
+radio {{
+    border-radius: 9999px;
+}}
+
+checkbutton:hover check,
+radiobutton:hover radio,
+check:hover,
+radio:hover {{
+    border-color: {pri};
+    background-color: alpha({pri}, 0.14);
+}}
+
+check:checked {{
+    background: {pri};
+    background-color: {pri};
+    border: 1.5px solid {pri};
     box-shadow: none;
-    color: {pri};
+    color: {on_pri};
+    -gtk-icon-source: url("data:image/svg+xml;base64,{check_svg_b64}");
+    -gtk-icon-shadow: none;
+    -gtk-icon-effect: none;
+}}
+
+check:indeterminate {{
+    background: {pri};
+    background-color: {pri};
+    border: 1.5px solid {pri};
+    box-shadow: none;
+    color: {on_pri};
+    -gtk-icon-source: url("data:image/svg+xml;base64,{indet_svg_b64}");
+    -gtk-icon-shadow: none;
+    -gtk-icon-effect: none;
 }}
 
 radio:checked,
 radio:indeterminate {{
-    background: transparent;
-    background-color: transparent;
-    border: none;
+    background: {on_pri};
+    background-color: {on_pri};
+    border: 4.5px solid {pri};
     box-shadow: none;
-    color: {pri};
+    color: {on_pri};
+    -gtk-icon-source: none;
+    -gtk-icon-shadow: none;
+    -gtk-icon-effect: none;
 }}
 
 check:disabled,
@@ -1558,7 +1605,6 @@ dialog box.content-area,
 box.dialog-vbox > box:not(.dialog-action-area),
 window.dialog > box > box:not(.dialog-action-area) {{
     padding: 12px 16px;
-    border-spacing: 8px;
 }}
 
 dialog .dialog-action-area,
@@ -1567,7 +1613,48 @@ box.dialog-action-area,
 actionbar {{
     padding: 10px 14px;
     margin: 0;
-    border-spacing: 8px;
+}}
+
+dialog entry,
+window.dialog entry {{
+    background-color: {surf_mid};
+    color: {fg};
+    border: 1.5px solid alpha({fg}, 0.14);
+    border-radius: 10px;
+    padding: 6px 10px;
+    box-shadow: none;
+    outline: none;
+}}
+
+dialog entry:focus,
+window.dialog entry:focus {{
+    border-color: {pri};
+    box-shadow: none;
+    outline: none;
+}}
+
+dialog entry selection,
+window.dialog entry selection {{
+    background-color: alpha({pri}, 0.32);
+    color: {fg};
+    border-radius: 4px;
+}}
+
+dialog .dialog-action-area button,
+.dialog-action-area button,
+box.dialog-action-area button {{
+    margin: 0 4px;
+    padding: 6px 16px;
+    border-radius: 10px;
+}}
+
+dialog .dialog-action-area button.suggested-action,
+dialog .dialog-action-area button.default,
+.dialog-action-area button.suggested-action,
+.dialog-action-area button.default {{
+    background-color: {pri};
+    color: {on_pri};
+    font-weight: 600;
 }}
 
 combobox button.combo:hover,
@@ -1614,6 +1701,8 @@ notebook tab {{
     padding: 6px 14px;
     margin: 2px 3px;
     border: none;
+    box-shadow: none;
+    outline: none;
     font-weight: 500;
     transition: all 120ms ease;
 }}
@@ -1621,11 +1710,14 @@ notebook tab {{
 notebook tab:hover {{
     background-color: {hover_color};
     color: #ffffff;
+    box-shadow: none;
 }}
 
 notebook tab:checked {{
     background-color: {sel_color};
     color: #ffffff;
+    box-shadow: none;
+    outline: none;
     font-weight: 600;
 }}
 
@@ -1928,6 +2020,7 @@ window.thunar toolbar button:not(.path-bar-button):not(.slider-button):hover,
     border-radius: 10px;
     background: none;
     background-color: transparent;
+    font-weight: normal;
     transition: all ease 300ms;
 }}
 
@@ -1938,13 +2031,34 @@ window.thunar toolbar button:not(.path-bar-button):not(.slider-button):hover,
 }}
 
 .thunar .sidebar .view:selected,
+.thunar .sidebar .view:selected:focus,
+.thunar .sidebar .view:selected:backdrop,
 .thunar .sidebar treeview:selected,
+.thunar .sidebar treeview:selected:focus,
+.thunar .sidebar treeview:selected:backdrop,
 .thunar .sidebar treeview.view:selected,
-.thunar .shortcuts-pane treeview:selected {{
+.thunar .sidebar treeview.view:selected:focus,
+.thunar .sidebar treeview.view:selected:backdrop,
+.thunar .shortcuts-pane treeview:selected,
+.background.csd.thunar .sidebar .view:selected,
+.background.csd.thunar .sidebar .view:selected:focus,
+.background.csd.thunar .sidebar .view:selected:backdrop,
+.background.csd.thunar .sidebar treeview.view:selected,
+.background.csd.thunar .sidebar treeview.view:selected:focus,
+.background.csd.thunar .sidebar treeview.view:selected:backdrop {{
     background: {thunar_sidebar_sel_bg};
+    background-color: {thunar_sidebar_sel_bg};
     color: {thunar_sidebar_sel_fg};
-    font-weight: 600;
+    font-weight: bold;
     border-radius: 10px;
+}}
+
+.thunar .sidebar .view:selected *,
+.thunar .sidebar treeview.view:selected *,
+.background.csd.thunar .sidebar .view:selected *,
+.background.csd.thunar .sidebar treeview.view:selected * {{
+    color: {thunar_sidebar_sel_fg};
+    font-weight: bold;
 }}
 
 /* Paned separator between sidebar and main view */
@@ -1968,8 +2082,8 @@ entry.path-bar-entry,
     background-color: {surf_elevated};
     color: {fg};
     border-radius: 10px;
-    padding: 5px 14px;
-    min-height: 28px;
+    padding: 2px 12px;
+    min-height: 20px;
     border: none;
     box-shadow: none;
 }}
@@ -1986,8 +2100,11 @@ window.thunar .path-bar,
 window.thunar .location-bar,
 .thunar .path-bar,
 .thunar .location-bar {{
+    background-color: {surf_elevated};
     border-radius: 10px;
-    min-height: 28px;
+    min-height: 25px;
+    margin: 3px 0;
+    padding: 0;
 }}
 
 window.thunar .path-bar button:not(.check):not(.radio),
@@ -1997,9 +2114,10 @@ window.thunar .path-bar-button:not(.check):not(.radio),
 .thunar .location-bar button,
 .thunar .path-bar-button {{
     margin: 0;
-    padding: 5px 8px;
-    min-width: 18px;
-    min-height: 28px;
+    padding: 3px 8px;
+    min-width: 24px;
+    min-height: 25px;
+    border-radius: 8px;
     color: {fg};
     transition: all ease 0.4s;
 }}
@@ -2023,25 +2141,39 @@ window.thunar .location-bar button arrow,
 .thunar .path-bar button:disabled,
 .thunar .location-bar button:disabled,
 .thunar .path-bar button:disabled image,
-.thunar .location-bar button:disabled image {{
+.thunar .location-bar button:disabled image,
+.thunar .path-bar button:disabled arrow,
+.thunar .location-bar button:disabled arrow {{
     min-width: 14px;
     min-height: 14px;
-    color: alpha({fg}, 0.65);
+    color: alpha({fg}, 0.78);
     opacity: 1;
+    -gtk-icon-effect: none;
 }}
 
 .thunar .location-button.toggle:checked,
 .thunar .path-bar-button.toggle:checked,
 .thunar .path-bar-button:checked,
 .thunar .path-bar-button:active {{
-    padding: 5px 22px;
+    padding: 3px 16px;
+    border-radius: 8px;
     background: {thunar_path_checked_bg};
+    background-color: {thunar_path_checked_bg};
     color: {thunar_path_checked_fg};
     box-shadow: none;
 }}
 
+.thunar .location-button.toggle:checked *,
+.thunar .path-bar-button.toggle:checked *,
+.thunar .path-bar-button:checked *,
+.thunar .path-bar-button:active * {{
+    color: {thunar_path_checked_fg};
+}}
+
 .thunar .location-button.path-bar-button:not(:checked),
-.thunar .path-bar-button:not(:checked) {{
+.thunar .path-bar-button:not(:checked),
+window.thunar .path-bar button:not(:checked),
+window.thunar .location-bar button:not(:checked) {{
     background-color: {surf_elevated};
     color: {fg};
 }}
@@ -2054,7 +2186,8 @@ window.thunar .location-bar button arrow,
 
 .thunar .location-button.toggle+.location-button.toggle:checked {{
     margin-left: 0px;
-    padding: 0 25px;
+    padding: 3px 16px;
+    border-radius: 8px;
 }}
 
 /* Thunar Main File View Frame */
@@ -2133,9 +2266,9 @@ treeview.view:selected:backdrop,
 .view:selected,
 .view:selected:focus,
 .view:selected:backdrop,
-*:selected,
-*:selected:focus,
-*:selected:backdrop {{
+*:selected:not(colorswatch),
+*:selected:focus:not(colorswatch),
+*:selected:backdrop:not(colorswatch) {{
     background-color: {sel_color};
     background: {sel_color};
     color: #ffffff;
@@ -2144,6 +2277,95 @@ treeview.view:selected:backdrop,
     box-shadow: none;
     -gtk-icon-effect: none;
     -gtk-icon-shadow: none;
+}}
+
+colorswatch overlay {{
+    background: transparent;
+    background-color: transparent;
+    border: none;
+    box-shadow: none;
+}}
+
+colorswatch:selected,
+colorswatch:checked {{
+    outline: 2px solid #ffffff;
+    outline-offset: -2px;
+}}
+
+/* GTK FileChooser Dialog Polish (seamless multi-column rows + headerbar buttons) */
+filechooser treeview.view:selected,
+filechooser treeview.view:selected:focus,
+filechooser treeview.view:selected:backdrop,
+filechooser treeview.view:hover,
+dialog.filechooser treeview.view:selected,
+dialog.filechooser treeview.view:hover {{
+    border-radius: 0px;
+}}
+
+filechooser placessidebar,
+filechooser placessidebar viewport,
+filechooser placessidebar list,
+filechooser .sidebar,
+filechooser .sidebar viewport,
+filechooser .sidebar list,
+dialog.filechooser placessidebar,
+dialog.filechooser placessidebar viewport,
+dialog.filechooser placessidebar list {{
+    background-color: {bg_dark};
+    background: {bg_dark};
+    border: none;
+    box-shadow: none;
+}}
+
+filechooser placessidebar row,
+filechooser .sidebar treeview.view {{
+    background-color: transparent;
+    border-radius: 10px;
+    margin: 2px 6px;
+}}
+
+filechooser placessidebar row:selected,
+filechooser .sidebar treeview.view:selected {{
+    background-color: {sel_color};
+    color: #ffffff;
+}}
+
+filechooser placessidebar row:hover:not(:selected),
+filechooser .sidebar treeview.view:hover:not(:selected) {{
+    background-color: alpha({fg}, 0.1);
+}}
+
+filechooser .path-bar,
+filechooser box.path-bar {{
+    min-height: 24px;
+    padding: 0;
+    margin: 0;
+}}
+
+filechooser .path-bar button,
+filechooser .path-bar button.toggle,
+filechooser box.path-bar button {{
+    min-height: 22px;
+    padding: 2px 8px;
+    margin: 2px 1px;
+    border-radius: 8px;
+}}
+
+filechooser headerbar button.text-button:not(.suggested-action):not(.destructive-action) {{
+    background-color: {surf_elevated};
+    color: {fg};
+    border-radius: 10px;
+    padding: 5px 14px;
+}}
+
+filechooser headerbar button.text-button:not(.suggested-action):not(.destructive-action):hover {{
+    background-color: {hover_color};
+    color: #ffffff;
+}}
+
+filechooser headerbar button.suggested-action {{
+    border-radius: 10px;
+    padding: 5px 16px;
 }}
 
 /* Rubberband / Cursor Selection Box - Exact Match to Selected Item Background */

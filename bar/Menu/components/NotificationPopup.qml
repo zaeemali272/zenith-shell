@@ -16,7 +16,7 @@ PanelWindow {
     property bool isInputActive: false
 
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.exclusionMode: ExclusionMode.Auto
+    WlrLayershell.exclusionMode: ExclusionMode.Ignore
     WlrLayershell.keyboardFocus: popupStack.isInputActive ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     WlrLayershell.namespace: "notifications"
 
@@ -27,7 +27,9 @@ PanelWindow {
     }
 
     WlrLayershell.margins {
-        top: (Theme.barIsVertical ? 0 : (Theme.barMarginTop + Theme.barHeight + Theme.barMarginBottom)) + (osdPopup.visible ? (osdPopup.implicitHeight + Theme.scaled(16)) : Theme.scaled(10))
+        top: popupStack.isFullscreen
+            ? Theme.scaled(12)
+            : (Theme.barIsVertical ? Theme.scaled(12) : (Theme.barMarginTop + Theme.barHeight + Theme.scaled(12)))
         right: Theme.scaled(10)
     }
 

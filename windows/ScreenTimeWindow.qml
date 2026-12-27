@@ -22,7 +22,7 @@ MenuWindow {
         width: Math.min(parent.width - Shell.Theme.scaled(48), Shell.Theme.scaled(500))
         height: Math.min(parent.height - Shell.Theme.scaled(72), Shell.Theme.scaled(580))
         radius: Shell.Theme.scaled(22)
-        color: Shell.Theme.glassBackground
+        color: Shell.Theme.settingsBackground
         border.color: Shell.Theme.glassBorder
         border.width: 1
         clip: true

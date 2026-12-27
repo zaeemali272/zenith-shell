@@ -116,6 +116,11 @@ Singleton {
             service.currentTrackId = ""; 
             service._lastPos = -1;
         }
+
+        service.isActuallyPlaying = (newPlayer.playbackState === MprisPlaybackState.Playing);
+        if (!_isResetting && newPlayer.position !== undefined) {
+            service.currentPos = Number(newPlayer.position);
+        }
     }
 
     // --- Heartbeat Engine ---
@@ -152,7 +157,7 @@ Singleton {
             
             if (trackedPlayer.playbackState === MprisPlaybackState.Playing) {
                 if (isFickle(trackedPlayer)) {
-                    isActuallyPlaying = (currentState && currentState.advancing && !currentState.stalled);
+                    isActuallyPlaying = !(currentState && currentState.stalled);
                 } else {
                     isActuallyPlaying = true;
                 }
@@ -206,6 +211,9 @@ Singleton {
                 let next = players.find(p => p.playbackState === MprisPlaybackState.Playing && !isBlacklisted(p));
                 
                 service.trackedPlayer = next ? next : (players.length > 0 ? players[0] : null);
+                service.isActuallyPlaying = service.trackedPlayer
+                    ? (service.trackedPlayer.playbackState === MprisPlaybackState.Playing)
+                    : false;
             }
         }
         delegate: Connections {
@@ -214,6 +222,12 @@ Singleton {
             
             function onPlaybackStateChanged() {
                 if (modelData.playbackState === MprisPlaybackState.Playing) {
+                    _playerStates[modelData.identity] = {
+                        pos: modelData.position,
+                        advancing: true,
+                        lastMove: Date.now(),
+                        stalled: false
+                    };
                     updateTrackedPlayer(modelData);
                 } else if (service.trackedPlayer === modelData && service.mediaFocus) {
                     let players = Mpris.players.values;
@@ -223,6 +237,15 @@ Singleton {
                         updateTrackedPlayer(active);
                     }
                 }
+                if (service.trackedPlayer) {
+                    service.isActuallyPlaying = (service.trackedPlayer.playbackState === MprisPlaybackState.Playing);
+                    if (!_isResetting && service.trackedPlayer.position !== undefined) {
+                        service.currentPos = Number(service.trackedPlayer.position);
+                    }
+                } else {
+                    service.isActuallyPlaying = false;
+                }
+                engineTimer.restart();
             }
             
             function onMetadataChanged() {

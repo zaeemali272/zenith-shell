@@ -258,10 +258,10 @@ ColumnLayout {
     }
 
     SettingRow {
-        label: "Settings Opacity"
-        description: "Translucency factor of the Zenith settings dialogue window"
+        label: "Settings & Popups Opacity"
+        description: "Background opacity of the Settings window and floating tool/popup windows"
         MaterialSlider {
-            from: 0.1; to: 1.0; stepSize: 0.05
+            from: 0.2; to: 1.0; stepSize: 0.05
             value: AppearanceSettings.settingsOpacity
             onMoved: AppearanceSettings.settingsOpacity = value
             onValueChanged: if (pressed) AppearanceSettings.settingsOpacity = value

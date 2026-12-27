@@ -239,7 +239,7 @@ MenuWindow {
         width: Math.min(Shell.Theme.scaled(880), (screen ? screen.width : Shell.Theme.screenWidth) - Shell.Theme.scaled(32))
         height: Math.min(Shell.Theme.scaled(660), (screen ? screen.height : Shell.Theme.screenHeight) - Shell.Theme.scaled(48))
         radius: Shell.Theme.bubbleRadiusLarge
-        color: Shell.Theme.glassBackground
+        color: Shell.Theme.settingsBackground
         border.color: Shell.Theme.glassBorder
         border.width: 1
         clip: true

@@ -36,9 +36,14 @@ QtObject {
     readonly property bool isLight: Colors.isLight
     readonly property real menuOpacity: AppearanceSettings.menuOpacity
     readonly property real tooltipOpacity: AppearanceSettings.tooltipOpacity
+    readonly property real settingsOpacity: AppearanceSettings.settingsOpacity
     readonly property color glassBackground: Qt.alpha(
         Colors.surface_container_lowest,
         Math.max(isLight ? 0.58 : 0.1, Math.min(1.0, AppearanceSettings.menuOpacity))
+    )
+    readonly property color settingsBackground: Qt.alpha(
+        Colors.surface_container_lowest,
+        Math.max(isLight ? 0.65 : 0.2, Math.min(1.0, AppearanceSettings.settingsOpacity))
     )
     readonly property color tooltipBackground: Qt.alpha(
         Colors.surface_container_lowest,

@@ -123,6 +123,15 @@ Item {
         }
     }
 
+    function refresh() {
+        if (!pollProc.running) pollProc.running = true;
+    }
+
+    IpcHandler {
+        target: "zenith:recording"
+        function refresh(): void { root.refresh(); }
+    }
+
     Timer {
         interval: root.recording ? 1000 : 15000
         repeat: true

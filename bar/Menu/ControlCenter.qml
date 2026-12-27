@@ -42,7 +42,7 @@ MenuWindow {
         readonly property real maxScreenHeight: (screen ? screen.height : Theme.screenHeight) - (Theme.barIsVertical ? 0 : Theme.barHeight) - Theme.barMarginTop - Theme.scaled(24)
         readonly property real targetHeight: Math.min(Theme.scaled(680), maxScreenHeight)
 
-        width: Math.min(Theme.scaled(840), (screen ? screen.width : Theme.screenWidth) - Theme.scaled(24))
+        width: Math.min(Theme.scaled(900), (screen ? screen.width : Theme.screenWidth) - Theme.scaled(24))
         height: targetHeight
 
         Behavior on height {
@@ -159,14 +159,29 @@ MenuWindow {
                 
                 Item { Layout.fillWidth: true }
                 
-                // --- TOP RIGHT POWER USER TOOLS ICON CLUSTER ---
-                RowLayout {
+                // --- TOP RIGHT POWER USER TOOLS CAPSULE ---
+                Rectangle {
                     id: toolsCluster
-                    spacing: Theme.scaled(6)
                     Layout.alignment: Qt.AlignVCenter
+                    height: Theme.scaled(36)
+                    implicitWidth: toolsClusterRow.implicitWidth + Theme.scaled(10)
+                    radius: height / 2
+                    color: Theme.cardBackground
+                    border.color: toolsExpanded ? Qt.rgba(Theme.accentColor.r, Theme.accentColor.g, Theme.accentColor.b, 0.35) : Theme.glassBorder
+                    border.width: 1
+                    antialiasing: true
+                    clip: true
 
                     property bool toolsExpanded: false
                     property bool pinnedOpen: false
+                    readonly property int activeToolCount:
+                        (MediaPlayerService.mediaFocus ? 1 : 0)
+                        + (CaffeineService.active ? 1 : 0)
+                        + (PowerToolsService.nightLight ? 1 : 0)
+                        + (PowerToolsService.dnd ? 1 : 0)
+
+                    Behavior on implicitWidth { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
+                    Behavior on border.color { ColorAnimation { duration: Theme.animFast } }
 
                     HoverHandler {
                         id: clusterHover
@@ -182,7 +197,7 @@ MenuWindow {
 
                     Timer {
                         id: toolsUnhoverTimer
-                        interval: 400
+                        interval: 380
                         onTriggered: {
                             if (!clusterHover.hovered && !toolsCluster.pinnedOpen) {
                                 toolsCluster.toolsExpanded = false;
@@ -190,291 +205,206 @@ MenuWindow {
                         }
                     }
 
-                    // Dropleft arrow button
-                    Rectangle {
-                        id: toolsToggleBtn
-                        width: Theme.scaled(32)
-                        height: Theme.scaled(32)
-                        radius: 999
-                        color: toolsCluster.toolsExpanded ? Theme.accentColor : (toggleMouse.containsMouse ? Theme.cardBackgroundHover : "transparent")
-                        border.color: Theme.glassBorder
-                        border.width: 1
-                        antialiasing: true
-                        scale: toggleMouse.pressed ? 0.94 : 1.0
+                    RowLayout {
+                        id: toolsClusterRow
+                        anchors.centerIn: parent
+                        spacing: Theme.scaled(4)
 
-                        Behavior on color { ColorAnimation { duration: Theme.animInstant } }
-                        Behavior on scale { NumberAnimation { duration: Theme.animInstant; easing.type: Easing.OutCubic } }
+                        // Expandable tools drawer (left of toggle pill)
+                        Item {
+                            id: toolsDrawerWrap
+                            implicitHeight: Theme.scaled(28)
+                            implicitWidth: toolsCluster.toolsExpanded ? toolsRow.implicitWidth : 0
+                            Layout.preferredWidth: implicitWidth
+                            Layout.preferredHeight: implicitHeight
+                            clip: true
+                            opacity: toolsCluster.toolsExpanded ? 1.0 : 0.0
+                            visible: implicitWidth > 1
 
-                        Text {
-                            anchors.centerIn: parent
-                            text: toolsCluster.toolsExpanded ? "󰅂" : "󰅁"
-                            font.family: Theme.iconFont
-                            font.pixelSize: Theme.scaled(16)
-                            color: toolsCluster.toolsExpanded ? Colors.on_primary : (toggleMouse.containsMouse ? Theme.accentColor : Theme.subtext0)
-                            Behavior on color { ColorAnimation { duration: Theme.animFast } }
-                        }
+                            Behavior on implicitWidth { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
+                            Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
 
-                        MouseArea {
-                            id: toggleMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                toolsCluster.pinnedOpen = !toolsCluster.pinnedOpen;
-                                toolsCluster.toolsExpanded = toolsCluster.pinnedOpen || clusterHover.hovered;
+                            RowLayout {
+                                id: toolsRow
+                                anchors.verticalCenter: parent.verticalCenter
+                                anchors.right: parent.right
+                                spacing: Theme.scaled(4)
+
+                                Repeater {
+                                    model: [
+                                        {
+                                            id: "focus",
+                                            icon: MediaPlayerService.mediaFocus ? "󰎆" : "󰎇",
+                                            active: MediaPlayerService.mediaFocus,
+                                            activeColor: Theme.accentColor,
+                                            tip: "Media Auto-Focus: " + (MediaPlayerService.mediaFocus ? "ON" : "OFF")
+                                        },
+                                        {
+                                            id: "caffeine",
+                                            icon: CaffeineService.active ? "󰅶" : "󰛊",
+                                            active: CaffeineService.active,
+                                            activeColor: Theme.accentColor,
+                                            tip: "Caffeine (Prevent Sleep): " + (CaffeineService.active ? "ACTIVE" : "OFF")
+                                        },
+                                        {
+                                            id: "nightlight",
+                                            icon: PowerToolsService.nightLight ? "󱩌" : "󱩍",
+                                            active: PowerToolsService.nightLight,
+                                            activeColor: Theme.powerYellow,
+                                            tip: "Night Light: " + (PowerToolsService.nightLight ? ("WARM (" + PowerToolsService.nightLightTemp + "K)") : "OFF")
+                                        },
+                                        {
+                                            id: "dnd",
+                                            icon: PowerToolsService.dnd ? "󰂛" : "󰂚",
+                                            active: PowerToolsService.dnd,
+                                            activeColor: Theme.powerRed,
+                                            tip: "Do Not Disturb: " + (PowerToolsService.dnd ? "SILENCED" : "NORMAL")
+                                        },
+                                        {
+                                            id: "snip",
+                                            icon: "󰹑",
+                                            active: false,
+                                            activeColor: Theme.accentColor,
+                                            tip: "Region Screenshot (grim + slurp)"
+                                        },
+                                        {
+                                            id: "picker",
+                                            icon: "󰈊",
+                                            active: false,
+                                            activeColor: Theme.accentColor,
+                                            tip: "Color Picker (hyprpicker)"
+                                        }
+                                    ]
+                                    delegate: Rectangle {
+                                        required property var modelData
+                                        width: Theme.scaled(28)
+                                        height: Theme.scaled(28)
+                                        radius: 999
+                                        color: modelData.active
+                                            ? modelData.activeColor
+                                            : (toolBtnMouse.containsMouse ? Theme.cardBackgroundHover : "transparent")
+                                        border.color: modelData.active
+                                            ? "transparent"
+                                            : (toolBtnMouse.containsMouse ? Theme.glassBorder : "transparent")
+                                        border.width: 1
+                                        antialiasing: true
+                                        scale: toolBtnMouse.pressed ? 0.90 : 1.0
+
+                                        Behavior on color { ColorAnimation { duration: Theme.animInstant } }
+                                        Behavior on scale { NumberAnimation { duration: Theme.animInstant; easing.type: Easing.OutCubic } }
+
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: modelData.icon
+                                            font.family: Theme.iconFont
+                                            font.pixelSize: Theme.scaled(15)
+                                            color: modelData.active
+                                                ? Colors.on_primary
+                                                : (toolBtnMouse.containsMouse ? Theme.text : Theme.subtext0)
+                                            Behavior on color { ColorAnimation { duration: Theme.animFast } }
+                                        }
+
+                                        MouseArea {
+                                            id: toolBtnMouse
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                if (modelData.id === "focus") MediaPlayerService.mediaFocus = !MediaPlayerService.mediaFocus;
+                                                else if (modelData.id === "caffeine") CaffeineService.toggle();
+                                                else if (modelData.id === "nightlight") PowerToolsService.toggleNightLight();
+                                                else if (modelData.id === "dnd") PowerToolsService.toggleDnd();
+                                                else if (modelData.id === "snip") PowerToolsService.triggerScreenshot("region");
+                                                else if (modelData.id === "picker") PowerToolsService.triggerColorPicker();
+                                            }
+                                        }
+
+                                        ToolTip {
+                                            visible: toolBtnMouse.containsMouse
+                                            delay: 320; timeout: 3000
+                                            y: parent.height + Theme.scaled(8)
+                                            contentItem: Text {
+                                                text: modelData.tip
+                                                color: Theme.text
+                                                font.pixelSize: Theme.scaled(10.5)
+                                                font.weight: Font.DemiBold
+                                            }
+                                            background: Rectangle {
+                                                color: Theme.tooltipBackground
+                                                border.color: Theme.glassBorder
+                                                border.width: 1
+                                                radius: Theme.scaled(7)
+                                                antialiasing: true
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
 
-                        ToolTip {
-                            visible: toggleMouse.containsMouse && !toolsCluster.toolsExpanded
-                            delay: 350; timeout: 2500
-                            y: parent.height + Theme.scaled(6)
-                            contentItem: Text { text: "Quick Tools"; color: Theme.text; font.pixelSize: Theme.scaled(10.5); font.weight: Font.DemiBold }
-                            background: Rectangle { color: Theme.tooltipBackground; border.color: Theme.glassBorder; border.width: 1; radius: Theme.scaled(7); antialiasing: true }
-                        }
-                    }
+                        // Compact Quick Tools Trigger Pill (shows active indicator dots when collapsed)
+                        Rectangle {
+                            id: toolsToggleBtn
+                            height: Theme.scaled(28)
+                            implicitWidth: toggleInnerRow.implicitWidth + Theme.scaled(14)
+                            radius: 999
+                            color: toolsCluster.pinnedOpen
+                                ? Theme.accentColor
+                                : (toggleMouse.containsMouse ? Theme.cardBackgroundHover : Qt.rgba(255, 255, 255, 0.04))
+                            border.color: toolsCluster.pinnedOpen ? Theme.accentColor : "transparent"
+                            border.width: 1
+                            antialiasing: true
+                            scale: toggleMouse.pressed ? 0.94 : 1.0
 
-                    // Tools row shown to the right of the dropleft arrow
-                    RowLayout {
-                        id: toolsRow
-                        spacing: Theme.scaled(6)
-                        visible: opacity > 0
-                        opacity: toolsCluster.toolsExpanded ? 1.0 : 0.0
-                        scale: toolsCluster.toolsExpanded ? 1.0 : 0.85
-                        transformOrigin: Item.Left
+                            Behavior on color { ColorAnimation { duration: Theme.animInstant } }
+                            Behavior on scale { NumberAnimation { duration: Theme.animInstant; easing.type: Easing.OutCubic } }
 
-                        Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
-                        Behavior on scale { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
+                            RowLayout {
+                                id: toggleInnerRow
+                                anchors.centerIn: parent
+                                spacing: Theme.scaled(5)
 
-                    // 1. Media Player Auto-Focus
-                    Rectangle {
-                        id: focusRect
-                        width: Theme.scaled(36); height: Theme.scaled(36)
-                        radius: 999
-                        color: MediaPlayerService.mediaFocus ? Theme.accentColor : (focusMouse.containsMouse ? Theme.menuDarkHover : "transparent")
-                        border.width: 0
-                        antialiasing: true
-                        scale: focusMouse.pressed ? 0.94 : 1.0
-                        
-                        Behavior on color { ColorAnimation { duration: Theme.animInstant } }
-                        Behavior on scale { NumberAnimation { duration: Theme.animInstant; easing.type: Easing.OutCubic } }
+                                Text {
+                                    text: toolsCluster.toolsExpanded ? "󰅂" : "󰅁"
+                                    font.family: Theme.iconFont
+                                    font.pixelSize: Theme.scaled(13)
+                                    color: toolsCluster.pinnedOpen
+                                        ? Colors.on_primary
+                                        : (toolsCluster.toolsExpanded || toggleMouse.containsMouse ? Theme.accentColor : Theme.subtext0)
+                                }
 
-                        Text {
-                            anchors.centerIn: parent
-                            text: MediaPlayerService.mediaFocus ? "󰎆" : "󰎇"
-                            font.family: Theme.iconFont
-                            font.pixelSize: Theme.scaled(20)
-                            color: MediaPlayerService.mediaFocus ? Colors.on_primary : (focusMouse.containsMouse ? Theme.subtext0 : "#ffffff")
-                            Behavior on color { ColorAnimation { duration: Theme.animFast } }
-                        }
-                        MouseArea { 
-                            id: focusMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: MediaPlayerService.mediaFocus = !MediaPlayerService.mediaFocus
-                        }
-                        ToolTip {
-                            visible: focusMouse.containsMouse
-                            delay: 350; timeout: 3000
-                            y: parent.height + Theme.scaled(6)
-                            contentItem: Text { text: "Media Auto-Focus: " + (MediaPlayerService.mediaFocus ? "ON" : "OFF"); color: Theme.text; font.pixelSize: Theme.scaled(10.5); font.weight: Font.DemiBold }
-                            background: Rectangle { color: Theme.tooltipBackground; border.color: Theme.glassBorder; border.width: 1; radius: Theme.scaled(7); antialiasing: true }
-                        }
-                    }
+                                Text {
+                                    visible: !toolsCluster.toolsExpanded
+                                    text: "Tools"
+                                    font.pixelSize: Theme.scaled(10.5)
+                                    font.weight: Font.DemiBold
+                                    color: toolsCluster.pinnedOpen
+                                        ? Colors.on_primary
+                                        : (toggleMouse.containsMouse ? Theme.text : Theme.subtext0)
+                                }
 
-                    // 2. Caffeine (Keep Awake)
-                    Rectangle {
-                        id: caffeineRect
-                        width: Theme.scaled(36); height: Theme.scaled(36)
-                        radius: CaffeineService.active ? Theme.scaled(14) : Theme.scaled(11)
-                        color: CaffeineService.active ? Theme.accentColor : (caffeineMouse.containsMouse ? Theme.cardBackgroundHover : Theme.cardBackground)
-                        border.color: CaffeineService.active ? "transparent" : Theme.glassBorder
-                        border.width: 1
-                        antialiasing: true
-                        scale: caffeineMouse.pressed ? 0.94 : 1.0
-                        
-                        Behavior on radius { NumberAnimation { duration: Theme.animInstant; easing.type: Easing.OutCubic } }
-                        Behavior on color { ColorAnimation { duration: Theme.animInstant } }
-                        Behavior on scale { NumberAnimation { duration: Theme.animInstant; easing.type: Easing.OutCubic } }
+                                Rectangle {
+                                    visible: !toolsCluster.toolsExpanded && toolsCluster.activeToolCount > 0
+                                    width: Theme.scaled(6)
+                                    height: Theme.scaled(6)
+                                    radius: 3
+                                    color: toolsCluster.pinnedOpen ? Colors.on_primary : Theme.accentColor
+                                }
+                            }
 
-                        Text {
-                            anchors.centerIn: parent
-                            text: CaffeineService.active ? "󰅶" : "󰛊"
-                            font.family: Theme.iconFont
-                            font.pixelSize: Theme.scaled(20)
-                            color: CaffeineService.active ? Colors.on_primary : (caffeineMouse.containsMouse ? Theme.subtext0 : "#ffffff")
-                            Behavior on color { ColorAnimation { duration: Theme.animFast } }
-                        }
-                        MouseArea { 
-                            id: caffeineMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: CaffeineService.toggle() 
-                        }
-                        ToolTip {
-                            visible: caffeineMouse.containsMouse
-                            delay: 350; timeout: 3000
-                            y: parent.height + Theme.scaled(6)
-                            contentItem: Text { text: "Caffeine (Prevent Sleep): " + (CaffeineService.active ? "ACTIVE" : "OFF"); color: Theme.text; font.pixelSize: Theme.scaled(10.5); font.weight: Font.DemiBold }
-                            background: Rectangle { color: Theme.tooltipBackground; border.color: Theme.glassBorder; border.width: 1; radius: Theme.scaled(7); antialiasing: true }
-                        }
-                    }
-
-                    // 3. Night Light Toggle (Gammastep)
-                    Rectangle {
-                        id: nlRect
-                        width: Theme.scaled(36); height: Theme.scaled(36)
-                        radius: PowerToolsService.nightLight ? Theme.scaled(14) : Theme.scaled(11)
-                        color: PowerToolsService.nightLight ? Theme.powerYellow : (nlMouse.containsMouse ? Theme.cardBackgroundHover : Theme.cardBackground)
-                        border.color: PowerToolsService.nightLight ? "transparent" : Theme.glassBorder
-                        border.width: 1
-                        antialiasing: true
-                        scale: nlMouse.pressed ? 0.94 : 1.0
-                        
-                        Behavior on radius { NumberAnimation { duration: Theme.animInstant; easing.type: Easing.OutCubic } }
-                        Behavior on color { ColorAnimation { duration: Theme.animInstant } }
-                        Behavior on scale { NumberAnimation { duration: Theme.animInstant; easing.type: Easing.OutCubic } }
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: PowerToolsService.nightLight ? "󱩌" : "󱩍"
-                            font.family: Theme.iconFont
-                            font.pixelSize: Theme.scaled(20)
-                            color: PowerToolsService.nightLight ? Colors.on_primary : (nlMouse.containsMouse ? Theme.text : Theme.subtext0)
-                            Behavior on color { ColorAnimation { duration: Theme.animFast } }
-                        }
-                        MouseArea { 
-                            id: nlMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: PowerToolsService.toggleNightLight()
-                        }
-                        ToolTip {
-                            visible: nlMouse.containsMouse
-                            delay: 350; timeout: 3000
-                            y: parent.height + Theme.scaled(6)
-                            contentItem: Text { text: "Night Light: " + (PowerToolsService.nightLight ? ("WARM (" + PowerToolsService.nightLightTemp + "K)") : "OFF"); color: Theme.text; font.pixelSize: Theme.scaled(10.5); font.weight: Font.DemiBold }
-                            background: Rectangle { color: Theme.tooltipBackground; border.color: Theme.glassBorder; border.width: 1; radius: Theme.scaled(7); antialiasing: true }
-                        }
-                    }
-
-                    // 4. Do Not Disturb Toggle
-                    Rectangle {
-                        id: dndRect
-                        width: Theme.scaled(36); height: Theme.scaled(36)
-                        radius: PowerToolsService.dnd ? Theme.scaled(14) : Theme.scaled(11)
-                        color: PowerToolsService.dnd ? Theme.powerRed : (dndMouse.containsMouse ? Theme.cardBackgroundHover : Theme.cardBackground)
-                        border.color: PowerToolsService.dnd ? "transparent" : Theme.glassBorder
-                        border.width: 1
-                        antialiasing: true
-                        scale: dndMouse.pressed ? 0.94 : 1.0
-                        
-                        Behavior on radius { NumberAnimation { duration: Theme.animInstant; easing.type: Easing.OutCubic } }
-                        Behavior on color { ColorAnimation { duration: Theme.animInstant } }
-                        Behavior on scale { NumberAnimation { duration: Theme.animInstant; easing.type: Easing.OutCubic } }
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: PowerToolsService.dnd ? "󰂛" : "󰂚"
-                            font.family: Theme.iconFont
-                            font.pixelSize: Theme.scaled(20)
-                            color: PowerToolsService.dnd ? Colors.on_primary : (dndMouse.containsMouse ? Theme.text : Theme.subtext0)
-                            Behavior on color { ColorAnimation { duration: Theme.animFast } }
-                        }
-                        MouseArea { 
-                            id: dndMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: PowerToolsService.toggleDnd()
-                        }
-                        ToolTip {
-                            visible: dndMouse.containsMouse
-                            delay: 350; timeout: 3000
-                            y: parent.height + Theme.scaled(6)
-                            contentItem: Text { text: "Do Not Disturb: " + (PowerToolsService.dnd ? "SILENCED" : "NORMAL"); color: Theme.text; font.pixelSize: Theme.scaled(10.5); font.weight: Font.DemiBold }
-                            background: Rectangle { color: Theme.tooltipBackground; border.color: Theme.glassBorder; border.width: 1; radius: Theme.scaled(7); antialiasing: true }
-                        }
-                    }
-
-                    // 5. Region Screenshot Snip
-                    Rectangle {
-                        id: snipRect
-                        width: Theme.scaled(36); height: Theme.scaled(36)
-                        radius: 999
-                        color: snipMouse.containsMouse ? Theme.cardBackgroundHover : "transparent"
-                        border.width: 0
-                        antialiasing: true
-                        scale: snipMouse.pressed ? 0.94 : 1.0
-                        
-                        Behavior on color { ColorAnimation { duration: Theme.animInstant } }
-                        Behavior on scale { NumberAnimation { duration: Theme.animInstant; easing.type: Easing.OutCubic } }
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: "󰹑"
-                            font.family: Theme.iconFont
-                            font.pixelSize: Theme.scaled(20)
-                            color: snipMouse.containsMouse ? Theme.accentColor : "#ffffff"
-                            Behavior on color { ColorAnimation { duration: Theme.animFast } }
-                        }
-                        MouseArea { 
-                            id: snipMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: PowerToolsService.triggerScreenshot("region")
-                        }
-                        ToolTip {
-                            visible: snipMouse.containsMouse
-                            delay: 350; timeout: 3000
-                            y: parent.height + Theme.scaled(6)
-                            contentItem: Text { text: "Region Screenshot (grim + slurp)"; color: Theme.text; font.pixelSize: Theme.scaled(10.5); font.weight: Font.DemiBold }
-                            background: Rectangle { color: Theme.tooltipBackground; border.color: Theme.glassBorder; border.width: 1; radius: Theme.scaled(7); antialiasing: true }
-                        }
-                    }
-
-                    // 6. Color Picker
-                    Rectangle {
-                        id: pickRect
-                        width: Theme.scaled(36); height: Theme.scaled(36)
-                        radius: 999
-                        color: pickMouse.containsMouse ? Theme.cardBackgroundHover : "transparent"
-                        border.width: 0
-                        antialiasing: true
-                        scale: pickMouse.pressed ? 0.94 : 1.0
-                        
-                        Behavior on color { ColorAnimation { duration: Theme.animInstant } }
-                        Behavior on scale { NumberAnimation { duration: Theme.animInstant; easing.type: Easing.OutCubic } }
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: "󰈊"
-                            font.family: Theme.iconFont
-                            font.pixelSize: Theme.scaled(20)
-                            color: pickMouse.containsMouse ? Theme.accentColor : "#ffffff"
-                            Behavior on color { ColorAnimation { duration: Theme.animFast } }
-                        }
-                        MouseArea { 
-                            id: pickMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: PowerToolsService.triggerColorPicker()
-                        }
-                        ToolTip {
-                            visible: pickMouse.containsMouse
-                            delay: 350; timeout: 3000
-                            y: parent.height + Theme.scaled(6)
-                            contentItem: Text { text: "Color Picker (hyprpicker to clipboard)"; color: Theme.text; font.pixelSize: Theme.scaled(10.5); font.weight: Font.DemiBold }
-                            background: Rectangle { color: Theme.tooltipBackground; border.color: Theme.glassBorder; border.width: 1; radius: Theme.scaled(7); antialiasing: true }
+                            MouseArea {
+                                id: toggleMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    toolsCluster.pinnedOpen = !toolsCluster.pinnedOpen;
+                                    toolsCluster.toolsExpanded = toolsCluster.pinnedOpen || clusterHover.hovered;
+                                }
+                            }
                         }
                     }
                 }
-            }
         }
 
             ParallelAnimation {
@@ -508,6 +438,7 @@ MenuWindow {
                     // LEFT COLUMN: Notifications (Top) + Media Player (Bottom)
                     ColumnLayout {
                         Layout.fillWidth: true
+                        Layout.preferredWidth: (Theme.isSmallScreen && Theme.isPortrait) ? -1 : 55
                         Layout.fillHeight: true
                         Layout.rowSpan: (Theme.isSmallScreen && Theme.isPortrait) ? 1 : 2
                         spacing: Theme.scaled(12)
@@ -644,116 +575,15 @@ MenuWindow {
                         }
 
                         // 3. Screen Time Overview Bento Card
-                        Rectangle {
-                            visible: WidgetSettings.enableScreenTime
-                            Layout.fillWidth: true
-                            implicitHeight: dashStCol.implicitHeight + Theme.scaled(22)
-                            color: Theme.cardBackground
-                            radius: Theme.cardRadius
-                            border.color: Theme.glassBorder
-                            border.width: 1
-
-                            ColumnLayout {
-                                id: dashStCol
-                                anchors.fill: parent
-                                anchors.margins: Theme.scaled(12)
-                                spacing: Theme.scaled(8)
-
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    spacing: Theme.scaled(7)
-                                    Text {
-                                        text: "󰔟"
-                                        font.family: Theme.iconFont
-                                        font.pixelSize: Theme.scaled(15)
-                                        color: Theme.accentColor
-                                    }
-                                    Text {
-                                        text: "Screen Time"
-                                        color: Theme.text
-                                        font.pixelSize: Theme.scaled(12)
-                                        font.weight: Font.DemiBold
-                                    }
-                                    Item { Layout.fillWidth: true }
-                                    Text {
-                                        text: ScreenTimeService.todayFormatted
-                                        color: Theme.accentColor
-                                        font.pixelSize: Theme.scaled(13)
-                                        font.weight: Font.Bold
-                                        font.family: "JetBrains Mono"
-                                    }
-                                    Text {
-                                        text: "· " + Math.round(ScreenTimeService.dailyProgress * 100) + "%"
-                                        color: Theme.subtext0
-                                        font.pixelSize: Theme.scaled(10)
-                                        font.family: "JetBrains Mono"
-                                    }
-                                }
-
-                                SquigglyLine {
-                                    Layout.fillWidth: true
-                                    implicitHeight: Theme.scaled(10)
-                                    progress: Math.max(0, Math.min(1, ScreenTimeService.dailyProgress))
-                                    active: root.shown && ScreenTimeService.dailyProgress > 0
-                                    activeColor: Theme.accentColor
-                                    trackColor: Qt.rgba(1, 1, 1, 0.10)
-                                    strokeWidth: Theme.scaled(2.4)
-                                    trackWidth: Theme.scaled(2.0)
-                                    waveAmplitude: Theme.scaled(1.3)
-                                    waveFrequency: 0.22
-                                }
-
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    spacing: Theme.scaled(8)
-
-                                    Repeater {
-                                        model: [
-                                            { icon: "󰍹", label: "Session", val: ScreenTimeService.sessionFormatted, col: Theme.lavender },
-                                            { icon: "󰅐", label: "Uptime",  val: ScreenTimeService.uptimeFormatted,  col: Theme.blue }
-                                        ]
-                                        Rectangle {
-                                            required property var modelData
-                                            Layout.fillWidth: true
-                                            implicitHeight: Theme.scaled(28)
-                                            radius: Theme.scaled(9)
-                                            color: Qt.rgba(1, 1, 1, 0.05)
-
-                                            RowLayout {
-                                                anchors.fill: parent
-                                                anchors.leftMargin: Theme.scaled(9)
-                                                anchors.rightMargin: Theme.scaled(9)
-                                                spacing: Theme.scaled(6)
-                                                Text {
-                                                    text: modelData ? modelData.icon : ""
-                                                    font.family: Theme.iconFont
-                                                    font.pixelSize: Theme.scaled(12)
-                                                    color: modelData ? modelData.col : Theme.accentColor
-                                                }
-                                                Text {
-                                                    text: modelData ? modelData.label : ""
-                                                    color: Theme.subtext0
-                                                    font.pixelSize: Theme.scaled(10)
-                                                }
-                                                Item { Layout.fillWidth: true }
-                                                Text {
-                                                    text: modelData ? modelData.val : ""
-                                                    color: Theme.text
-                                                    font.pixelSize: Theme.scaled(10.5)
-                                                    font.weight: Font.DemiBold
-                                                    font.family: "JetBrains Mono"
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
+                        ScreenTimeCard {
+                            activeWave: root.shown
+                            onOpened: CenterState.close()
                         }
                     }
 
                     // RIGHT COLUMN: Calendar (Top) + Weather (Bottom)
                     Rectangle {
-                        Layout.fillWidth: true; Layout.fillHeight: true
+                        Layout.fillWidth: true; Layout.preferredWidth: 45; Layout.fillHeight: true
                         visible: !Theme.isSmallScreen || !Theme.isPortrait
                         color: Theme.cardBackground
                         radius: Theme.cardRadius
@@ -766,7 +596,7 @@ MenuWindow {
                     }
 
                     Rectangle {
-                        Layout.fillWidth: true; Layout.fillHeight: true
+                        Layout.fillWidth: true; Layout.preferredWidth: 45; Layout.fillHeight: true
                         visible: (!Theme.isSmallScreen || !Theme.isPortrait) && WidgetSettings.enableWeather
                         color: Theme.cardBackground
                         radius: Theme.cardRadius

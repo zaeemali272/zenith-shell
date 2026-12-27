@@ -303,6 +303,13 @@ Item {
                 Behavior on scale { NumberAnimation { duration: Theme.animInstant; easing.type: Theme.animEasing } }
 
                 readonly property bool isOnFire: ResourceService.cpu >= 80 || ResourceService.temp >= 75
+                readonly property string catMood: {
+                    if (isOnFire) return "hot";
+                    if (!GeneralSettings.enableSmartCatMood) return "normal";
+                    if (BatteryService.percentage > 0 && BatteryService.percentage <= BatterySettings.low && BatteryService.status !== "charging") return "sleepy";
+                    if (MediaPlayerService.isActuallyPlaying) return "vibing";
+                    return "normal";
+                }
 
                 Canvas {
                     id: dockedFireCanvas
@@ -342,7 +349,9 @@ Item {
                     anchors.centerIn: parent
                     anchors.horizontalCenterOffset: 0
                     visible: BarSettings.showCat && (Theme.barIsVertical || !BarSettings.roamingCat || root.catDocked)
-                    source: "../../assets/cat_f" + Math.floor(frameTimer.frameCount % 4) + ".png"
+                    source: (catSubBtn.catMood === "sleepy")
+                        ? "../../assets/cat_f0.png"
+                        : ("../../assets/cat_f" + Math.floor(frameTimer.frameCount % 4) + ".png")
                     width: Theme.scaled(38)
                     height: Theme.scaled(28)
                     fillMode: Image.PreserveAspectFit
@@ -355,8 +364,21 @@ Item {
                     layer.enabled: true
                     layer.effect: MultiEffect {
                         colorization: 1.0
-                        colorizationColor: catSubBtn.isOnFire ? "#ff5722" : Theme.catColor
+                        colorizationColor: {
+                            if (catSubBtn.isOnFire) return "#ff5722";
+                            if (catSubBtn.catMood === "vibing") return "#c084fc";
+                            if (catSubBtn.catMood === "sleepy") return Theme.subtext0;
+                            return Theme.catColor;
+                        }
                     }
+                }
+
+                CatMoodOverlay {
+                    anchors.fill: catSprite
+                    visible: catSprite.visible && (catSubBtn.catMood === "vibing" || catSubBtn.catMood === "sleepy")
+                    mood: catSubBtn.catMood
+                    paused: (catSubBtn.catMood !== "sleepy") && IdleService.catPausedByIdle
+                    z: 2
                 }
 
                 Timer {
@@ -374,7 +396,7 @@ Item {
                         }
                     }
                     interval: Math.round(baseInterval * Math.pow(1.38, idleDecelStep))
-                    running: catSubBtn.visible && !HyprlandService.isFullscreen && !LockService.locked && (!IdleService.catPausedByIdle || !idleSettled)
+                    running: catSubBtn.visible && !HyprlandService.isFullscreen && !LockService.locked && (catSubBtn.catMood !== "sleepy") && (!IdleService.catPausedByIdle || !idleSettled)
                     repeat: true
                     onTriggered: {
                         frameCount++;
@@ -466,8 +488,8 @@ Item {
             anchor.edges: Edges.Bottom
             anchor.gravity: Edges.Bottom
 
-            implicitWidth: batContent.implicitWidth
-            implicitHeight: batContent.implicitHeight + Theme.scaled(12)
+            implicitWidth: batContent.item ? batContent.item.implicitWidth : Theme.scaled(220)
+            implicitHeight: (batContent.item ? batContent.item.implicitHeight : Theme.scaled(120)) + Theme.scaled(12)
 
             Shortcut {
                 sequences: ["Escape"]
@@ -501,8 +523,8 @@ Item {
                     id: batPopupSurface
                     y: Theme.scaled(6)
                     anchors.horizontalCenter: parent.horizontalCenter
-                    width: batContent.implicitWidth
-                    height: batContent.implicitHeight
+                    width: batContent.item ? batContent.item.implicitWidth : Theme.scaled(220)
+                    height: batContent.item ? batContent.item.implicitHeight : Theme.scaled(120)
                     color: Theme.tooltipBackground
                     border.color: root.batteryPopupHovered
                         ? Qt.rgba(Theme.accentColor.r, Theme.accentColor.g, Theme.accentColor.b, 0.50)
@@ -514,9 +536,11 @@ Item {
 
                     transform: Translate { id: batPopTranslate; y: -8 }
 
-                    BatteryTooltip {
+                    Loader {
                         id: batContent
                         anchors.fill: parent
+                        active: batTooltipPopup.visible
+                        source: active ? Qt.resolvedUrl("BatteryTooltip.qml") : ""
                     }
                 }
 

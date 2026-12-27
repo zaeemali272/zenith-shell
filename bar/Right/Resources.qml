@@ -620,8 +620,8 @@ Item {
             anchor.edges: Edges.Bottom
             anchor.gravity: Edges.Bottom
 
-            implicitWidth: resContent.implicitWidth
-            implicitHeight: resContent.implicitHeight + Theme.scaled(12)
+            implicitWidth: resContent.item ? resContent.item.implicitWidth : Theme.scaled(220)
+            implicitHeight: (resContent.item ? resContent.item.implicitHeight : Theme.scaled(120)) + Theme.scaled(12)
 
             Shortcut {
                 sequences: ["Escape"]
@@ -655,8 +655,8 @@ Item {
                     id: resPopupSurface
                     y: Theme.scaled(6)
                     anchors.horizontalCenter: parent.horizontalCenter
-                    width: resContent.implicitWidth
-                    height: resContent.implicitHeight
+                    width: resContent.item ? resContent.item.implicitWidth : Theme.scaled(220)
+                    height: resContent.item ? resContent.item.implicitHeight : Theme.scaled(120)
                     color: Theme.tooltipBackground
                     border.color: root.tooltipHovered
                         ? Qt.rgba(Theme.accentColor.r, Theme.accentColor.g, Theme.accentColor.b, 0.50)
@@ -668,9 +668,11 @@ Item {
 
                     transform: Translate { id: resPopTranslate; y: -8 }
 
-                    ResourcesTooltip {
+                    Loader {
                         id: resContent
                         anchors.fill: parent
+                        active: resTooltipPopup.visible
+                        source: active ? Qt.resolvedUrl("ResourcesTooltip.qml") : ""
                     }
                 }
 

@@ -402,7 +402,7 @@ PanelWindow {
             Layout.fillWidth: true
             height: Shell.Theme.scaled(56)
             radius: Shell.Theme.scaled(28)
-            color: Shell.Theme.glassBackground
+            color: Shell.Theme.settingsBackground
             border.width: 1.5
             border.color: Shell.Theme.accentColor
 

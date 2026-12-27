@@ -54,7 +54,7 @@ QtObject {
         { id: "act_wifi", name: "Wi-Fi & Network", genericName: "Manage wireless connections", glyph: "󰤨", keywords: "wifi network internet", actionId: "qs_network" },
         { id: "act_bt", name: "Bluetooth Devices", genericName: "Pair and connect Bluetooth devices", glyph: "󰂯", keywords: "bluetooth bt audio", actionId: "qs_bluetooth" },
         { id: "act_vol", name: "Sound & Volume", genericName: "Adjust output devices and app volumes", glyph: "󰕾", keywords: "sound volume audio mixer", actionId: "qs_volume" },
-        { id: "act_pomo", name: "Pomodoro Focus Timer", genericName: "Open focus timer in Control Center", glyph: "󰔟", keywords: "pomodoro timer focus", actionId: "pomodoro" },
+        { id: "act_timer_pill", name: "Timer Pill", genericName: "Toggle floating Timer Pill with ambient sound & DND", glyph: "󰔟", keywords: "timer pill focus pomodoro ambient dnd", actionId: "timer_pill" },
         { id: "act_notes", name: "Quick Notes", genericName: "Open scratchpad notes in Control Center", glyph: "󱞁", keywords: "notes scratchpad memo text", actionId: "notes" },
         { id: "act_lock", name: "Lock Screen", genericName: "Lock the current Wayland session", glyph: "󰌾", keywords: "lock screen security", actionId: "lock" },
         { id: "act_suspend", name: "Suspend System", genericName: "Put the computer to sleep", glyph: "󰤄", keywords: "sleep suspend power", actionId: "suspend" },
@@ -647,6 +647,7 @@ QtObject {
         else if (act === "settings_bar") DisplayService.requestOpenSettings(1);
         else if (act === "settings_appearance") DisplayService.requestOpenSettings(2);
         else if (act === "wallpaper") CenterState.open("Wallpaper");
+        else if (act === "timer_pill") ProductivityService.timerPillOpen = !ProductivityService.timerPillOpen;
         else if (act === "pomodoro") CenterState.open("Pomodoro");
         else if (act === "notes") { CenterState.focusTool = "Notes"; CenterState.open("Pomodoro"); }
         else if (act === "theme_night") ThemeService.setAppearanceMode("night");

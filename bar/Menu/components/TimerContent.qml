@@ -121,6 +121,46 @@ Item { focus: true
             Item { focus: true; Layout.fillWidth: true }
 
             Rectangle {
+                implicitWidth: pillToggleRow.implicitWidth + Theme.scaled(14)
+                height: Theme.scaled(26)
+                radius: 999
+                color: ProductivityService.timerPillOpen
+                    ? Theme.accentColor
+                    : (pillToggleMouse.containsMouse ? Theme.cardBackgroundHover : Theme.cardBackground)
+                border.color: ProductivityService.timerPillOpen ? Theme.accentColor : Theme.glassBorder
+                border.width: 1
+                Row {
+                    id: pillToggleRow
+                    anchors.centerIn: parent
+                    spacing: Theme.scaled(5)
+                    Text {
+                        text: "󰔟"
+                        font.family: Theme.iconFont
+                        font.pixelSize: Theme.scaled(11)
+                        color: ProductivityService.timerPillOpen ? Colors.on_primary : Theme.accentColor
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                    Text {
+                        text: "Timer Pill"
+                        color: ProductivityService.timerPillOpen ? Colors.on_primary : Theme.subtext0
+                        font.pixelSize: Theme.scaled(10)
+                        font.weight: Font.DemiBold
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                }
+                MouseArea {
+                    id: pillToggleMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        ProductivityService.timerPillOpen = !ProductivityService.timerPillOpen;
+                        if (ProductivityService.timerPillOpen) CenterState.close();
+                    }
+                }
+            }
+
+            Rectangle {
                 implicitWidth: sessRow.implicitWidth + Theme.scaled(14)
                 height: Theme.scaled(26)
                 radius: 999

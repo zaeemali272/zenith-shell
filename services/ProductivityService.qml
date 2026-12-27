@@ -20,6 +20,7 @@ Item {
     property int sessionsCompleted: 0
     property var timers: [{ id: 1, name: "Timer 1", duration: 0, remaining: 0, running: false, isBeeping: false, mode: "focus" }]
     property int activeTimerIndex: 0
+    property bool timerPillOpen: false
     readonly property bool anyRunning: {
         for (let i = 0; i < timers.length; i++) {
             if (timers[i].running) return true;

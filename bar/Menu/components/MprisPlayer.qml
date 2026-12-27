@@ -121,7 +121,7 @@ Rectangle {
             
             Label {
                 text: player ? MediaPlayerService.formatMediaTitle(String(player.trackTitle || "Media"), player.identity) : "Idle"
-                color: Theme.text; font.weight: Font.DemiBold; font.pixelSize: Theme.scaled(13); elide: Text.ElideRight; Layout.fillWidth: true
+                color: Theme.text; font.weight: Font.DemiBold; font.pixelSize: Theme.scaled(13); elide: Text.ElideRight; maximumLineCount: 1; clip: true; Layout.fillWidth: true
             }
 
             ColumnLayout {
@@ -439,6 +439,8 @@ Rectangle {
                         delegate: MouseArea {
                             id: switchDelegate
                             width: Theme.scaled(22); height: Theme.scaled(22)
+                            Layout.preferredWidth: Theme.scaled(22)
+                            Layout.preferredHeight: Theme.scaled(22)
                             cursorShape: Qt.PointingHandCursor
                             hoverEnabled: true
                             scale: pressed ? 0.90 : 1.0

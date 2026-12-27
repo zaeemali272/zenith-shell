@@ -98,43 +98,11 @@ ColumnLayout {
     }
 
     ToolRow {
-        label: "Workspace Studio & PiP (Ctrl + Alt + W)"
-        description: "1-click workspace mode presets (Coding, Study, Chill, Admin) & corner PiP pin"
-        cmdName: "studio"
-        toolEnabled: GeneralSettings.enableWorkspaceStudio
-        onToggledTool: (v) => GeneralSettings.enableWorkspaceStudio = v
-    }
-
-    ToolRow {
-        label: "Focus Tunnel Pill (Ctrl + Alt + F)"
-        description: "Floating Pomodoro timer with built-in Rain/Brown/White ambient noise & DND toggle"
+        label: "Timer Pill (Ctrl + Alt + F)"
+        description: "Floating Timer Pill synced with Control Center Timer, with Rain/Brown/White ambient noise & DND toggle"
         cmdName: "focus"
         toolEnabled: GeneralSettings.enableFocusTunnel
         onToggledTool: (v) => GeneralSettings.enableFocusTunnel = v
-    }
-
-    ToolRow {
-        label: "Screen Loupe 4× & Pixel Ruler (Ctrl + Alt + M)"
-        description: "4× zoomed circular magnifier, live HEX color copy, and pixel distance ruler"
-        cmdName: "loupe"
-        toolEnabled: GeneralSettings.enableScreenLoupe
-        onToggledTool: (v) => GeneralSettings.enableScreenLoupe = v
-    }
-
-    ToolRow {
-        label: "StandBy Desk Clock HUD (Ctrl + Alt + B)"
-        description: "Minimalist ambient clock with weather, battery wattage, media controls & Night Red mode"
-        cmdName: "standby"
-        toolEnabled: GeneralSettings.enableStandbyMode
-        onToggledTool: (v) => GeneralSettings.enableStandbyMode = v
-    }
-
-    ToolRow {
-        label: "Window Orbit Carousel (Ctrl + Alt + Tab)"
-        description: "Curved glass cover-flow window switcher with workspace badges, pin & close controls"
-        cmdName: "orbit"
-        toolEnabled: GeneralSettings.enableWindowOrbit
-        onToggledTool: (v) => GeneralSettings.enableWindowOrbit = v
     }
 
     ToolRow {
@@ -143,21 +111,5 @@ ColumnLayout {
         cmdName: "jarvis"
         toolEnabled: GeneralSettings.enableJarvisOrb
         onToggledTool: (v) => GeneralSettings.enableJarvisOrb = v
-    }
-
-    ToolRow {
-        label: "Network & Port Radar (Ctrl + Alt + N)"
-        description: "Sweeping circular radar showing live established connections, listening ports & speed"
-        cmdName: "radar"
-        toolEnabled: GeneralSettings.enableNetworkRadar
-        onToggledTool: (v) => GeneralSettings.enableNetworkRadar = v
-    }
-
-    ToolRow {
-        label: "Boss Key Privacy Shield (Ctrl + Alt + X)"
-        description: "Instantly covers screen with fake NixOS sync overlay, mutes audio & pauses media"
-        cmdName: "boss"
-        toolEnabled: GeneralSettings.enableBossShield
-        onToggledTool: (v) => GeneralSettings.enableBossShield = v
     }
 }

@@ -3,3 +3,4 @@ VerticalBar VerticalBar.qml
 Left Left.qml
 Center Center.qml
 ActiveWindowPopup ActiveWindowPopup.qml
+CatMoodOverlay CatMoodOverlay.qml

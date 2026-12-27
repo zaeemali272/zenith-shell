@@ -15,8 +15,9 @@ PanelWindow {
     color: "transparent"
 
     WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.exclusionMode: ExclusionMode.Ignore
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
-    WlrLayershell.namespace: "zenith-focus-tunnel"
+    WlrLayershell.namespace: "zenith-timer-pill"
 
     anchors {
         top: true
@@ -24,33 +25,34 @@ PanelWindow {
         right: true
     }
 
-    implicitHeight: Shell.Theme.scaled(96)
+    implicitHeight: pillCard.height + pillCard.anchors.topMargin + Shell.Theme.scaled(12)
+    mask: Region { item: pillCard }
 
     property int durationMins: 25
-    property int remainingSecs: 25 * 60
-    property bool timerRunning: false
     property bool ambientOn: false
     property string ambientMode: "Rain" // Rain | Brown | White
     property int goalIndex: 0
     readonly property var goalPresets: ["Deep Work", "Coding", "Study", "Writing", "Design"]
 
     function formatTime(secs) {
-        const m = Math.floor(secs / 60);
-        const s = secs % 60;
-        return (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
+        const s = Math.max(0, Math.floor(secs));
+        const h = Math.floor(s / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        const r = s % 60;
+        if (h > 0) return h + ":" + (m < 10 ? "0" : "") + m + ":" + (r < 10 ? "0" : "") + r;
+        return (m < 10 ? "0" : "") + m + ":" + (r < 10 ? "0" : "") + r;
     }
 
     function cycleDuration() {
+        if (ProductivityService.running) return;
         if (durationMins === 25) durationMins = 50;
         else if (durationMins === 50) durationMins = 15;
         else durationMins = 25;
-        timerRunning = false;
-        remainingSecs = durationMins * 60;
+        ProductivityService.setMode("focus", durationMins * 60);
     }
 
     function resetTimer() {
-        timerRunning = false;
-        remainingSecs = durationMins * 60;
+        ProductivityService.resetTimer();
     }
 
     function toggleAmbient() {
@@ -97,21 +99,6 @@ PanelWindow {
         }
     }
 
-    Timer {
-        id: countdownTimer
-        interval: 1000
-        repeat: true
-        running: focusRoot.timerRunning && focusRoot.visible
-        onTriggered: {
-            if (focusRoot.remainingSecs > 0) {
-                focusRoot.remainingSecs--;
-            } else {
-                focusRoot.timerRunning = false;
-                Quickshell.execDetached(["notify-send", "Focus Tunnel", "Session complete! Great work."]);
-            }
-        }
-    }
-
     function openFocus() {
         hideAnim.stop();
         visible = true;
@@ -123,7 +110,6 @@ PanelWindow {
     function closeFocus() {
         ambientOn = false;
         ambientProc.running = false;
-        timerRunning = false;
         if (!visible) return;
         shown = false;
         dismissed();
@@ -143,7 +129,6 @@ PanelWindow {
         } else if (visible) {
             ambientOn = false;
             ambientProc.running = false;
-            timerRunning = false;
             showAnim.stop();
             hideAnim.restart();
         }
@@ -202,14 +187,16 @@ PanelWindow {
     Rectangle {
         id: pillCard
         anchors.top: parent.top
-        anchors.topMargin: Shell.Theme.scaled(12)
+        anchors.topMargin: Shell.Theme.barIsVertical
+            ? Shell.Theme.scaled(14)
+            : (Shell.Theme.barHeight + Shell.Theme.barMarginTop + Shell.Theme.scaled(8))
         anchors.horizontalCenter: parent.horizontalCenter
         width: pillRow.implicitWidth + Shell.Theme.scaled(28)
         height: Shell.Theme.scaled(52)
         radius: Shell.Theme.scaled(26)
-        color: Shell.Theme.glassBackground
+        color: Shell.Theme.settingsBackground
         border.width: 1.5
-        border.color: focusRoot.timerRunning ? Shell.Theme.accentColor : Qt.rgba(1, 1, 1, 0.14)
+        border.color: ProductivityService.running ? Shell.Theme.accentColor : Qt.rgba(1, 1, 1, 0.14)
         antialiasing: true
         opacity: 0
 
@@ -257,21 +244,23 @@ PanelWindow {
                 }
             }
 
-            // Countdown timer (click to cycle 25/50/15)
+            // Countdown timer (synced with ProductivityService; click to cycle 25/50/15 when paused)
             Text {
-                text: focusRoot.formatTime(focusRoot.remainingSecs)
+                text: focusRoot.formatTime(ProductivityService.remaining)
                 font.family: Shell.Theme.fontFamily
                 font.pixelSize: Shell.Theme.scaled(18)
                 font.bold: true
-                color: focusRoot.timerRunning ? Shell.Theme.accentColor : Shell.Theme.text
+                color: ProductivityService.isBeeping
+                    ? Shell.Theme.powerRed
+                    : (ProductivityService.running ? Shell.Theme.accentColor : Shell.Theme.text)
                 MouseArea {
                     anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
+                    cursorShape: ProductivityService.running ? Qt.ArrowCursor : Qt.PointingHandCursor
                     onClicked: focusRoot.cycleDuration()
                 }
             }
 
-            // Play/Pause
+            // Play/Pause (or Dismiss Alarm)
             Rectangle {
                 width: Shell.Theme.scaled(32)
                 height: Shell.Theme.scaled(32)
@@ -281,17 +270,17 @@ PanelWindow {
                     : Qt.rgba(Shell.Theme.accentColor.r, Shell.Theme.accentColor.g, Shell.Theme.accentColor.b, 0.18)
                 Text {
                     anchors.centerIn: parent
-                    text: focusRoot.timerRunning ? "󰏤" : "󰐊"
+                    text: ProductivityService.isBeeping ? "󰂚" : (ProductivityService.running ? "󰏤" : "󰐊")
                     font.family: Shell.Theme.fontFamily
                     font.pixelSize: Shell.Theme.scaled(15)
-                    color: Shell.Theme.text
+                    color: ProductivityService.isBeeping ? Shell.Theme.powerRed : Shell.Theme.text
                 }
                 MouseArea {
                     id: playMouse
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: focusRoot.timerRunning = !focusRoot.timerRunning
+                    onClicked: ProductivityService.isBeeping ? ProductivityService.dismissAlarm() : ProductivityService.toggleTimer()
                 }
             }
 

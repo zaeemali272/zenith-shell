@@ -4,31 +4,36 @@ import QtQml 2.15
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
+import Quickshell.Wayland
 import "bar"
-import "bar/Menu"
-import "bar/Menu/components"
 import "services"
 import "Settings"
-import "windows"
-import "windows/lock"
 
 Scope {
-    FontLoader { source: "./assets/fonts/Quicksand-Regular.ttf" }
-    FontLoader { source: "./assets/fonts/Quicksand-Medium.ttf" }
-    FontLoader { source: "./assets/fonts/Quicksand-SemiBold.ttf" }
-    FontLoader { source: "./assets/fonts/Quicksand-Bold.ttf" }
-    FontLoader { source: "./assets/fonts/Nunito-Regular.ttf" }
-    FontLoader { source: "./assets/fonts/Nunito-SemiBold.ttf" }
-    FontLoader { source: "./assets/fonts/Nunito-Bold.ttf" }
+    Loader {
+        asynchronous: true
+        active: _bootDeferred
+        sourceComponent: Component {
+            Item {
+                FontLoader { source: "./assets/fonts/Quicksand-Regular.ttf" }
+                FontLoader { source: "./assets/fonts/Quicksand-Medium.ttf" }
+                FontLoader { source: "./assets/fonts/Quicksand-SemiBold.ttf" }
+                FontLoader { source: "./assets/fonts/Quicksand-Bold.ttf" }
+                FontLoader { source: "./assets/fonts/Nunito-Regular.ttf" }
+                FontLoader { source: "./assets/fonts/Nunito-SemiBold.ttf" }
+                FontLoader { source: "./assets/fonts/Nunito-Bold.ttf" }
+            }
+        }
+    }
 
     readonly property var _notifications: NotificationService
     readonly property var _battery: BatteryService
     readonly property var _powerProfile: PowerProfileService
     readonly property var _media: MediaPlayerService
-    readonly property var _productivity: ProductivityService
     readonly property var _settingsStore: SettingsStore
-    readonly property var _screenTime: ScreenTimeService
-    readonly property var _recording: RecordingService
+    readonly property var _productivity: _bootDeferred ? ProductivityService : null
+    readonly property var _screenTime: _bootDeferred ? ScreenTimeService : null
+    readonly property var _recording: _bootDeferred ? RecordingService : null
 
     // --- IPC HANDLER FOR ZENITH:MENU ---
     IpcHandler {
@@ -61,17 +66,28 @@ Scope {
         function cheatsheet(): void { handleCommand("cheatsheet"); }
         function radial(): void { handleCommand("radial"); }
         function dropzone(): void { handleCommand("dropzone"); }
-        function studio(): void { handleCommand("studio"); }
         function focus(): void { handleCommand("focus"); }
-        function loupe(): void { handleCommand("loupe"); }
-        function standby(): void { handleCommand("standby"); }
-        function orbit(): void { handleCommand("orbit"); }
+        function timerpill(): void { handleCommand("timerpill"); }
         function jarvis(): void { handleCommand("jarvis"); }
-        function radar(): void { handleCommand("radar"); }
-        function boss(): void { handleCommand("boss"); }
         function dnd(): void { handleCommand("dnd"); }
         function micmute(): void { handleCommand("micmute"); }
         function close(): void { handleCommand("close"); }
+        function closeIfOpen(): bool {
+            let anyOpen = settingsVisible
+                || CenterState.qsVisible
+                || QuickSettingsService.qsVisible
+                || DynamicIslandService.active
+                || ScreenTimeService.windowOpen
+                || ResourceService.monitorOpen
+                || cheatsheetVisible
+                || radialVisible
+                || dropzoneVisible
+                || ProductivityService.timerPillOpen
+                || jarvisVisible;
+            if (!anyOpen) return false;
+            MenuService.closeAll();
+            return true;
+        }
         function reload_theme(): void { Colors.reloadColors(); }
     }
 
@@ -81,8 +97,17 @@ Scope {
     // no shell scripts, no IPC client start-up, nothing forked per keypress.
     // Every single surface, menu, drawer, and tool in Zenith Shell is connected
     // natively to Hyprland's compositor protocol.
+    property bool _bootDeferred: false
+
+    Timer {
+        id: deferredBootTimer
+        interval: 120
+        repeat: false
+        onTriggered: _bootDeferred = true
+    }
+
     Instantiator {
-        model: [
+        model: _bootDeferred ? [
             "dashboard", "overview", "wallpaper", "theme", "pomodoro",
             "roadmap", "mail", "wifi", "network", "bluetooth", "bt",
             "volume", "audio", "powerprofile", "prof", "battery", "pwr",
@@ -90,8 +115,8 @@ Scope {
             "clipboard", "clip", "emoji", "settings", "config", "lock",
             "screenshot", "snip", "ocr", "colorpicker", "nightlight", "dnd", "micmute",
             "services", "daemons", "cheatsheet", "help", "keybinds",
-            "display", "displays", "resolution", "project", "radial", "pie", "dropzone", "shelf", "studio", "modes", "focus", "tunnel", "loupe", "ruler", "standby", "orbit", "switcher", "jarvis", "orb", "radar", "netradar", "boss", "shield"
-        ]
+            "display", "displays", "resolution", "project", "radial", "pie", "dropzone", "shelf", "focus", "tunnel", "timerpill", "jarvis", "orb"
+        ] : []
         delegate: GlobalShortcut {
             required property string modelData
             appid: "zenith"
@@ -128,14 +153,8 @@ Scope {
     property bool cheatsheetVisible: false
     property bool radialVisible: false
     property bool dropzoneVisible: false
-    property bool studioVisible: false
-    property bool focusVisible: false
-    property bool loupeVisible: false
-    property bool standbyVisible: false
-    property bool orbitVisible: false
+    property bool dropzoneOpenedViaHotCorner: false
     property bool jarvisVisible: false
-    property bool radarVisible: false
-    property bool bossVisible: false
     property int settingsTargetTab: 0
 
     function openSettingsTab(tabIndex) {
@@ -235,39 +254,16 @@ Scope {
         } else if (lowerAction === "dropzone" || lowerAction === "shelf" || lowerAction === "pocket") {
             if (!GeneralSettings.enableDropzoneShelf) return;
             if (!dropzoneVisible) MenuService.closeAll();
+            dropzoneOpenedViaHotCorner = false;
             dropzoneVisible = !dropzoneVisible;
-        } else if (lowerAction === "studio" || lowerAction === "modes" || lowerAction === "presets") {
-            if (!GeneralSettings.enableWorkspaceStudio) return;
-            if (!studioVisible) MenuService.closeAll();
-            studioVisible = !studioVisible;
-        } else if (lowerAction === "focus" || lowerAction === "tunnel") {
+        } else if (lowerAction === "focus" || lowerAction === "tunnel" || lowerAction === "timerpill") {
             if (!GeneralSettings.enableFocusTunnel) return;
-            if (!focusVisible) MenuService.closeAll();
-            focusVisible = !focusVisible;
-        } else if (lowerAction === "loupe" || lowerAction === "magnifier" || lowerAction === "ruler") {
-            if (!GeneralSettings.enableScreenLoupe) return;
-            if (!loupeVisible) MenuService.closeAll();
-            loupeVisible = !loupeVisible;
-        } else if (lowerAction === "standby" || lowerAction === "deskclock") {
-            if (!GeneralSettings.enableStandbyMode) return;
-            if (!standbyVisible) MenuService.closeAll();
-            standbyVisible = !standbyVisible;
-        } else if (lowerAction === "orbit" || lowerAction === "switcher") {
-            if (!GeneralSettings.enableWindowOrbit) return;
-            if (!orbitVisible) MenuService.closeAll();
-            orbitVisible = !orbitVisible;
+            if (!ProductivityService.timerPillOpen) MenuService.closeAll();
+            ProductivityService.timerPillOpen = !ProductivityService.timerPillOpen;
         } else if (lowerAction === "jarvis" || lowerAction === "orb") {
             if (!GeneralSettings.enableJarvisOrb) return;
             if (!jarvisVisible) MenuService.closeAll();
             jarvisVisible = !jarvisVisible;
-        } else if (lowerAction === "radar" || lowerAction === "netradar") {
-            if (!GeneralSettings.enableNetworkRadar) return;
-            if (!radarVisible) MenuService.closeAll();
-            radarVisible = !radarVisible;
-        } else if (lowerAction === "boss" || lowerAction === "shield" || lowerAction === "panic") {
-            if (!GeneralSettings.enableBossShield) return;
-            if (!bossVisible) MenuService.closeAll();
-            bossVisible = !bossVisible;
         } else if (lowerAction === "display" || lowerAction === "displays" || lowerAction === "resolution" || lowerAction === "project") {
             CenterState.toggle("Display");
         } else if (lowerAction === "settings" || lowerAction === "config") {
@@ -294,8 +290,10 @@ Scope {
         }
     }
 
-    DismissOverlay {
-        id: dismissOverlay
+    Loader {
+        asynchronous: true
+        active: _bootDeferred
+        source: active ? Qt.resolvedUrl("bar/Menu/components/DismissOverlay.qml") : ""
     }
 
     // MenuService.closeAll() is the one "close everything" entry point (bar
@@ -318,17 +316,12 @@ Scope {
             DynamicIslandService.close();
             ScreenTimeService.windowOpen = false;
             ResourceService.monitorOpen = false;
+            settingsVisible = false;
             cheatsheetVisible = false;
             radialVisible = false;
             dropzoneVisible = false;
-            studioVisible = false;
-            focusVisible = false;
-            loupeVisible = false;
-            standbyVisible = false;
-            orbitVisible = false;
+            ProductivityService.timerPillOpen = false;
             jarvisVisible = false;
-            radarVisible = false;
-            bossVisible = false;
             idleGcTimer.restart();
         }
     }
@@ -344,20 +337,11 @@ Scope {
         id: bar
         readonly property var screenRef: Quickshell.screens.length > 0 ? Quickshell.screens[0] : null
         active: true
-        sourceComponent: Theme.barIsVertical ? verticalBarComp : horizontalBarComp
+        source: Theme.barIsVertical ? Qt.resolvedUrl("bar/VerticalBar.qml") : Qt.resolvedUrl("bar/Bar.qml")
         onLoaded: {
             if (item) item.screen = bar.screenRef;
+            deferredBootTimer.start();
         }
-    }
-
-    Component {
-        id: horizontalBarComp
-        Bar {}
-    }
-
-    Component {
-        id: verticalBarComp
-        VerticalBar {}
     }
 
     Variants {
@@ -446,41 +430,43 @@ Scope {
     Loader {
         id: controlCenterLoader
         active: _ccLoaded || CenterState.qsVisible || Variables.controlCenterOpen
-        sourceComponent: Component {
-            ControlCenter {}
-        }
+        source: active ? Qt.resolvedUrl("bar/Menu/ControlCenter.qml") : ""
     }
 
     Loader {
         id: quickSettingsLoader
         active: _qsLoaded || QuickSettingsService.qsVisible || Variables.quickSettingsOpen
-        sourceComponent: Component {
-            QuickSettingsMenu {}
-        }
+        source: active ? Qt.resolvedUrl("bar/Menu/QuickSettingsMenu.qml") : ""
     }
 
-    NotificationPopup {
-        id: notificationPopup
+    Loader {
+        asynchronous: true
+        active: _bootDeferred
+        source: active ? Qt.resolvedUrl("bar/Menu/components/NotificationPopup.qml") : ""
     }
 
-    OsdPopup {
-        id: osdPopup
+    Loader {
+        asynchronous: true
+        active: _bootDeferred
+        source: active ? Qt.resolvedUrl("bar/Menu/components/OsdPopup.qml") : ""
     }
 
-    LockScreen {
-        id: lockScreen
+    Loader {
+        asynchronous: true
+        active: _bootDeferred
+        source: active ? Qt.resolvedUrl("windows/lock/LockScreen.qml") : ""
     }
 
-    ScreenCorners {
-        id: screenCorners
+    Loader {
+        asynchronous: true
+        active: _bootDeferred
+        source: active ? Qt.resolvedUrl("windows/ScreenCorners.qml") : ""
     }
 
     Loader {
         id: dynamicIslandLoader
         active: _diLoaded || DynamicIslandService.active
-        sourceComponent: Component {
-            DynamicIslandOverlay {}
-        }
+        source: active ? Qt.resolvedUrl("windows/DynamicIslandOverlay.qml") : ""
     }
 
     HyprlandFocusGrab {
@@ -503,166 +489,190 @@ Scope {
         }
     }
 
-    LazyLoader {
+    Loader {
         id: settingsLoader
         active: settingsVisible
-        component: Component {
-            SettingsWindow {
-                visible: true
-                targetTab: settingsTargetTab
-                onDismissed: settingsVisible = false
-            }
+        source: active ? Qt.resolvedUrl("windows/SettingsWindow.qml") : ""
+        onLoaded: if (item) {
+            item.targetTab = settingsTargetTab;
+            item.visible = true;
+        }
+        Connections {
+            target: settingsLoader.item
+            function onDismissed() { settingsVisible = false; }
         }
     }
 
     Loader {
         id: cheatsheetLoader
         active: cheatsheetVisible
-        sourceComponent: Component {
-            CheatsheetWindow {
-                shown: true
-                onDismissed: cheatsheetVisible = false
-            }
+        source: active ? Qt.resolvedUrl("windows/CheatsheetWindow.qml") : ""
+        onLoaded: if (item) item.shown = true
+        Connections {
+            target: cheatsheetLoader.item
+            function onDismissed() { cheatsheetVisible = false; }
         }
     }
 
     Loader {
         id: screenTimeLoader
         active: ScreenTimeService.windowOpen
-        sourceComponent: Component {
-            ScreenTimeWindow {
-                shown: true
-                onDismissed: ScreenTimeService.windowOpen = false
-            }
+        source: active ? Qt.resolvedUrl("windows/ScreenTimeWindow.qml") : ""
+        onLoaded: if (item) item.shown = true
+        Connections {
+            target: screenTimeLoader.item
+            function onDismissed() { ScreenTimeService.windowOpen = false; }
         }
     }
 
     Loader {
         id: screenshotLoader
         active: ScreenshotService.active
-        sourceComponent: Component {
-            ScreenshotOverlay {}
-        }
+        source: active ? Qt.resolvedUrl("windows/ScreenshotOverlay.qml") : ""
     }
 
     Loader {
         id: sysMonLoader
         active: ResourceService.monitorOpen
-        sourceComponent: Component {
-            SystemMonitorWindow {
-                shown: true
-                onDismissed: ResourceService.monitorOpen = false
-            }
+        source: active ? Qt.resolvedUrl("windows/SystemMonitorWindow.qml") : ""
+        onLoaded: if (item) item.shown = true
+        Connections {
+            target: sysMonLoader.item
+            function onDismissed() { ResourceService.monitorOpen = false; }
         }
     }
 
     Loader {
         id: radialLoader
         active: radialVisible
-        sourceComponent: Component {
-            RadialMenuWindow {
-                shown: true
-                onDismissed: radialVisible = false
-            }
+        source: active ? Qt.resolvedUrl("windows/RadialMenuWindow.qml") : ""
+        onLoaded: if (item) item.shown = true
+        Connections {
+            target: radialLoader.item
+            function onDismissed() { radialVisible = false; }
         }
     }
+
+    property var pendingDropUrls: []
+    property string pendingDropText: ""
 
     Loader {
         id: dropzoneLoader
         active: dropzoneVisible
-        sourceComponent: Component {
-            DropzoneShelfWindow {
-                shown: true
-                onDismissed: dropzoneVisible = false
+        source: active ? Qt.resolvedUrl("windows/DropzoneShelfWindow.qml") : ""
+        onLoaded: {
+            if (!item) return;
+            item.autoHideOnLeave = dropzoneOpenedViaHotCorner;
+            item.shown = true;
+            if (pendingDropUrls.length > 0) {
+                for (let i = 0; i < pendingDropUrls.length; i++) item.addUrlItem(pendingDropUrls[i]);
+                pendingDropUrls = [];
+            }
+            if (pendingDropText.length > 0) {
+                item.addTextItem(pendingDropText);
+                pendingDropText = "";
+            }
+        }
+        Connections {
+            target: dropzoneLoader.item
+            function onDismissed() {
+                dropzoneVisible = false;
+                dropzoneOpenedViaHotCorner = false;
             }
         }
     }
 
-    Loader {
-        id: studioLoader
-        active: studioVisible
-        sourceComponent: Component {
-            WorkspaceStudioWindow {
-                shown: true
-                onDismissed: studioVisible = false
+    PanelWindow {
+        id: dropzoneHotCorner
+        visible: !dropzoneVisible && !LockService.locked
+        color: "transparent"
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        WlrLayershell.namespace: "zenith-dropzone-hotcorner"
+        anchors {
+            bottom: true
+            right: true
+        }
+        implicitWidth: 20
+        implicitHeight: 20
+        mask: Region { item: hotCornerSensor }
+
+        Rectangle {
+            id: hotCornerSensor
+            anchors.fill: parent
+            color: Qt.rgba(0, 0, 0, 0.004)
+
+            Timer {
+                id: hotCornerDwell
+                interval: 80
+                onTriggered: {
+                    if (hotCornerHover.hovered || hotCornerDrop.containsDrag) {
+                        dropzoneOpenedViaHotCorner = true;
+                        dropzoneVisible = true;
+                    }
+                }
+            }
+
+            HoverHandler {
+                id: hotCornerHover
+                onHoveredChanged: {
+                    if (hovered) hotCornerDwell.restart();
+                    else hotCornerDwell.stop();
+                }
+            }
+
+            DropArea {
+                id: hotCornerDrop
+                anchors.fill: parent
+                onEntered: (drag) => {
+                    drag.accept();
+                    dropzoneOpenedViaHotCorner = true;
+                    dropzoneVisible = true;
+                }
+                onDropped: (drop) => {
+                    if (drop.hasUrls && drop.urls.length > 0) {
+                        let urls = [];
+                        for (let i = 0; i < drop.urls.length; i++) urls.push(drop.urls[i].toString());
+                        if (dropzoneLoader.item) {
+                            for (let j = 0; j < urls.length; j++) dropzoneLoader.item.addUrlItem(urls[j]);
+                        } else {
+                            pendingDropUrls = pendingDropUrls.concat(urls);
+                        }
+                    } else if (drop.hasText && drop.text) {
+                        if (dropzoneLoader.item) {
+                            dropzoneLoader.item.addTextItem(drop.text);
+                        } else {
+                            pendingDropText = drop.text;
+                        }
+                    }
+                    drop.accept();
+                    dropzoneOpenedViaHotCorner = true;
+                    dropzoneVisible = true;
+                }
             }
         }
     }
 
     Loader {
         id: focusLoader
-        active: focusVisible
-        sourceComponent: Component {
-            FocusTunnelWindow {
-                shown: true
-                onDismissed: focusVisible = false
-            }
-        }
-    }
-
-    Loader {
-        id: loupeLoader
-        active: loupeVisible
-        sourceComponent: Component {
-            ScreenLoupeWindow {
-                shown: true
-                onDismissed: loupeVisible = false
-            }
-        }
-    }
-
-    Loader {
-        id: standbyLoader
-        active: standbyVisible
-        sourceComponent: Component {
-            StandbyWindow {
-                shown: true
-                onDismissed: standbyVisible = false
-            }
-        }
-    }
-
-    Loader {
-        id: orbitLoader
-        active: orbitVisible
-        sourceComponent: Component {
-            WindowOrbitWindow {
-                shown: true
-                onDismissed: orbitVisible = false
-            }
+        active: ProductivityService.timerPillOpen
+        source: active ? Qt.resolvedUrl("windows/FocusTunnelWindow.qml") : ""
+        onLoaded: if (item) item.shown = true
+        Connections {
+            target: focusLoader.item
+            function onDismissed() { ProductivityService.timerPillOpen = false; }
         }
     }
 
     Loader {
         id: jarvisLoader
         active: jarvisVisible
-        sourceComponent: Component {
-            JarvisOrbWindow {
-                shown: true
-                onDismissed: jarvisVisible = false
-            }
-        }
-    }
-
-    Loader {
-        id: radarLoader
-        active: radarVisible
-        sourceComponent: Component {
-            NetworkRadarWindow {
-                shown: true
-                onDismissed: radarVisible = false
-            }
-        }
-    }
-
-    Loader {
-        id: bossLoader
-        active: bossVisible
-        sourceComponent: Component {
-            BossShieldWindow {
-                shown: true
-                onDismissed: bossVisible = false
-            }
+        source: active ? Qt.resolvedUrl("windows/JarvisOrbWindow.qml") : ""
+        onLoaded: if (item) item.shown = true
+        Connections {
+            target: jarvisLoader.item
+            function onDismissed() { jarvisVisible = false; }
         }
     }
 }

@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls 2.15
 import QtQuick.Layouts
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Services.Notifications
 import "../../../services"
@@ -249,7 +250,7 @@ Rectangle {
                 fillMode: Image.PreserveAspectFit
                 asynchronous: true
                 smooth: true
-                visible: !root.showFallbackLetter
+                visible: false
                 
                 onStatusChanged: {
                     if (status === Image.Ready) {
@@ -264,6 +265,26 @@ Rectangle {
                         Qt.callLater(tryNextIcon);
                     }
                 }
+            }
+
+            Rectangle {
+                id: iconImgMask
+                anchors.fill: iconImg
+                radius: Theme.scaled(9)
+                color: "white"
+                layer.enabled: true
+                antialiasing: true
+                visible: false
+            }
+
+            MultiEffect {
+                anchors.fill: iconImg
+                source: iconImg
+                maskEnabled: true
+                maskSource: iconImgMask
+                maskThresholdMin: 0.5
+                maskSpreadAtMin: 1.0
+                visible: !root.showFallbackLetter && iconImg.status === Image.Ready
             }
 
             Text {

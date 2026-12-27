@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import "../../" as Shell // To access Theme
 import ".."     // This imports the parent directory where iconfetcher.qml lives
@@ -24,11 +25,31 @@ Item {
         fillMode: Image.PreserveAspectFit
         smooth: true
         asynchronous: true
-        visible: !root.showLetter
+        visible: false
         source: root.resolvedSource
         sourceSize: Qt.size(Math.max(16, Math.round((width > 0 ? width : 32) * (Screen.devicePixelRatio || 1))),
                             Math.max(16, Math.round((height > 0 ? height : 32) * (Screen.devicePixelRatio || 1))))
         autoTransform: true
+    }
+
+    Rectangle {
+        id: iconMask
+        anchors.fill: parent
+        radius: Math.max(4, width / 4)
+        color: "white"
+        layer.enabled: true
+        antialiasing: true
+        visible: false
+    }
+
+    MultiEffect {
+        anchors.fill: parent
+        source: icon
+        maskEnabled: true
+        maskSource: iconMask
+        maskThresholdMin: 0.5
+        maskSpreadAtMin: 1.0
+        visible: !root.showLetter && icon.status === Image.Ready
     }
 
     Rectangle {

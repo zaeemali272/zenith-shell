@@ -885,9 +885,6 @@ PanelWindow {
         RowLayout {
             id: rightLayout
             anchors.right: parent.right
-            HoverHandler {
-                onHoveredChanged: if (hovered) bar.triggerCatPortalRecall()
-            }
             anchors.rightMargin: (Theme.barIsCombined
                 ? (Theme.barIsEdgeDocked ? Theme.scaled(12) : Theme.scaled(8))
                 : (Theme.barIsFilled ? Theme.scaled(8) : 0))
@@ -1145,6 +1142,9 @@ PanelWindow {
                     catDockedOrLanding: bar.roamingCatDocked || bar.roamingCatLanding
                     catDocked: bar.roamingCatDocked
                     joinedInCluster: rightStatusWell.joinCluster
+                    HoverHandler {
+                        onHoveredChanged: if (hovered) bar.triggerCatPortalRecall()
+                    }
                 }
                 }
             }
@@ -1347,7 +1347,9 @@ PanelWindow {
                 anchors.centerIn: parent
                 width: Theme.scaled(44)
                 height: Theme.scaled(32)
-                source: "../assets/cat_f" + Math.floor(roamCatFrameTimer.frameCount % 4) + ".png"
+                source: (parent.catMood === "sleepy")
+                    ? "../assets/cat_f0.png"
+                    : ("../assets/cat_f" + Math.floor(roamCatFrameTimer.frameCount % 4) + ".png")
                 fillMode: Image.PreserveAspectFit
                 smooth: true
                 visible: false
@@ -1363,7 +1365,7 @@ PanelWindow {
             readonly property string catMood: {
                 if (isOnFire) return "hot";
                 if (!GeneralSettings.enableSmartCatMood) return "normal";
-                if (BatteryService.percentage > 0 && BatteryService.percentage <= 20 && BatteryService.status !== "charging") return "sleepy";
+                if (BatteryService.percentage > 0 && BatteryService.percentage <= BatterySettings.low && BatteryService.status !== "charging") return "sleepy";
                 if (MediaPlayerService.isActuallyPlaying) return "vibing";
                 return "normal";
             }
@@ -1401,6 +1403,12 @@ PanelWindow {
                         ctx.fill();
                     }
                 }
+            }
+
+            CatMoodOverlay {
+                anchors.fill: roamCatSprite
+                mood: parent.catMood
+                z: 2
             }
 
             MultiEffect {

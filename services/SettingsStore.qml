@@ -48,9 +48,7 @@ Item {
             keys: [
                 "themeAppearance", "screenCorners", "screenCornerRadius",
                 "enableSmartCatMood", "enableRadialMenu", "enableDropzoneShelf",
-                "enableWorkspaceStudio", "enableFocusTunnel", "enableScreenLoupe",
-                "enableStandbyMode", "enableWindowOrbit", "enableJarvisOrb",
-                "enableNetworkRadar", "enableBossShield",
+                "enableFocusTunnel", "enableJarvisOrb",
                 "autoDetectCountry", "customCountryCode",
                 "weatherLocation", "firstDayOfWeek", "showWeekNumbers", "showHolidays",
                 "debounceInterval", "hideTimerInterval"

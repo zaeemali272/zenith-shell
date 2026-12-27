@@ -12,14 +12,8 @@ QtObject {
     property bool enableSmartCatMood: true
     property bool enableRadialMenu: true
     property bool enableDropzoneShelf: false
-    property bool enableWorkspaceStudio: false
     property bool enableFocusTunnel: true
-    property bool enableScreenLoupe: true
-    property bool enableStandbyMode: false
-    property bool enableWindowOrbit: true
     property bool enableJarvisOrb: false
-    property bool enableNetworkRadar: false
-    property bool enableBossShield: false
 
     // Location & Calendar
     property bool autoDetectCountry: true

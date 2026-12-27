@@ -37,120 +37,142 @@ MenuWindow {
         width: 900
         height: 650
         radius: 24
-        color: Qt.rgba(Shell.Colors.surface_container_lowest.r, Shell.Colors.surface_container_lowest.g, Shell.Colors.surface_container_lowest.b, Settings.AppearanceSettings.settingsOpacity)
+        clip: true
+        color: Shell.Theme.settingsBackground
         border.color: Shell.Theme.glassBorder
         border.width: 1
+
+        // Top-right symbolic close button
+        Rectangle {
+            id: topCloseBtn
+            z: 10
+            anchors.top: parent.top
+            anchors.right: parent.right
+            anchors.topMargin: 16
+            anchors.rightMargin: 16
+            width: 32
+            height: 32
+            radius: 16
+            color: topCloseMouse.containsMouse ? Shell.Theme.menuBackground2Hover : "transparent"
+            border.color: topCloseMouse.containsMouse ? Shell.Theme.glassBorder : "transparent"
+            border.width: 1
+            scale: topCloseMouse.pressed ? 0.92 : 1.0
+
+            Behavior on color { ColorAnimation { duration: Shell.Theme.animInstant } }
+            Behavior on scale { NumberAnimation { duration: Shell.Theme.animInstant; easing.type: Easing.OutCubic } }
+
+            Text {
+                anchors.centerIn: parent
+                text: "󰅖"
+                font.family: Shell.Theme.iconFont
+                font.pixelSize: 16
+                color: topCloseMouse.containsMouse ? Shell.Theme.powerRed : Shell.Theme.subtext1
+                Behavior on color { ColorAnimation { duration: Shell.Theme.animInstant } }
+            }
+
+            MouseArea {
+                id: topCloseMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: win.dismissed()
+            }
+        }
 
         RowLayout {
             anchors.fill: parent
             spacing: 0
-            
+
             // --- SIDEBAR ---
             Rectangle {
                 Layout.fillHeight: true
                 Layout.preferredWidth: 240
                 color: "transparent"
-                
+
                 ColumnLayout {
                     anchors.fill: parent
-                    anchors.margins: 25
+                    anchors.margins: 20
                     spacing: 12
-                    
+
                     Text {
                         text: "ZENITH"
-                        font.pixelSize: 28
+                        font.pixelSize: 26
                         font.weight: Font.DemiBold
                         color: Shell.Theme.text
                         Layout.alignment: Qt.AlignHCenter
-                        Layout.bottomMargin: 20
-                    }
-                    
-                    Repeater {
-                        model: [
-                            { name: "General", icon: "󰘚" },
-                            { name: "Bar", icon: "󰇄" },
-                            { name: "Appearance", icon: "󰏘" },
-                            { name: "Workspace", icon: "󰨇" },
-                            { name: "Battery", icon: "󰁹" },
-                            { name: "Media", icon: "󰎆" },
-                            { name: "Hyprland", icon: "󱓞" },
-                            { name: "Displays", icon: "󰍹" },
-                            { name: "Lockscreen", icon: "󰌾" },
-                            { name: "Tools & HUD", icon: "󱁤" }
-                        ]
-                        delegate: Rectangle {
-                            id: tabBtn
-                            Layout.fillWidth: true
-                            height: 50
-                            radius: 14
-                            color: view.currentIndex === index ? Shell.Theme.accentColor : (tabMouse.containsMouse ? Shell.Theme.menuBackground2Hover : "transparent")
-                            scale: tabMouse.pressed ? 0.96 : 1.0
-
-                            Behavior on color { ColorAnimation { duration: Shell.Theme.animInstant } }
-                            Behavior on scale { NumberAnimation { duration: Shell.Theme.animInstant; easing.type: Easing.OutCubic } }
-
-                            RowLayout {
-                                anchors.fill: parent
-                                anchors.leftMargin: 20
-                                spacing: 15
-                                Text {
-                                    text: modelData.icon
-                                    font.family: Shell.Theme.iconFont
-                                    font.pixelSize: 20
-                                    color: view.currentIndex === index ? Shell.Colors.on_primary : (tabMouse.containsMouse ? Shell.Theme.text : Shell.Theme.subtext1)
-                                }
-                                Text {
-                                    text: modelData.name
-                                    font.pixelSize: 15
-                                    font.weight: view.currentIndex === index ? Font.DemiBold : Font.Normal
-                                    color: view.currentIndex === index ? Shell.Colors.on_primary : (tabMouse.containsMouse ? Shell.Theme.text : Shell.Theme.subtext1)
-                                }
-                            }
-
-                            MouseArea {
-                                id: tabMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: view.currentIndex = index
-                            }
-                        }
+                        Layout.topMargin: 4
+                        Layout.bottomMargin: 6
                     }
 
-                    Item { Layout.fillHeight: true }
-
-                    Button {
-                        id: closeBtn
-                        text: "Close"
+                    Flickable {
                         Layout.fillWidth: true
-                        flat: true
-                        scale: closeBtn.pressed ? 0.96 : 1.0
-                        Behavior on scale { NumberAnimation { duration: Shell.Theme.animInstant; easing.type: Easing.OutCubic } }
-                        contentItem: RowLayout {
-                            anchors.centerIn: parent
-                            spacing: Shell.Theme.scaled(8)
-                            Text {
-                                text: "󰅖"
-                                font.family: Shell.Theme.iconFont
-                                font.pixelSize: Shell.Theme.scaled(14)
-                                color: closeBtn.hovered ? Shell.Theme.powerRed : Shell.Theme.subtext1
-                                Layout.alignment: Qt.AlignVCenter
-                            }
-                            Text {
-                                text: "Close"
-                                color: closeBtn.hovered ? Shell.Theme.powerRed : Shell.Theme.subtext1
-                                font.weight: Font.DemiBold
-                                Layout.alignment: Qt.AlignVCenter
+                        Layout.fillHeight: true
+                        clip: true
+                        boundsBehavior: Flickable.StopAtBounds
+                        contentWidth: width
+                        contentHeight: sidebarCol.implicitHeight
+
+                        ColumnLayout {
+                            id: sidebarCol
+                            width: parent.width
+                            spacing: 6
+
+                            Repeater {
+                                model: [
+                                    { name: "General", icon: "󰘚" },
+                                    { name: "Bar", icon: "󰇄" },
+                                    { name: "Appearance", icon: "󰏘" },
+                                    { name: "Workspace", icon: "󰨇" },
+                                    { name: "Battery", icon: "󰁹" },
+                                    { name: "Media", icon: "󰎆" },
+                                    { name: "Hyprland", icon: "󱓞" },
+                                    { name: "Displays", icon: "󰍹" },
+                                    { name: "Lockscreen", icon: "󰌾" },
+                                    { name: "Tools & HUD", icon: "󱁤" }
+                                ]
+                                delegate: Rectangle {
+                                    id: tabBtn
+                                    Layout.fillWidth: true
+                                    height: 44
+                                    radius: 12
+                                    color: view.currentIndex === index ? Shell.Theme.accentColor : (tabMouse.containsMouse ? Shell.Theme.menuBackground2Hover : "transparent")
+                                    scale: tabMouse.pressed ? 0.96 : 1.0
+
+                                    Behavior on color { ColorAnimation { duration: Shell.Theme.animInstant } }
+                                    Behavior on scale { NumberAnimation { duration: Shell.Theme.animInstant; easing.type: Easing.OutCubic } }
+
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 16
+                                        anchors.rightMargin: 12
+                                        spacing: 12
+                                        Text {
+                                            text: modelData.icon
+                                            font.family: Shell.Theme.iconFont
+                                            font.pixelSize: 18
+                                            Layout.preferredWidth: 24
+                                            horizontalAlignment: Text.AlignHCenter
+                                            color: view.currentIndex === index ? Shell.Colors.on_primary : (tabMouse.containsMouse ? Shell.Theme.text : Shell.Theme.subtext1)
+                                        }
+                                        Text {
+                                            text: modelData.name
+                                            Layout.fillWidth: true
+                                            font.pixelSize: 14
+                                            font.weight: view.currentIndex === index ? Font.DemiBold : Font.Normal
+                                            color: view.currentIndex === index ? Shell.Colors.on_primary : (tabMouse.containsMouse ? Shell.Theme.text : Shell.Theme.subtext1)
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        id: tabMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: view.currentIndex = index
+                                    }
+                                }
                             }
                         }
-                        background: Rectangle {
-                            radius: 12
-                            color: parent.hovered ? Shell.Theme.menuBackground2Hover : "transparent"
-                            border.color: Shell.Theme.glassBorder
-                            border.width: 1
-                            Behavior on color { ColorAnimation { duration: Shell.Theme.animInstant } }
-                        }
-                        onClicked: win.dismissed()
                     }
                 }
             }
@@ -161,7 +183,7 @@ MenuWindow {
                 width: 1
                 color: Shell.Theme.glassBorder
             }
-            
+
             // --- MAIN CONTENT AREA ---
             Item {
                 Layout.fillWidth: true
@@ -174,6 +196,7 @@ MenuWindow {
                     MenuComponents.FastWheel {}
                     anchors.fill: parent
                     anchors.margins: 10
+                    anchors.topMargin: 14
                     clip: true
                     boundsBehavior: Flickable.StopAtBounds
                     contentWidth: width
@@ -197,7 +220,10 @@ MenuWindow {
                         else if (event.key === Qt.Key_PageUp) { scrollBy(-height * 0.8); event.accepted = true; }
                         else if (event.key === Qt.Key_Home) { contentY = 0; event.accepted = true; }
                         else if (event.key === Qt.Key_End) { contentY = Math.max(0, contentHeight - height); event.accepted = true; }
-                        else if (event.key === Qt.Key_Escape) { win.visible = false; event.accepted = true; }
+                        else if (event.key === Qt.Key_Escape || (event.key === Qt.Key_Q && (event.modifiers & Qt.MetaModifier))) {
+                            win.dismissed();
+                            event.accepted = true;
+                        }
                     }
 
                     ScrollBar.vertical: ScrollBar {
@@ -219,7 +245,7 @@ MenuWindow {
                         id: view
                         width: settingsFlickable.width - 14
                         currentIndex: 0
-                        
+
                         onCurrentIndexChanged: settingsFlickable.contentY = 0
 
                         Tabs.GeneralTab { Layout.fillWidth: true }
