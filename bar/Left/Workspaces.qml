@@ -350,17 +350,21 @@ Item {
 
                         Item {
                             anchors.verticalCenter: parent.verticalCenter
-                            width: Theme.scaled(14)
+                            width: Math.round(Theme.scaled(14))
                             height: width
 
                             Image {
                                 id: activeWsIconImg
                                 anchors.fill: parent
                                 source: workspaceBar.activeAppIconSource
+                                sourceSize: Qt.size(Math.max(1, Math.round(width * (Screen.devicePixelRatio || 1))),
+                                                    Math.max(1, Math.round(height * (Screen.devicePixelRatio || 1))))
+                                fillMode: Image.PreserveAspectFit
                                 visible: workspaceBar.activeAppIconSource !== "" && status === Image.Ready
                                 smooth: true
-                                mipmap: true
+                                mipmap: false
                                 layer.enabled: WorkspaceSettings.appIconStyle !== "actual" && WorkspaceSettings.appIconStyle !== "colored"
+                                layer.textureSize: sourceSize
                                 layer.effect: MultiEffect {
                                     colorization: 1.0
                                     colorizationColor: Colors.on_primary
@@ -429,17 +433,21 @@ Item {
 
                             delegate: Item {
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: Theme.scaled(14)
+                                width: Math.round(Theme.scaled(14))
                                 height: width
 
                                 Image {
                                     id: hybridAppImg
                                     anchors.fill: parent
                                     source: modelData.iconSource || ""
+                                    sourceSize: Qt.size(Math.max(1, Math.round(width * (Screen.devicePixelRatio || 1))),
+                                                        Math.max(1, Math.round(height * (Screen.devicePixelRatio || 1))))
+                                    fillMode: Image.PreserveAspectFit
                                     visible: (modelData.iconSource || "") !== "" && status === Image.Ready
                                     smooth: true
-                                    mipmap: true
+                                    mipmap: false
                                     layer.enabled: WorkspaceSettings.appIconStyle !== "actual" && WorkspaceSettings.appIconStyle !== "colored"
+                                    layer.textureSize: sourceSize
                                     layer.effect: MultiEffect {
                                         colorization: 1.0
                                         colorizationColor: isCurrentActive ? Colors.on_primary : Theme.barIconColor
@@ -473,18 +481,22 @@ Item {
 
                             delegate: Item {
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: isCurrentActive ? Theme.scaled(16) : Theme.scaled(15)
+                                width: Math.round(isCurrentActive ? Theme.scaled(16) : Theme.scaled(15))
                                 height: width
 
                                 Image {
                                     id: wsIconImg
                                     anchors.fill: parent
                                     source: modelData.iconSource || ""
+                                    sourceSize: Qt.size(Math.max(1, Math.round(width * (Screen.devicePixelRatio || 1))),
+                                                        Math.max(1, Math.round(height * (Screen.devicePixelRatio || 1))))
+                                    fillMode: Image.PreserveAspectFit
                                     visible: (modelData.iconSource || "") !== "" && status === Image.Ready
                                     opacity: isCurrentActive || wsMouse.containsMouse ? 1.0 : 0.78
                                     smooth: true
-                                    mipmap: true
+                                    mipmap: false
                                     layer.enabled: WorkspaceSettings.appIconStyle !== "actual" && WorkspaceSettings.appIconStyle !== "colored"
+                                    layer.textureSize: sourceSize
                                     layer.effect: MultiEffect {
                                         colorization: 1.0
                                         colorizationColor: isCurrentActive ? Colors.on_primary : Theme.barIconColor

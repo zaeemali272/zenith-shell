@@ -473,17 +473,21 @@ PanelWindow {
                                     model: vWsBubble.hasIcons ? vWsBubble.glyphs.slice(0, vWsBubble.isHybridMode ? 1 : 2) : []
                                     delegate: Item {
                                         anchors.horizontalCenter: parent.horizontalCenter
-                                        width: vWsBubble.isCurrentActive ? Theme.scaled(14) : Theme.scaled(13)
+                                        width: Math.round(vWsBubble.isCurrentActive ? Theme.scaled(14) : Theme.scaled(13))
                                         height: width
 
                                         Image {
                                             id: wsAppImg
                                             anchors.fill: parent
                                             source: modelData.iconSource || ""
+                                            sourceSize: Qt.size(Math.max(1, Math.round(width * (Screen.devicePixelRatio || 1))),
+                                                                Math.max(1, Math.round(height * (Screen.devicePixelRatio || 1))))
+                                            fillMode: Image.PreserveAspectFit
                                             visible: (modelData.iconSource || "") !== "" && status === Image.Ready
                                             smooth: true
-                                            mipmap: true
+                                            mipmap: false
                                             layer.enabled: WorkspaceSettings.appIconStyle !== "actual" && WorkspaceSettings.appIconStyle !== "colored"
+                                            layer.textureSize: sourceSize
                                             layer.effect: MultiEffect {
                                                 colorization: 1.0
                                                 colorizationColor: vWsBubble.isCurrentActive ? Colors.on_primary : Theme.barIconColor
@@ -572,14 +576,18 @@ PanelWindow {
                 Image {
                     id: vActiveIcon
                     anchors.centerIn: parent
-                    anchors.verticalCenterOffset: Theme.scaled(2)
-                    width: Theme.scaled(17)
-                    height: Theme.scaled(17)
+                    anchors.verticalCenterOffset: Math.round(Theme.scaled(2))
+                    width: Math.round(Theme.scaled(17))
+                    height: Math.round(Theme.scaled(17))
                     source: vActiveWinBtn.appIconSource
+                    sourceSize: Qt.size(Math.max(1, Math.round(width * (Screen.devicePixelRatio || 1))),
+                                        Math.max(1, Math.round(height * (Screen.devicePixelRatio || 1))))
+                    fillMode: Image.PreserveAspectFit
                     visible: vActiveWinBtn.appIconSource !== "" && status === Image.Ready
                     smooth: true
-                    mipmap: true
+                    mipmap: false
                     layer.enabled: WorkspaceSettings.appIconStyle !== "actual" && WorkspaceSettings.appIconStyle !== "colored"
+                    layer.textureSize: sourceSize
                     layer.effect: MultiEffect {
                         colorization: 1.0
                         colorizationColor: Theme.accentColor
