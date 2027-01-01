@@ -551,7 +551,7 @@ Rectangle {
 
                             Text {
                                 id: actBtnText
-                                text: modelData.text || modelData.identifier || "Action"
+                                text: (modelData && (modelData.text || modelData.identifier)) || "Action"
                                 font.pixelSize: Theme.scaled(10)
                                 font.weight: Font.DemiBold
                                 color: isAccept ? "#81c784" : (isDecline ? Theme.powerRed : Theme.text)
@@ -564,6 +564,7 @@ Rectangle {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
+                                if (!modelData) return;
                                 if (modelData.identifier === "inline-reply" || (modelData.text && modelData.text.toLowerCase().includes("reply"))) {
                                     root.isReplying = true;
                                     Qt.callLater(() => replyInput.forceActiveFocus());

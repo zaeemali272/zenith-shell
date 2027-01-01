@@ -192,6 +192,12 @@ PanelWindow {
     }
 
     function openShelf() {
+        if (HyprlandService.isFullscreen) {
+            shown = false;
+            visible = false;
+            dismissed();
+            return;
+        }
         hideAnim.stop();
         _itemsLoaded = false;
         loadProc.running = true;

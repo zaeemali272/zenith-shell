@@ -10,12 +10,15 @@ import "../bar/Menu"
 import "../bar/Menu/components" as MenuComponents
 import "../components"
 
-MenuWindow {
+FloatingWindow {
     id: win
-    card: container
-    cardOrigin: Item.Center
-    namespaceName: "zenith-settings"
-    shown: true
+    title: "Zenith Settings"
+    implicitWidth: 960
+    implicitHeight: 680
+    color: "transparent"
+    visible: true
+
+    signal dismissed()
 
     property alias currentIndex: view.currentIndex
     property int targetTab: 0
@@ -28,20 +31,23 @@ MenuWindow {
     }
 
     onVisibleChanged: {
-        if (visible) settingsFlickable.forceActiveFocus();
-        else view.currentIndex = 0;
+        if (visible) {
+            settingsFlickable.forceActiveFocus();
+        } else {
+            view.currentIndex = 0;
+            dismissed();
+        }
     }
 
     StyledRect {
         id: container
-        anchors.centerIn: parent
-        width: 900
-        height: 650
+        anchors.fill: parent
         radius: 24
         clip: true
         color: Shell.Theme.settingsBackground
         border.color: Shell.Theme.glassBorder
         border.width: 1
+        Keys.onEscapePressed: win.dismissed()
 
         // Top-right symbolic close button
         Rectangle {

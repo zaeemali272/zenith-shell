@@ -67,7 +67,7 @@ Singleton {
 
     function isFickle(player) {
         if (!player) return false;
-        let id = player.identity.toLowerCase();
+        let id = (player.identity || "").toLowerCase();
         let title = (player.trackTitle || "").toLowerCase();
         for (let i = 0; i < fickleIdentities.length; i++) {
             let term = fickleIdentities[i];
@@ -78,7 +78,7 @@ Singleton {
     
     function isBlacklisted(player) {
         if (!player) return false;
-        let id = player.identity.toLowerCase();
+        let id = (player.identity || "").toLowerCase();
         for (let i = 0; i < blacklistIdentities.length; i++) {
             if (id.includes(blacklistIdentities[i])) return true;
         }

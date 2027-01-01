@@ -226,6 +226,7 @@ QtObject {
     readonly property int barStatusTextSize: Math.max(10, scaled(12))
     readonly property string fontFamily: AppearanceSettings.fontFamily ? AppearanceSettings.fontFamily : "Nunito"
     readonly property string iconFont: AppearanceSettings.iconFont ? AppearanceSettings.iconFont : "JetBrainsMono Nerd Font"
+    readonly property string monoFont: "JetBrainsMono Nerd Font"
     readonly property color fontColor: text
     
     // ===== Menu / Popup Styling =====
@@ -247,6 +248,7 @@ QtObject {
     readonly property color volumeColor: Colors.primary
     readonly property color powerRed: Colors.error
     readonly property color powerYellow: Colors.secondary_container
+    readonly property color amber: "#FFB300"
     readonly property color powerGreen: Colors.tertiary
     readonly property color mediaPeach: Colors.secondary
     readonly property color mediaGray: Colors.outline

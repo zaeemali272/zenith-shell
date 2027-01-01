@@ -35,7 +35,7 @@ jobs:
 
       - name: Behavioural Tests
         run: |
-          nix shell nixpkgs#qt6.qtdeclarative nixpkgs#python3 -c bash tests/run.sh
+          nix shell nixpkgs#qt6.qtdeclarative nixpkgs#python3 nixpkgs#lua -c bash tests/run.sh
 
       - name: Smoke Test
         run: |

@@ -253,6 +253,7 @@ Scope {
             radialVisible = !radialVisible;
         } else if (lowerAction === "dropzone" || lowerAction === "shelf" || lowerAction === "pocket") {
             if (!GeneralSettings.enableDropzoneShelf) return;
+            if (!dropzoneVisible && HyprlandService.isFullscreen) return;
             if (!dropzoneVisible) MenuService.closeAll();
             dropzoneOpenedViaHotCorner = false;
             dropzoneVisible = !dropzoneVisible;
@@ -590,9 +591,19 @@ Scope {
         }
     }
 
+    Connections {
+        target: HyprlandService
+        function onIsFullscreenChanged() {
+            if (HyprlandService.isFullscreen && dropzoneVisible) {
+                dropzoneVisible = false;
+                dropzoneOpenedViaHotCorner = false;
+            }
+        }
+    }
+
     PanelWindow {
         id: dropzoneHotCorner
-        visible: !dropzoneVisible && !LockService.locked
+        visible: !dropzoneVisible && !LockService.locked && !HyprlandService.isFullscreen
         color: "transparent"
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.exclusionMode: ExclusionMode.Ignore
@@ -615,6 +626,7 @@ Scope {
                 id: hotCornerDwell
                 interval: 80
                 onTriggered: {
+                    if (HyprlandService.isFullscreen) return;
                     if (hotCornerHover.hovered || hotCornerDrop.containsDrag) {
                         dropzoneOpenedViaHotCorner = true;
                         dropzoneVisible = true;
@@ -634,11 +646,13 @@ Scope {
                 id: hotCornerDrop
                 anchors.fill: parent
                 onEntered: (drag) => {
+                    if (HyprlandService.isFullscreen) return;
                     drag.accept();
                     dropzoneOpenedViaHotCorner = true;
                     dropzoneVisible = true;
                 }
                 onDropped: (drop) => {
+                    if (HyprlandService.isFullscreen) return;
                     if (drop.hasUrls && drop.urls.length > 0) {
                         let urls = [];
                         for (let i = 0; i < drop.urls.length; i++) urls.push(drop.urls[i].toString());

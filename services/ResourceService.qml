@@ -179,7 +179,11 @@ Item {
     Timer {
         id: restartTimer
         interval: 3000
-        onTriggered: proc.running = true
+        onTriggered: {
+            if (!LockService.locked) {
+                proc.running = Qt.binding(() => !LockService.locked);
+            }
+        }
     }
 
     Process {

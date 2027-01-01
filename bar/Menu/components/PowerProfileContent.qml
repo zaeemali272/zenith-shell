@@ -181,7 +181,7 @@ ColumnLayout {
                         Text {
                             id: brandText
                             anchors.centerIn: parent
-                            text: String(PowerProfileService.conservativeBrand || "Battery Care").toUpperCase()
+                            text: String(PowerProfileService.conservativeLabel || "Battery Care").toUpperCase()
                             color: Theme.accentColor
                             font.family: Theme.fontFamily
                             font.pixelSize: Theme.scaled(9)

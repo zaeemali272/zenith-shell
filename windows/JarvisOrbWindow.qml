@@ -176,16 +176,6 @@ PanelWindow {
             Quickshell.execDetached(["quickshell", "ipc", "call", "zenith:menu", "dropzone"]);
             return;
         }
-        if (low === "standby" || low === "clock") {
-            closeJarvis();
-            Quickshell.execDetached(["quickshell", "ipc", "call", "zenith:menu", "standby"]);
-            return;
-        }
-        if (low === "loupe" || low === "magnifier" || low === "ruler") {
-            closeJarvis();
-            Quickshell.execDetached(["quickshell", "ipc", "call", "zenith:menu", "loupe"]);
-            return;
-        }
 
         // 7. Open / Launch app: "open <app>" or "<app> kholo"
         let app = "";

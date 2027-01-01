@@ -20,6 +20,7 @@ Rectangle {
 
     // --- State & Logic ---
     property bool active: false
+    property bool showVolumeControl: true
     readonly property var player: MediaPlayerService.trackedPlayer
     
     // Bindings to unified service state
@@ -341,6 +342,7 @@ Rectangle {
                     }
                     RowLayout {
                         id: mprisVolWrap
+                        visible: mprisPlayer.showVolumeControl
                         spacing: volOpen ? Theme.scaled(6) : 0
                         property real savedVol: 1.0
                         readonly property bool canVol: player !== null && player.volume !== undefined
@@ -460,11 +462,11 @@ Rectangle {
                             Text {
                                 anchors.centerIn: parent
                                 font.pixelSize: Theme.scaled(13)
-                                color: (mprisPlayer.player === modelData) ? Theme.accentColor : (modelData.playbackState === MprisPlaybackState.Playing ? Theme.green : Theme.subtext0)
+                                color: (mprisPlayer.player === modelData) ? Theme.accentColor : ((modelData && modelData.playbackState === MprisPlaybackState.Playing) ? Theme.green : Theme.subtext0)
                                 opacity: switchDelegate.containsMouse ? 0.70 : 1.0
                                 Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
                                 text: {
-                                    let id = modelData.identity.toLowerCase();
+                                    let id = ((modelData && modelData.identity) || "").toLowerCase();
                                     if (id.includes("firefox")) return "󰈹";
                                     if (id.includes("chrom") || id.includes("zen")) return "󰊯";
                                     if (id.includes("spotify")) return "󰓇";

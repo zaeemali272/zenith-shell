@@ -790,8 +790,8 @@ ColumnLayout {
     }
     function log(msg) { logger.command = ["sh", "-c", "echo '[$(date +%T)] " + msg + "' >> " + logPath]; logger.running = true; }
 
-    Timer { id: wallDelay; property string wallPath: ""; interval: 40; onTriggered: { setWall.command = ["sh", "-c", "awww img --resize=crop '" + wallPath + "' --transition-type fade >> " + root.logPath + " 2>&1; " + PathSettings.scriptsDir + "/zenith-theme.sh --dynamic '" + wallPath + "' >> " + root.logPath + " 2>&1"]; setWall.running = false; setWall.running = true; } }
-    Timer { id: videoDelay; property string videoPath: ""; interval: 50; onTriggered: { mpvProcess.command = ["sh", "-c", "MONITOR=$(awww query | head -n1 | cut -d: -f1); if [ -z \"$MONITOR\" ]; then MONITOR=$(wlr-randr | head -n1 | awk '{print $1}'); fi; mpvpaper -vsf -o 'no-audio loop' $MONITOR '" + videoPath + "' >> " + root.logPath + " 2>&1"]; mpvProcess.running = true; } }
+    Timer { id: wallDelay; property string wallPath: ""; interval: 40; onTriggered: { setWall.command = ["sh", "-c", "awww img --resize=crop \"$1\" --transition-type fade >> \"$2\" 2>&1; \"$3/zenith-theme.sh\" --dynamic \"$1\" >> \"$2\" 2>&1", "_", wallPath, root.logPath, PathSettings.scriptsDir]; setWall.running = false; setWall.running = true; } }
+    Timer { id: videoDelay; property string videoPath: ""; interval: 50; onTriggered: { mpvProcess.command = ["sh", "-c", "MONITOR=$(awww query | head -n1 | cut -d: -f1); if [ -z \"$MONITOR\" ]; then MONITOR=$(wlr-randr | head -n1 | awk '{print $1}'); fi; mpvpaper -vsf -o 'no-audio loop' \"$MONITOR\" \"$1\" >> \"$2\" 2>&1", "_", videoPath, root.logPath]; mpvProcess.running = true; } }
 
     Process { id: logger }
     // Only start the daemon if one is not already listening. Starting it
@@ -805,7 +805,7 @@ ColumnLayout {
     Process { id: killMpv; command: ["killall", "mpvpaper"] }
     Process { id: serviceCmd }
     Process { id: mpvProcess }
-    Process { id: saveCurrentWall; property string path: ""; command: ["sh", "-c", "mkdir -p " + Quickshell.env("HOME") + "/.config && echo '" + path + "' > " + Quickshell.env("HOME") + "/.config/current_wallpaper.txt"] }
+    Process { id: saveCurrentWall; property string path: ""; command: ["sh", "-c", "mkdir -p \"$1\" && printf '%s\\n' \"$2\" > \"$1/current_wallpaper.txt\"", "_", Quickshell.env("HOME") + "/.config", path] }
     Process {
         id: readCurrentWall
         command: ["cat", Quickshell.env("HOME") + "/.config/current_wallpaper.txt"]

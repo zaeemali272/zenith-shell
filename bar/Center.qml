@@ -1449,6 +1449,7 @@ RowLayout {
                         MprisPlayer {
                             id: mprisComp
                             visible: mediaTooltipPopup.showMpris
+                            showVolumeControl: false
                             anchors.centerIn: parent
                             width: parent.width - Theme.scaled(12)
                             height: parent.height - Theme.scaled(12)

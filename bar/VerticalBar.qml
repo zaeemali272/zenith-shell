@@ -1528,6 +1528,7 @@ PanelWindow {
 
                     MprisPlayer {
                         visible: vMediaPopup.showMpris
+                        showVolumeControl: false
                         anchors.fill: parent
                         anchors.margins: Theme.scaled(6)
                         active: visible

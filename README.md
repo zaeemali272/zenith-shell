@@ -155,7 +155,7 @@ To automatically fetch and apply updates to Zenith Shell whenever you run `nixos
 
 - **Live Local Development**: Point your input to your local git repository:
   ```nix
-  zenith-shell.url = "git+file:///home/zaeem/.config/quickshell";
+  zenith-shell.url = "git+file:///path/to/your/quickshell";
   ```
   Every time you commit changes locally and run `sudo nixos-rebuild switch --flake .`, Nix automatically builds and applies your latest version.
 

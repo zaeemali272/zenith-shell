@@ -1,6 +1,9 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
+import QtQuick.Dialogs
+import QtQuick.Effects
+import Quickshell.Io
 import "../../../Settings"
 import "../components"
 import "../../../" as Shell
@@ -18,6 +21,131 @@ ColumnLayout {
         color: Shell.Theme.text
         Layout.margins: 20
         Layout.topMargin: 20
+    }
+
+    property bool hasFace: false
+
+    Component.onCompleted: checkFaceProc.running = true
+
+    Process {
+        id: checkFaceProc
+        command: ["sh", "-c", "test -f \"$HOME/.face\" && echo 1 || echo 0"]
+        stdout: StdioCollector {
+            onStreamFinished: hasFace = (text || "").trim() === "1"
+        }
+    }
+
+    function resolvedProfilePicture() {
+        const custom = (IdleSettings.profilePicture || "").trim();
+        if (custom !== "") return custom.startsWith("file://") ? custom : "file://" + custom;
+        if (hasFace) return "file://" + PathSettings.home + "/.face";
+        return "file://" + PathSettings.shellDir + "/pp.png";
+    }
+
+    function applyProfilePicture(path) {
+        let clean = (path || "").trim();
+        if (clean.startsWith("file://")) clean = decodeURIComponent(clean.slice(7));
+        IdleSettings.profilePicture = clean;
+        if (clean !== "") {
+            syncFaceProc.command = ["sh", "-c", "cp -f \"$1\" \"$HOME/.face\" 2>/dev/null || true", "_", clean];
+            syncFaceProc.running = true;
+            hasFace = true;
+        }
+    }
+
+    Process {
+        id: syncFaceProc
+    }
+
+    FileDialog {
+        id: pfpDialog
+        title: "Select Profile Picture"
+        nameFilters: ["Image files (*.png *.jpg *.jpeg *.webp)"]
+        onAccepted: applyProfilePicture(selectedFile.toString())
+    }
+
+    SettingRow {
+        label: "Profile Picture"
+        description: "Avatar shown on the lockscreen (also synced to ~/.face)"
+        RowLayout {
+            spacing: 8
+            Item {
+                width: 34; height: 34
+                Rectangle {
+                    id: pfpPreviewMask
+                    anchors.fill: parent
+                    radius: width / 2
+                    visible: false
+                    layer.enabled: true
+                }
+                Rectangle {
+                    anchors.fill: parent
+                    radius: width / 2
+                    color: Shell.Theme.surface1
+                    border.color: Shell.Theme.glassBorder
+                    border.width: 1
+                }
+                Image {
+                    id: pfpPreviewImg
+                    anchors.fill: parent
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
+                    cache: false
+                    source: resolvedProfilePicture()
+                    onStatusChanged: {
+                        if (status === Image.Error && !source.toString().endsWith("/pp.png")) {
+                            source = "file://" + PathSettings.shellDir + "/pp.png";
+                        }
+                    }
+                    layer.enabled: true
+                    layer.effect: MultiEffect {
+                        maskEnabled: true
+                        maskSource: pfpPreviewMask
+                    }
+                }
+            }
+            TextInputBox {
+                text: IdleSettings.profilePicture !== "" ? IdleSettings.profilePicture : (hasFace ? PathSettings.home + "/.face" : PathSettings.shellDir + "/pp.png")
+                Layout.preferredWidth: Shell.Theme.scaled(170)
+                onAccepted: (val) => applyProfilePicture(val)
+            }
+            Button {
+                text: "Browse"
+                onClicked: pfpDialog.open()
+                background: Rectangle {
+                    radius: 8
+                    color: parent.hovered ? Shell.Theme.cardBackgroundHover : Shell.Theme.surface1
+                    border.color: Shell.Theme.glassBorder
+                    border.width: 1
+                }
+                contentItem: Text {
+                    text: parent.text
+                    color: Shell.Theme.text
+                    font.pixelSize: 12
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                }
+            }
+            Button {
+                text: "Reset"
+                enabled: IdleSettings.profilePicture !== ""
+                opacity: enabled ? 1.0 : 0.45
+                onClicked: IdleSettings.profilePicture = ""
+                background: Rectangle {
+                    radius: 8
+                    color: parent.hovered ? Shell.Theme.cardBackgroundHover : Shell.Theme.surface1
+                    border.color: Shell.Theme.glassBorder
+                    border.width: 1
+                }
+                contentItem: Text {
+                    text: parent.text
+                    color: Shell.Theme.text
+                    font.pixelSize: 12
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                }
+            }
+        }
     }
 
     SettingRow {
