@@ -1,6 +1,13 @@
 #!/usr/bin/env bash
 # Event-driven streaming resource monitor daemon for zenith-shell
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if command -v zenithd >/dev/null 2>&1; then
+    exec zenithd resources
+elif [ -x "$SCRIPT_DIR/../zenithd/target/release/zenithd" ]; then
+    exec "$SCRIPT_DIR/../zenithd/target/release/zenithd" resources
+fi
+
 exec python3 -u -c '
 import json, os, glob, time, socket, sys
 

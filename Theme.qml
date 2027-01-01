@@ -172,7 +172,7 @@ QtObject {
     readonly property int barMarginTop: (barIsSticky || ((barIsCombined || barIsVertical) && barIsEdgeDocked)) ? 0 : scaled(BarSettings.marginTop)
     readonly property int barMarginBottom: (barIsVertical && barIsEdgeDocked) ? 0 : scaled(BarSettings.marginBottom)
     readonly property color barColor: barIsFilled
-        ? Qt.rgba(Colors.background.r, Colors.background.g, Colors.background.b, Math.max(isLight ? 0.52 : 0.05, Math.min(1.0, BarSettings.opacity)))
+        ? Qt.rgba(Colors.surface_container_low.r, Colors.surface_container_low.g, Colors.surface_container_low.b, Math.max(isLight ? 0.56 : 0.18, Math.min(1.0, BarSettings.opacity)))
         : ((barIsCombined || barIsVertical)
             ? Qt.rgba(Colors.surface_container_lowest.r, Colors.surface_container_lowest.g, Colors.surface_container_lowest.b, Math.max(isLight ? 0.60 : 0.18, Math.min(1.0, BarSettings.opacity)))
             : "#00000000")
@@ -184,8 +184,8 @@ QtObject {
     readonly property color backgroundColor: Colors.surface_container
     readonly property color borderColor: Colors.surface_variant
     readonly property real barOpacity: BarSettings.opacity
-    readonly property color barPillBorderColor: (barIsUnified || barIsSticky) ? "transparent" : glassBorder
-    readonly property int barPillBorderWidth: (barIsUnified || barIsSticky) ? 0 : 1
+    readonly property color barPillBorderColor: barIsUnified ? "transparent" : glassBorder
+    readonly property int barPillBorderWidth: barIsUnified ? 0 : 1
 
     // ===== Workspaces =====
     readonly property string workspaceBackgroundStyle: WorkspaceSettings.backgroundStyle
@@ -294,6 +294,7 @@ QtObject {
     readonly property string cpuIcon: ""
     readonly property string memIcon: ""
     readonly property string tempIcon: ""
+    readonly property string clockIcon: iconStyle === "outlined" ? "󰥔" : (iconStyle === "rounded" ? "󱑎" : (iconStyle === "curved" ? "󱎫" : "󰅐"))
 
     function formatWindowTitle(rawTitle, rawClass, style) {
         let t = String(rawTitle || "").trim();
@@ -393,6 +394,51 @@ QtObject {
         if (percent <= low) return lowColor;
         if (percent <= mid) return midColor;
         return highColor;
+    }
+
+    function _customSymbolicSvg(lower) {
+        if (!lower) return "";
+        if (lower.indexOf("brave") !== -1) return Qt.resolvedUrl("assets/symbolic/brave.svg");
+        if (lower.indexOf("kitty") !== -1) return Qt.resolvedUrl("assets/symbolic/kitty.svg");
+        if (lower.indexOf("antigravity") !== -1) return Qt.resolvedUrl("assets/symbolic/antigravity.svg");
+        if (lower.indexOf("discord") !== -1 || lower.indexOf("vesktop") !== -1 || lower.indexOf("equibop") !== -1 || lower.indexOf("webcord") !== -1) return Qt.resolvedUrl("assets/symbolic/discord.svg");
+        if (lower === "root" || lower.indexOf("rootapp") !== -1) return Qt.resolvedUrl("assets/symbolic/root.svg");
+        if (lower.indexOf("limusic") !== -1) return Qt.resolvedUrl("assets/symbolic/limusic.svg");
+        if (lower.indexOf("steam") !== -1) return Qt.resolvedUrl("assets/symbolic/steam.svg");
+        if (lower.indexOf("nautilus") !== -1 || lower.indexOf("thunar") !== -1 || lower.indexOf("dolphin") !== -1 || lower.indexOf("nemo") !== -1 || lower.indexOf("pcmanfm") !== -1 || lower === "files") return Qt.resolvedUrl("assets/symbolic/files.svg");
+        if (lower === "code" || lower.indexOf("code-url") !== -1 || lower.indexOf("codium") !== -1 || lower === "code-oss") return Qt.resolvedUrl("assets/symbolic/code.svg");
+        return "";
+    }
+
+    function resolveWorkspaceAppIcon(rawClass, style) {
+        let c = (rawClass || "").trim();
+        if (!c) return "";
+        let lower = c.toLowerCase();
+        let parts = lower.split(".");
+        if (style === "actual" || style === "colored") {
+            let direct = Quickshell.iconPath(lower, true);
+            if (direct) return direct;
+            let exact = Quickshell.iconPath(c, true);
+            if (exact) return exact;
+            if (parts.length > 1) {
+                let last = Quickshell.iconPath(parts[parts.length - 1], true);
+                if (last) return last;
+            }
+            return "";
+        }
+
+        let customSvg = _customSymbolicSvg(lower);
+        if (customSvg) return customSvg;
+
+        let symLower = Quickshell.iconPath(lower + "-symbolic", true);
+        if (symLower) return symLower;
+        let symExact = Quickshell.iconPath(c + "-symbolic", true);
+        if (symExact) return symExact;
+        if (parts.length > 1) {
+            let symLast = Quickshell.iconPath(parts[parts.length - 1] + "-symbolic", true);
+            if (symLast) return symLast;
+        }
+        return "";
     }
 
 

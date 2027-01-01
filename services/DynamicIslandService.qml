@@ -38,7 +38,7 @@ QtObject {
     property var allEmojisCache: []
     property var displayedEmojis: []
     readonly property string jsonPath: (Quickshell.env("ZENITH_ROOT") || (Quickshell.env("HOME") + "/.config/quickshell")) + "/assets/emojis.json"
-    readonly property string desktopAppsScriptPath: (Quickshell.env("ZENITH_ROOT") || (Quickshell.env("HOME") + "/.config/quickshell")) + "/scripts/desktop_apps.py"
+    readonly property string desktopAppsRunnerPath: (Quickshell.env("ZENITH_ROOT") || (Quickshell.env("HOME") + "/.config/quickshell")) + "/scripts/zenithd-run.sh"
     readonly property var emojiCategories: ["All", "Smileys", "People", "Animals", "Food", "Activities", "Travel", "Objects", "Symbols", "Flags"]
     readonly property var launcherCategories: ["All", "Apps", "Actions"]
     property string launcherCategory: "All"
@@ -87,7 +87,7 @@ QtObject {
     }
 
     property var desktopScanProc: Process {
-        command: ["python3", root.desktopAppsScriptPath]
+        command: [root.desktopAppsRunnerPath, "desktop-apps", "desktop_apps.py"]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
@@ -102,7 +102,7 @@ QtObject {
     }
 
     property var desktopWatchProc: Process {
-        command: ["python3", root.desktopAppsScriptPath, "--watch"]
+        command: [root.desktopAppsRunnerPath, "desktop-apps", "desktop_apps.py", "--watch"]
         running: root.activeMode === "launcher"
         stdout: SplitParser {
             onRead: line => {

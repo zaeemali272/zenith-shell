@@ -98,7 +98,7 @@ Item {
     property var monitorData: ({})
 
     readonly property string scriptPath: PathSettings.scriptsDir + "/resources.sh"
-    readonly property string monitorScriptPath: PathSettings.scriptsDir + "/system_monitor.py"
+    readonly property string monitorRunnerPath: PathSettings.scriptsDir + "/zenithd-run.sh"
 
     onMonitorOpenChanged: {
         if (monitorOpen) refreshMonitor();
@@ -110,7 +110,7 @@ Item {
 
     function refreshMonitor() {
         if (monProc.running) return;
-        monProc.command = ["python3", monitorScriptPath, monitorSortBy];
+        monProc.command = [monitorRunnerPath, "sysmon", "system_monitor.py", monitorSortBy];
         monProc.running = true;
     }
 

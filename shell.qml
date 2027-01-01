@@ -292,7 +292,12 @@ Scope {
             } else if (lowerArg === "hyprland" || lowerArg === "6") {
                 targetTab = 6;
             }
+            const wasOpen = settingsVisible;
+            const curTab = settingsLoader.item ? settingsLoader.item.currentIndex : -1;
             MenuService.closeAll();
+            if (wasOpen && (lowerArg === "" || curTab === targetTab)) {
+                return;
+            }
             openSettingsTab(targetTab);
         } else if (lowerAction === "close" || lowerAction === "close_all") {
             MenuService.closeAll();

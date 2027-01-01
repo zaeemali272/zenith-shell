@@ -168,7 +168,7 @@ Item {
 
     Process {
         id: appVolExec
-        command: ["python3", PathSettings.scriptsDir + "/audio_streams.py"]
+        command: [PathSettings.scriptsDir + "/zenithd-run.sh", "audio-streams", "audio_streams.py"]
         stdout: StdioCollector {
             onStreamFinished: {
                 if (!text || text.trim() === "") return;
@@ -317,7 +317,7 @@ Item {
 
     Process {
         id: devExec
-        command: ["python3", PathSettings.scriptsDir + "/audio_devices.py"]
+        command: [PathSettings.scriptsDir + "/zenithd-run.sh", "audio-devices", "audio_devices.py"]
         stdout: StdioCollector {
             onStreamFinished: {
                 if (!text || text.trim() === "") return;

@@ -38,14 +38,28 @@ Item {
 
     function getIcon(code) {
         const c = parseInt(code);
-        if (c === 113) return "󰖙";
-        if (c === 116) return "󰖕";
-        if (c === 119 || c === 122) return "󰖐";
+        const style = AppearanceSettings.iconStyle || "filled";
+        const hr = (new Date()).getHours();
+        const isNight = hr < 6 || hr >= 19;
+
+        if (c === 113) {
+            if (isNight) return style === "outlined" ? "󰖔" : "󰽥";
+            return style === "outlined" ? "󰖙" : (style === "rounded" ? "󰖨" : (style === "curved" ? "󰖝" : "󰖙"));
+        }
+        if (c === 116) {
+            if (isNight) return "󰼱";
+            return style === "outlined" ? "󰖕" : (style === "rounded" ? "󰖕" : "󰖕");
+        }
+        if (c === 119 || c === 122) {
+            return style === "outlined" ? "󰖐" : (style === "curved" ? "󰅟" : "󰖐");
+        }
         if ([143, 248, 260].includes(c)) return "󰖑";
-        if ([176, 263, 266, 293, 296, 302, 308].includes(c)) return "󰖖";
+        if ([176, 263, 266, 293, 296, 302, 308].includes(c)) {
+            return style === "curved" ? "󰖗" : "󰖖";
+        }
         if ([200, 386, 389].includes(c)) return "󰖓";
         if ([227, 230, 323, 326, 329, 332, 335, 338].includes(c)) return "󰖘";
-        return "󰖐";
+        return style === "curved" ? "󰅟" : "󰖐";
     }
 
     function refresh() {

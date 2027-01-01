@@ -23,11 +23,11 @@ ColumnLayout {
 
     SettingRow {
         label: "App Icon Style"
-        description: "Themed uses symbolic/monochrome icons matching your palette; colored uses original app icons"
+        description: "Themed uses symbolic app or category icons matching your palette; actual uses original app icons"
         SelectionBox {
-            model: ["themed", "colored"]
-            currentIndex: Math.max(0, model.indexOf(WorkspaceSettings.appIconStyle))
-            onActivated: WorkspaceSettings.appIconStyle = model[index]
+            model: ["themed", "actual"]
+            currentIndex: Math.max(0, model.indexOf(WorkspaceSettings.appIconStyle === "colored" ? "actual" : WorkspaceSettings.appIconStyle))
+            onActivated: (index) => { WorkspaceSettings.appIconStyle = model[index]; }
             Layout.preferredWidth: Shell.Theme.scaled(150)
         }
     }

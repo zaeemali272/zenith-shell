@@ -124,7 +124,7 @@ PanelWindow {
 
         color: Theme.barColor
         radius: Theme.barRadius || 0
-        border.width: (Theme.barIsCombined && Theme.barShowBorder && !Theme.barIsEdgeDocked) ? 1 : 0
+        border.width: ((Theme.barIsCombined || Theme.barIsFilled) && Theme.barShowBorder && !Theme.barIsEdgeDocked) ? 1 : 0
         border.color: Theme.barRimBorderColor
         opacity: BarSettings.entryAnimation ? 0 : BarSettings.opacity
         y: BarSettings.entryAnimation ? -Theme.barHeight : 0
@@ -386,8 +386,8 @@ PanelWindow {
             readonly property bool combinedWithActive: activeWindowPill.isInsideLeftWell && activeWindowPill.visible
             visible: (Theme.barIsCombined && Theme.barInnerModules) || (!Theme.barIsUnified && combinedWithActive)
             anchors.verticalCenter: leftSide.verticalCenter
-            x: leftSide.x - (Theme.barIsCombined ? Theme.scaled(4) : 0)
-            width: leftSide.width + (combinedWithActive ? (activeWindowPill.width + Theme.scaled(6)) : (Theme.barIsCombined ? Theme.scaled(8) : 0))
+            x: leftSide.x - (Theme.barIsCombined ? Theme.scaled(5) : 0)
+            width: leftSide.width + (combinedWithActive ? (activeWindowPill.width + Theme.scaled(6)) : 0) + (Theme.barIsCombined ? Theme.scaled(10) : 0)
             Behavior on width { NumberAnimation { duration: 280; easing.type: Easing.InOutCubic } }
             height: Theme.pillHeight
             topLeftRadius: Theme.barIsSticky ? 0 : (Theme.barIsCombined ? Theme.pillRadius : height / 2)
@@ -406,7 +406,7 @@ PanelWindow {
             id: leftSide
             anchors.left: parent.left
             anchors.leftMargin: Theme.barIsCombined
-                ? (Theme.barIsEdgeDocked ? Theme.scaled(10) : Theme.scaled(6))
+                ? (Theme.barIsEdgeDocked ? Theme.scaled(10) : Theme.scaled(8))
                 : (Theme.barIsFilled ? Theme.scaled(8) : 0)
             anchors.verticalCenter: parent.verticalCenter
             height: Theme.pillHeight
@@ -886,7 +886,7 @@ PanelWindow {
             id: rightLayout
             anchors.right: parent.right
             anchors.rightMargin: (Theme.barIsCombined
-                ? (Theme.barIsEdgeDocked ? Theme.scaled(12) : Theme.scaled(8))
+                ? (Theme.barIsEdgeDocked ? Theme.scaled(10) : Theme.scaled(8))
                 : (Theme.barIsFilled ? Theme.scaled(8) : 0))
                 + (roamingCat.catMakingRoom ? Theme.scaled(36) : 0)
             Behavior on anchors.rightMargin { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }

@@ -14,6 +14,7 @@ MenuWindow {
     id: root
 
     card: mainContent
+    cardOrigin: Theme.barIsVertical ? (Theme.barIsLeft ? Item.TopLeft : Item.TopRight) : Item.Top
     namespaceName: "controlcenter"
     onDismissed: CenterState.close()
 
@@ -46,14 +47,18 @@ MenuWindow {
     StyledRect {
         id: mainContent
         anchors.top: parent.top
-        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.horizontalCenter: Theme.barIsVertical ? undefined : parent.horizontalCenter
+        anchors.left: (Theme.barIsVertical && Theme.barIsLeft) ? parent.left : undefined
+        anchors.right: (Theme.barIsVertical && Theme.barIsRight) ? parent.right : undefined
+        anchors.leftMargin: (Theme.barIsVertical && Theme.barIsLeft) ? (Theme.barMarginLeft + Theme.verticalBarWidth + Theme.scaled(8)) : 0
+        anchors.rightMargin: (Theme.barIsVertical && Theme.barIsRight) ? (Theme.barMarginRight + Theme.verticalBarWidth + Theme.scaled(8)) : 0
         anchors.topMargin: (Theme.barIsVertical ? Theme.scaled(8) : Theme.barMarginTop) + Theme.scaled(4)
 
         // Masterwork Adaptive Sizing
         readonly property real maxScreenHeight: (screen ? screen.height : Theme.screenHeight) - (Theme.barIsVertical ? 0 : Theme.barHeight) - Theme.barMarginTop - Theme.scaled(24)
         readonly property real targetHeight: Math.min(Theme.scaled(680), maxScreenHeight)
 
-        width: Math.min(Theme.scaled(900), (screen ? screen.width : Theme.screenWidth) - Theme.scaled(24))
+        width: Math.min(Theme.scaled(900), (screen ? screen.width : Theme.screenWidth) - (Theme.barIsVertical ? Theme.verticalBarWidth + Theme.scaled(24) : Theme.scaled(24)))
         height: targetHeight
 
         Behavior on height {
@@ -601,8 +606,8 @@ MenuWindow {
                         border.color: Theme.glassBorder
                         border.width: 1
                         ColumnLayout {
-                            anchors.fill: parent; anchors.margins: Theme.scaled(14)
-                            CalendarWidget { Layout.fillWidth: true; Layout.fillHeight: true }
+                            anchors.fill: parent; anchors.margins: Theme.scaled(12)
+                            CalendarWidget { Layout.fillWidth: true; Layout.fillHeight: true; contentMargins: 0 }
                         }
                     }
 
@@ -614,9 +619,10 @@ MenuWindow {
                         border.color: Theme.glassBorder
                         border.width: 1
                         ColumnLayout {
-                            anchors.fill: parent; anchors.margins: Theme.scaled(14)
+                            anchors.fill: parent; anchors.margins: Theme.scaled(12)
                             WeatherWidget {
                                 Layout.fillWidth: true; Layout.fillHeight: true
+                                contentMargins: 0
                             }
                         }
                     }

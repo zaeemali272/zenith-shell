@@ -38,6 +38,7 @@ zenith.log
 # Build / editor noise
 # ---------------------------------------------------------------------------
 __pycache__/
+zenithd/target/
 *.pyc
 *.tmp
 *.new

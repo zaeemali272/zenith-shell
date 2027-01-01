@@ -280,8 +280,8 @@ RowLayout {
         transformOrigin: Theme.barIsSticky ? Item.Top : Item.Center
         scale: (DynamicIslandService.active || root.islandOsdActive || root.islandBatteryActive || root.islandDeviceActive || root.islandNotifActive) ? 1.0 : ((mprisMouse.pressed || clockMouse.pressed) ? 0.96 : 1.0)
 
-        Behavior on width { enabled: !DynamicIslandService.suppressBarAnim; NumberAnimation { duration: 200; easing.type: Easing.InOutCubic } }
-        Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.InOutCubic } }
+        Behavior on width { enabled: !DynamicIslandService.suppressBarAnim; NumberAnimation { duration: 300; easing.type: Easing.OutQuint } }
+        Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
         Behavior on color { ColorAnimation { duration: 180 } }
         Behavior on border.color { ColorAnimation { duration: 180 } }
 
@@ -299,116 +299,140 @@ RowLayout {
                 id: mediaWeatherSection
                 spacing: Theme.pillGap
                 visible: WidgetSettings.enableMedia && !Theme.isSmallScreen
+                readonly property bool showMedia: !!(MediaPlayerService.trackedPlayer && MediaPlayerService.isActuallyPlaying)
 
-                // Active Playing Media Section
-                RowLayout {
-                    id: mediaSection
-                    spacing: Theme.scaled(6)
-                    visible: MediaPlayerService.trackedPlayer && MediaPlayerService.isActuallyPlaying
+                Item {
+                    id: mediaWeatherSwapper
                     Layout.alignment: Qt.AlignVCenter
+                    implicitWidth: mediaWeatherSection.showMedia ? mediaSection.implicitWidth : weatherSection.implicitWidth
+                    implicitHeight: Math.max(mediaSection.implicitHeight, weatherSection.implicitHeight)
 
-                    // Live 4-bar reactive audio equalizer
-                    Row {
-                        id: eqBars
-                        spacing: Theme.scaled(2.5)
-                        height: Theme.scaled(14)
-                        Layout.alignment: Qt.AlignVCenter
+                    // Active Playing Media Section
+                    RowLayout {
+                        id: mediaSection
+                        anchors.left: parent.left
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: Theme.scaled(6)
+                        opacity: mediaWeatherSection.showMedia ? 1.0 : 0.0
+                        scale: mediaWeatherSection.showMedia ? 1.0 : 0.92
+                        visible: opacity > 0.01
+                        Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                        Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
 
-                        Repeater {
-                            model: [
-                                { minH: 4, maxH: 12, dur: 260, pause: 40 },
-                                { minH: 3, maxH: 14, dur: 320, pause: 0 },
-                                { minH: 5, maxH: 11, dur: 220, pause: 70 },
-                                { minH: 3, maxH: 13, dur: 290, pause: 20 }
-                            ]
-                            delegate: Rectangle {
-                                required property var modelData
-                                width: Theme.scaled(2.8)
-                                height: Theme.scaled(modelData.minH)
-                                radius: width / 2
-                                color: mprisMouse.containsMouse 
-                                    ? Qt.rgba(Theme.accentColor.r, Theme.accentColor.g, Theme.accentColor.b, 0.65) 
-                                    : Theme.accentColor
-                                anchors.bottom: parent.bottom
-                                Behavior on color { ColorAnimation { duration: Theme.animFast } }
+                        // Live 4-bar reactive audio equalizer
+                        Row {
+                            id: eqBars
+                            spacing: Theme.scaled(2.5)
+                            height: Theme.scaled(14)
+                            Layout.alignment: Qt.AlignVCenter
 
-                                SequentialAnimation on height {
-                                    loops: Animation.Infinite
-                                    running: eqBars.visible && MediaPlayerService.isActuallyPlaying
-                                    PauseAnimation { duration: modelData.pause }
-                                    NumberAnimation {
-                                        from: Theme.scaled(modelData.minH)
-                                        to: Theme.scaled(modelData.maxH)
-                                        duration: modelData.dur
-                                        easing.type: Easing.InOutSine
+                            Repeater {
+                                model: [
+                                    { minH: 4, maxH: 12, dur: 260, pause: 40 },
+                                    { minH: 3, maxH: 14, dur: 320, pause: 0 },
+                                    { minH: 5, maxH: 11, dur: 220, pause: 70 },
+                                    { minH: 3, maxH: 13, dur: 290, pause: 20 }
+                                ]
+                                delegate: Rectangle {
+                                    required property var modelData
+                                    width: Theme.scaled(2.8)
+                                    height: Theme.scaled(modelData.minH)
+                                    radius: width / 2
+                                    color: mprisMouse.containsMouse 
+                                        ? Qt.rgba(Theme.accentColor.r, Theme.accentColor.g, Theme.accentColor.b, 0.65) 
+                                        : Theme.accentColor
+                                    anchors.bottom: parent.bottom
+                                    Behavior on color { ColorAnimation { duration: Theme.animFast } }
+                                    Behavior on height {
+                                        enabled: !MediaPlayerService.isActuallyPlaying
+                                        NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
                                     }
-                                    NumberAnimation {
-                                        from: Theme.scaled(modelData.maxH)
-                                        to: Theme.scaled(modelData.minH)
-                                        duration: modelData.dur
-                                        easing.type: Easing.InOutSine
+
+                                    SequentialAnimation on height {
+                                        loops: Animation.Infinite
+                                        running: eqBars.visible && MediaPlayerService.isActuallyPlaying
+                                        PauseAnimation { duration: modelData.pause }
+                                        NumberAnimation {
+                                            from: Theme.scaled(modelData.minH)
+                                            to: Theme.scaled(modelData.maxH)
+                                            duration: modelData.dur
+                                            easing.type: Easing.InOutSine
+                                        }
+                                        NumberAnimation {
+                                            from: Theme.scaled(modelData.maxH)
+                                            to: Theme.scaled(modelData.minH)
+                                            duration: modelData.dur
+                                            easing.type: Easing.InOutSine
+                                        }
                                     }
                                 }
                             }
                         }
-                    }
 
-                    Text {
-                        text: {
-                            let p = MediaPlayerService.trackedPlayer;
-                            if (!p) return "";
-                            let title = MediaPlayerService.formatMediaTitle(String(p.trackTitle || p.identity || "Unknown"), p.identity);
-                            let artist = String(p.trackArtist || "");
-                            let full = (artist && artist !== "" && artist !== "undefined") ? title + " • " + artist : title;
-                            let limit = Theme.isSmallScreen ? 18 : (MediaSettings.truncateTrackTitle ? MediaSettings.maxTrackTitleLength : 120);
-                            return MediaPlayerService.formatMediaMetadata(full, limit, 5);
+                        Text {
+                            text: {
+                                let p = MediaPlayerService.trackedPlayer;
+                                if (!p) return "";
+                                let title = MediaPlayerService.formatMediaTitle(String(p.trackTitle || p.identity || "Unknown"), p.identity);
+                                let artist = String(p.trackArtist || "");
+                                let full = (artist && artist !== "" && artist !== "undefined") ? title + " • " + artist : title;
+                                let limit = Theme.isSmallScreen ? 18 : (MediaSettings.truncateTrackTitle ? MediaSettings.maxTrackTitleLength : 120);
+                                return MediaPlayerService.formatMediaMetadata(full, limit, 5);
+                            }
+                            color: mprisMouse.containsMouse 
+                                ? Qt.rgba(Theme.barIconColor.r, Theme.barIconColor.g, Theme.barIconColor.b, 0.65) 
+                                : Theme.barIconColor
+                            font.pixelSize: Theme.fontSize
+                            font.family: Theme.fontFamily
+                            font.weight: Font.DemiBold
+                            elide: Text.ElideRight
+                            Layout.alignment: Qt.AlignVCenter
+                            Behavior on color { ColorAnimation { duration: Theme.animFast } }
                         }
-                        color: mprisMouse.containsMouse 
-                            ? Qt.rgba(Theme.barIconColor.r, Theme.barIconColor.g, Theme.barIconColor.b, 0.65) 
-                            : Theme.barIconColor
-                        font.pixelSize: Theme.fontSize
-                        font.family: Theme.fontFamily
-                        font.weight: Font.DemiBold
-                        elide: Text.ElideRight
-                        Layout.alignment: Qt.AlignVCenter
-                        Behavior on color { ColorAnimation { duration: Theme.animFast } }
-                    }
-                }
-
-                // Weather Section (Displayed when media is idle/paused)
-                RowLayout {
-                    spacing: Theme.scaled(6)
-                    visible: !(MediaPlayerService.trackedPlayer && MediaPlayerService.isActuallyPlaying)
-
-                    Text {
-                        font.family: Theme.iconFont
-                        font.pixelSize: Theme.scaled(16)
-                        text: WeatherService.getIcon(WeatherService.weatherCode)
-                        color: mprisMouse.containsMouse 
-                            ? Qt.rgba(Theme.barIconColor.r, Theme.barIconColor.g, Theme.barIconColor.b, 0.65) 
-                            : Theme.barIconColor
-                        Layout.alignment: Qt.AlignVCenter
-                        Behavior on color { ColorAnimation { duration: Theme.animFast } }
                     }
 
-                    Text {
-                        text: WeatherService.tempC + "°C"
-                        color: mprisMouse.containsMouse ? Theme.subtext1 : Theme.text
-                        font.pixelSize: Theme.fontSize
-                        font.family: Theme.fontFamily
-                        font.weight: Font.DemiBold
-                        Layout.alignment: Qt.AlignVCenter
-                        Behavior on color { ColorAnimation { duration: Theme.animFast } }
-                    }
+                    // Weather Section (Displayed when media is idle/paused)
+                    RowLayout {
+                        id: weatherSection
+                        anchors.left: parent.left
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: Theme.scaled(6)
+                        opacity: !mediaWeatherSection.showMedia ? 1.0 : 0.0
+                        scale: !mediaWeatherSection.showMedia ? 1.0 : 0.92
+                        visible: opacity > 0.01
+                        Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                        Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
 
-                    Text {
-                        text: WeatherService.weatherDesc
-                        color: mprisMouse.containsMouse ? Theme.subtext2 : Theme.subtext0
-                        font.pixelSize: Theme.scaled(11)
-                        font.family: Theme.fontFamily
-                        visible: text !== "" && !Theme.isSmallScreen
-                        Layout.alignment: Qt.AlignVCenter
-                        Behavior on color { ColorAnimation { duration: Theme.animFast } }
+                        WeatherIcon {
+                            weatherCode: WeatherService.weatherCode
+                            iconStyle: Theme.iconStyle
+                            active: !LockService.locked && !mediaWeatherSection.showMedia
+                            color: mprisMouse.containsMouse 
+                                ? Qt.rgba(Theme.barIconColor.r, Theme.barIconColor.g, Theme.barIconColor.b, 0.65) 
+                                : Theme.barIconColor
+                            Layout.alignment: Qt.AlignVCenter
+                            Layout.topMargin: -1
+                        }
+
+                        Text {
+                            text: WeatherService.tempC + "°C"
+                            color: mprisMouse.containsMouse ? Theme.subtext1 : Theme.text
+                            font.pixelSize: Theme.fontSize
+                            font.family: Theme.fontFamily
+                            font.weight: Font.DemiBold
+                            Layout.alignment: Qt.AlignVCenter
+                            Behavior on color { ColorAnimation { duration: Theme.animFast } }
+                        }
+
+                        Text {
+                            text: WeatherService.weatherDesc
+                            color: mprisMouse.containsMouse ? Theme.subtext2 : Theme.subtext0
+                            font.pixelSize: Theme.scaled(11)
+                            font.family: Theme.fontFamily
+                            visible: text !== "" && !Theme.isSmallScreen
+                            Layout.alignment: Qt.AlignVCenter
+                            Behavior on color { ColorAnimation { duration: Theme.animFast } }
+                        }
                     }
                 }
 
@@ -446,16 +470,15 @@ RowLayout {
                     Behavior on color { ColorAnimation { duration: Theme.animFast } }
                 }
 
-                Text {
+                AnalogClockIcon {
                     visible: ClockSettings.showClock
-                    font.family: Theme.iconFont
-                    font.pixelSize: Theme.scaled(16)
-                    text: "󰥔"
+                    time: systemClock.date
+                    iconStyle: Theme.iconStyle
                     color: clockMouse.containsMouse 
                         ? Qt.rgba(Theme.barIconColor.r, Theme.barIconColor.g, Theme.barIconColor.b, 0.65) 
                         : Theme.barIconColor
                     Layout.alignment: Qt.AlignVCenter
-                    Behavior on color { ColorAnimation { duration: Theme.animFast } }
+                    Layout.topMargin: -1
                 }
 
                 Text {
@@ -1134,7 +1157,10 @@ RowLayout {
             readonly property real progress: trackLen > 0 ? Math.max(0.02, Math.min(1.0, trackPos / trackLen)) : 0
             readonly property bool isPlaying: MediaPlayerService.isActuallyPlaying
 
-            visible: WidgetSettings.enableMedia && !Theme.isSmallScreen && isPlaying && player !== null && trackLen > 0 && !DynamicIslandService.active && !root.islandOsdActive && !root.islandBatteryActive && !root.islandDeviceActive && !root.islandNotifActive
+            readonly property bool shouldShow: WidgetSettings.enableMedia && !Theme.isSmallScreen && isPlaying && player !== null && trackLen > 0 && !DynamicIslandService.active && !root.islandOsdActive && !root.islandBatteryActive && !root.islandDeviceActive && !root.islandNotifActive
+            opacity: shouldShow ? 1.0 : 0.0
+            visible: opacity > 0.01
+            Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: parent.bottom

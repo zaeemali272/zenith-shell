@@ -83,6 +83,11 @@ Item {
         return -1;
     }
     readonly property string activeDisplayTitle: Theme.formatWindowTitle(activeRawTitle, activeRawClass, BarSettings.activeWindowTitleStyle)
+    readonly property string activeAppIconSource: {
+        workspaceBar.updateCounter;
+        WorkspaceSettings.appIconStyle;
+        return resolveAppIcon(activeRawClass);
+    }
     readonly property string activeGlyph: {
         workspaceBar.updateCounter;
         let info = getAppInfo(activeRawClass, activeRawTitle);
@@ -137,7 +142,7 @@ Item {
         anchors.leftMargin: (Theme.barIsSticky || Theme.barIsCombined) ? 0 : Theme.scaled(WorkspaceSettings.barMargins || 0)
         height: Theme.pillHeight
         implicitHeight: Theme.pillHeight
-        width: row.implicitWidth + (Theme.barIsSticky ? Theme.scaled(10) : Theme.scaled(20))
+        width: row.implicitWidth + (Theme.barIsSticky ? Theme.scaled(16) : Theme.scaled(20))
         color: (Theme.barIsUnified || workspaceBar.isCombinedWithActive) ? "transparent" : (pillHoverArea.containsMouse ? Theme.pillHoverColor : Theme.pillColor)
         topLeftRadius: Theme.barIsSticky ? 0 : height / 2
         topRightRadius: Theme.barIsSticky ? 0 : height / 2
@@ -343,13 +348,34 @@ Item {
                             color: Qt.rgba(Colors.on_primary.r, Colors.on_primary.g, Colors.on_primary.b, 0.35)
                         }
 
-                        Text {
+                        Item {
                             anchors.verticalCenter: parent.verticalCenter
-                            text: workspaceBar.activeGlyph
-                            font.family: Theme.iconFont
-                            font.pixelSize: Theme.barStatusIconSize
-                            color: Colors.on_primary
-                            antialiasing: true
+                            width: Theme.scaled(14)
+                            height: width
+
+                            Image {
+                                id: activeWsIconImg
+                                anchors.fill: parent
+                                source: workspaceBar.activeAppIconSource
+                                visible: workspaceBar.activeAppIconSource !== "" && status === Image.Ready
+                                smooth: true
+                                mipmap: true
+                                layer.enabled: WorkspaceSettings.appIconStyle !== "actual" && WorkspaceSettings.appIconStyle !== "colored"
+                                layer.effect: MultiEffect {
+                                    colorization: 1.0
+                                    colorizationColor: Colors.on_primary
+                                }
+                            }
+
+                            Text {
+                                anchors.centerIn: parent
+                                visible: !activeWsIconImg.visible
+                                text: workspaceBar.activeGlyph
+                                font.family: Theme.iconFont
+                                font.pixelSize: Theme.barStatusIconSize
+                                color: Colors.on_primary
+                                antialiasing: true
+                            }
                         }
 
                         Text {
@@ -413,7 +439,7 @@ Item {
                                     visible: (modelData.iconSource || "") !== "" && status === Image.Ready
                                     smooth: true
                                     mipmap: true
-                                    layer.enabled: WorkspaceSettings.appIconStyle !== "colored"
+                                    layer.enabled: WorkspaceSettings.appIconStyle !== "actual" && WorkspaceSettings.appIconStyle !== "colored"
                                     layer.effect: MultiEffect {
                                         colorization: 1.0
                                         colorizationColor: isCurrentActive ? Colors.on_primary : Theme.barIconColor
@@ -458,7 +484,7 @@ Item {
                                     opacity: isCurrentActive || wsMouse.containsMouse ? 1.0 : 0.78
                                     smooth: true
                                     mipmap: true
-                                    layer.enabled: WorkspaceSettings.appIconStyle !== "colored"
+                                    layer.enabled: WorkspaceSettings.appIconStyle !== "actual" && WorkspaceSettings.appIconStyle !== "colored"
                                     layer.effect: MultiEffect {
                                         colorization: 1.0
                                         colorizationColor: isCurrentActive ? Colors.on_primary : Theme.barIconColor
@@ -564,30 +590,7 @@ Item {
     }
 
     function resolveAppIcon(rawClass) {
-        let c = (rawClass || "").trim();
-        if (!c) return "";
-        let lower = c.toLowerCase();
-        let parts = lower.split(".");
-        if (WorkspaceSettings.appIconStyle !== "colored") {
-            let symLower = Quickshell.iconPath(lower + "-symbolic", true);
-            if (symLower) return symLower;
-            let symExact = Quickshell.iconPath(c + "-symbolic", true);
-            if (symExact) return symExact;
-            if (parts.length > 1) {
-                let symLast = Quickshell.iconPath(parts[parts.length - 1] + "-symbolic", true);
-                if (symLast) return symLast;
-            }
-            return "";
-        }
-        let direct = Quickshell.iconPath(lower, true);
-        if (direct) return direct;
-        let exact = Quickshell.iconPath(c, true);
-        if (exact) return exact;
-        if (parts.length > 1) {
-            let last = Quickshell.iconPath(parts[parts.length - 1], true);
-            if (last) return last;
-        }
-        return "";
+        return Theme.resolveWorkspaceAppIcon(rawClass, WorkspaceSettings.appIconStyle);
     }
 
     function getWorkspaceGlyphs(ws) {

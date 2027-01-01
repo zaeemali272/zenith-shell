@@ -183,30 +183,7 @@ PanelWindow {
     }
 
     function resolveAppIcon(rawClass) {
-        let c = (rawClass || "").trim();
-        if (!c) return "";
-        let lower = c.toLowerCase();
-        let parts = lower.split(".");
-        if (WorkspaceSettings.appIconStyle !== "colored") {
-            let symLower = Quickshell.iconPath(lower + "-symbolic", true);
-            if (symLower) return symLower;
-            let symExact = Quickshell.iconPath(c + "-symbolic", true);
-            if (symExact) return symExact;
-            if (parts.length > 1) {
-                let symLast = Quickshell.iconPath(parts[parts.length - 1] + "-symbolic", true);
-                if (symLast) return symLast;
-            }
-            return "";
-        }
-        let direct = Quickshell.iconPath(lower, true);
-        if (direct) return direct;
-        let exact = Quickshell.iconPath(c, true);
-        if (exact) return exact;
-        if (parts.length > 1) {
-            let last = Quickshell.iconPath(parts[parts.length - 1], true);
-            if (last) return last;
-        }
-        return "";
+        return Theme.resolveWorkspaceAppIcon(rawClass, WorkspaceSettings.appIconStyle);
     }
 
     function getWorkspaceGlyphs(ws) {
@@ -506,7 +483,7 @@ PanelWindow {
                                             visible: (modelData.iconSource || "") !== "" && status === Image.Ready
                                             smooth: true
                                             mipmap: true
-                                            layer.enabled: WorkspaceSettings.appIconStyle !== "colored"
+                                            layer.enabled: WorkspaceSettings.appIconStyle !== "actual" && WorkspaceSettings.appIconStyle !== "colored"
                                             layer.effect: MultiEffect {
                                                 colorization: 1.0
                                                 colorizationColor: vWsBubble.isCurrentActive ? Colors.on_primary : Theme.barIconColor
@@ -602,7 +579,7 @@ PanelWindow {
                     visible: vActiveWinBtn.appIconSource !== "" && status === Image.Ready
                     smooth: true
                     mipmap: true
-                    layer.enabled: WorkspaceSettings.appIconStyle !== "colored"
+                    layer.enabled: WorkspaceSettings.appIconStyle !== "actual" && WorkspaceSettings.appIconStyle !== "colored"
                     layer.effect: MultiEffect {
                         colorization: 1.0
                         colorizationColor: Theme.accentColor

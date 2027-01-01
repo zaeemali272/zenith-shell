@@ -1,3 +1,5 @@
 LockScreen LockScreen.qml
 LockSurface LockSurface.qml
 LockContent LockContent.qml
+LockWeatherCard LockWeatherCard.qml
+LockSystemCard LockSystemCard.qml

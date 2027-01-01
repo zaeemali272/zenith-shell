@@ -61,20 +61,21 @@
 
             src = ./.;
 
-            nativeBuildInputs = [ pkgs.makeWrapper ];
+            nativeBuildInputs = [ pkgs.makeWrapper pkgs.rustc ];
 
             installPhase = ''
               runHook preInstall
 
               mkdir -p $out/share/zenith-shell $out/bin
               cp -r . $out/share/zenith-shell
+              rustc zenithd/src/main.rs --edition 2021 -O -o $out/bin/zenithd
 
               makeWrapper $out/share/zenith-shell/launch.sh $out/bin/zenith-shell \
-                --prefix PATH : ${pkgs.lib.makeBinPath runtimeDeps} \
+                --prefix PATH : "$out/bin:${pkgs.lib.makeBinPath runtimeDeps}" \
                 --set ZENITH_ROOT "$out/share/zenith-shell"
 
               makeWrapper $out/share/zenith-shell/launch.sh $out/bin/zenith-launch \
-                --prefix PATH : ${pkgs.lib.makeBinPath runtimeDeps} \
+                --prefix PATH : "$out/bin:${pkgs.lib.makeBinPath runtimeDeps}" \
                 --set ZENITH_ROOT "$out/share/zenith-shell"
 
               runHook postInstall

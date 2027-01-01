@@ -91,10 +91,11 @@ Rectangle {
     radius: Theme.scaled(16)
     border.color: Theme.glassBorder
     border.width: 0
+    property int contentMargins: Theme.scaled(10)
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: Theme.scaled(12)
+        anchors.margins: root.contentMargins
         spacing: Theme.scaled(8)
 
         // --- HEADER ---

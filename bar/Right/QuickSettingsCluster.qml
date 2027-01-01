@@ -109,7 +109,7 @@ Item {
         id: outerContainer
         height: Theme.pillHeight
         implicitHeight: Theme.pillHeight
-        width: clusterRow.implicitWidth + (root.joinedInCluster ? 0 : (Theme.barIsSticky ? Theme.scaled(15) : Theme.scaled(18)))
+        width: clusterRow.implicitWidth + (root.joinedInCluster ? 0 : (Theme.barIsSticky ? Theme.scaled(16) : Theme.scaled(18)))
         implicitWidth: width
         topLeftRadius: Theme.barIsSticky ? 0 : height / 2
         topRightRadius: Theme.barIsSticky ? 0 : height / 2
@@ -145,9 +145,7 @@ Item {
         RowLayout {
             id: clusterRow
             anchors.verticalCenter: parent.verticalCenter
-            anchors.horizontalCenter: Theme.barIsSticky ? undefined : parent.horizontalCenter
-            anchors.left: Theme.barIsSticky ? parent.left : undefined
-            anchors.leftMargin: Theme.barIsSticky ? Theme.scaled(10) : 0
+            anchors.horizontalCenter: parent.horizontalCenter
             spacing: root.joinedInCluster ? Theme.scaled(8) : Theme.scaled(6)
 
             // ================= MICROPHONE SUB-WIDGET =================

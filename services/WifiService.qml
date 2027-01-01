@@ -38,7 +38,7 @@ Item {
     property bool _lastWifiConnected: false
     property string _lastWifiSsid: ""
 
-    readonly property string helperScript: PathSettings.scriptsDir + "/wifi_nm.py"
+    readonly property string helperRunner: PathSettings.scriptsDir + "/zenithd-run.sh"
     property bool _pendingRefresh: false
 
     function updateNetworksConnectedState(ssid, isConnected) {
@@ -76,7 +76,7 @@ Item {
 
         let doScan = (fullScan !== undefined) ? fullScan : false;
         _requestScanned = doScan;
-        stateProc.command = ["python3", helperScript, doScan ? "json" : "cached"];
+        stateProc.command = [helperRunner, "wifi", "wifi_nm.py", doScan ? "json" : "cached"];
         stateProc.running = true;
     }
 
@@ -94,7 +94,7 @@ Item {
             return;
         }
         _requestScanned = true;
-        stateProc.command = ["python3", helperScript, "cached"];
+        stateProc.command = [helperRunner, "wifi", "wifi_nm.py", "cached"];
         stateProc.running = true;
     }
 
@@ -103,14 +103,14 @@ Item {
     function rescan() {
         stateProc.running = false;
         _requestScanned = true;
-        stateProc.command = ["python3", helperScript, "json"];
+        stateProc.command = [helperRunner, "wifi", "wifi_nm.py", "json"];
         stateProc.running = true;
     }
 
     property bool _requestScanned: false
 
     function toggleAirplane(block) {
-        actionProc.command = ["python3", helperScript, "airplane", block ? "off" : "on"];
+        actionProc.command = [helperRunner, "wifi", "wifi_nm.py", "airplane", block ? "off" : "on"];
         actionProc.running = true;
     }
 
@@ -128,9 +128,9 @@ Item {
         updateNetworksConnectedState(ssid, false);
         actionProc.running = false;
         if (password && password !== "") {
-            actionProc.command = ["python3", helperScript, "connect", ssid, password];
+            actionProc.command = [helperRunner, "wifi", "wifi_nm.py", "connect", ssid, password];
         } else {
-            actionProc.command = ["python3", helperScript, "connect", ssid];
+            actionProc.command = [helperRunner, "wifi", "wifi_nm.py", "connect", ssid];
         }
         actionProc.running = true;
     }
@@ -140,13 +140,13 @@ Item {
         currentState = "disconnected";
         currentSsid = "";
         updateNetworksConnectedState(prev, false);
-        actionProc.command = ["python3", helperScript, "disconnect"];
+        actionProc.command = [helperRunner, "wifi", "wifi_nm.py", "disconnect"];
         actionProc.running = true;
     }
 
     function forgetNetwork(ssid) {
         if (!ssid) return;
-        actionProc.command = ["python3", helperScript, "forget", ssid];
+        actionProc.command = [helperRunner, "wifi", "wifi_nm.py", "forget", ssid];
         actionProc.running = true;
     }
 
@@ -154,7 +154,7 @@ Item {
 
     Process {
         id: stateProc
-        command: ["python3", helperScript, "cached"]
+        command: [helperRunner, "wifi", "wifi_nm.py", "cached"]
         stdout: StdioCollector {
             onStreamFinished: {
                 if (!text || text.trim() === "") return;

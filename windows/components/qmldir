@@ -1,1 +1,3 @@
 IconImage IconImage.qml
+ClipboardResultsView 1.0 ClipboardResultsView.qml
+EmojiResultsView 1.0 EmojiResultsView.qml

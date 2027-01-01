@@ -2,3 +2,5 @@ StyledRect StyledRect.qml
 StateLayer StateLayer.qml
 SquigglyLine SquigglyLine.qml
 BatteryGlyph BatteryGlyph.qml
+AnalogClockIcon AnalogClockIcon.qml
+WeatherIcon WeatherIcon.qml

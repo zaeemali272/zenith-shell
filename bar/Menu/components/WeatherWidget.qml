@@ -12,6 +12,7 @@ Rectangle {
     radius: Theme.scaled(16)
     border.color: Theme.glassBorder
     border.width: 0
+    property int contentMargins: Theme.scaled(10)
 
     readonly property var weatherData: WeatherService.weatherData
     readonly property bool loading: WeatherService.loading
@@ -29,7 +30,7 @@ Rectangle {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: Theme.scaled(12)
+        anchors.margins: root.contentMargins
         spacing: Theme.scaled(10)
 
         // --- HEADER ---
@@ -119,6 +120,8 @@ Rectangle {
             RowLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
+                Layout.leftMargin: Theme.scaled(6)
+                Layout.rightMargin: Theme.scaled(6)
                 spacing: Theme.scaled(12)
 
                 RowLayout {
