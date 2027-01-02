@@ -128,7 +128,7 @@ QtObject {
         if (root.schemeType && root.schemeType !== "") {
             cmd.push("--scheme", root.schemeType);
         }
-        cmd.push("--mode", GeneralSettings.themeAppearance || "night");
+        cmd.push("--mode", GeneralSettings.themeAppearance || "auto");
         root.themeMode = "dynamic";
         applyProc.command = cmd;
         applyProc.running = true;

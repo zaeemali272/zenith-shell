@@ -4,7 +4,7 @@ import QtQuick
 
 QtObject {
     // Screen & Theme Appearance
-    property string themeAppearance: "night" // "auto", "day", "night", "wall"
+    property string themeAppearance: "auto" // "auto", "day", "night", "wall"
     property bool screenCorners: false
     property int screenCornerRadius: 18
     property bool screenCornersHideTopOnSticky: true
