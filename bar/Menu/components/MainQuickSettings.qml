@@ -378,6 +378,13 @@ ColumnLayout {
                     col: Theme.powerRed
                 },
                 {
+                    id: "privacy",
+                    icon: NetPrivacyService.active ? "󰒃" : "󰦞",
+                    label: NetPrivacyService.label || "DNS",
+                    active: NetPrivacyService.active,
+                    col: Theme.accentColor
+                },
+                {
                     id: "display",
                     icon: "󰍹",
                     label: "Display",
@@ -435,6 +442,7 @@ ColumnLayout {
                             else if (id === "nightlight") PowerToolsService.toggleNightLight();
                             else if (id === "caffeine") CaffeineService.toggle();
                             else if (id === "dnd") PowerToolsService.toggleDnd();
+                            else if (id === "privacy") NetPrivacyService.toggle();
                             else if (id === "display") { QuickSettingsService.close(); DisplayService.openDisplaySettings(); }
                             else if (id === "scheme") ThemeService.cycleSchemeType();
                         }

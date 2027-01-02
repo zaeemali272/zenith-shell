@@ -32,6 +32,7 @@ singleton ScreenTimeService ScreenTimeService.qml
 singleton ScreenshotService ScreenshotService.qml
 singleton RecordingService RecordingService.qml
 singleton ZenithDaemon ZenithDaemon.qml
+singleton NetPrivacyService NetPrivacyService.qml
 
 
 
