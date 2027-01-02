@@ -7,6 +7,7 @@ import "./Right"
 import "../services"
 import "../Settings"
 import "../components"
+import "./components/BarHelpers.js" as BarHelpers
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
@@ -141,45 +142,15 @@ PanelWindow {
     visible: Theme.barIsVertical && !HyprlandService.isFullscreen && !LockService.locked
 
     function formatSpeedShort(kb) {
-        if (kb <= 0) return "0K";
-        if (kb < 1000) return kb + "K";
-        if (kb < 1000000) return (kb / 1024).toFixed(kb < 10240 ? 1 : 0) + "M";
-        return (kb / 1048576).toFixed(1) + "G";
+        return BarHelpers.formatSpeedShort(kb);
     }
 
     function batteryIcon(p, state, ac) {
-        if (state === "charging" || ac) return "󰚥";
-        if (p >= 90) return "";
-        if (p >= 65) return "";
-        if (p >= 40) return "";
-        if (p >= 15) return "";
-        return "";
+        return BarHelpers.batteryIcon(p, state, ac);
     }
 
     function getAppGlyph(appId, title) {
-        let app = (appId || "").toLowerCase().trim();
-        let t = (title || "").toLowerCase().trim();
-        if (app.includes("kitty")) return "󰄛";
-        if (app.includes("alacritty")) return "󰞷";
-        if (app.includes("ghostty")) return "󰊠";
-        if (app.includes("wezterm") || app.includes("foot") || app.includes("terminal") || app.includes("konsole")) return "󰆍";
-        if (app.includes("code") || app.includes("vscodium")) return "󰨞";
-        if (app.includes("neovim") || app.includes("nvim") || t.startsWith("nvim")) return "";
-        if (app.includes("zed")) return "󰘦";
-        if (app.includes("antigravity")) return "󰀘";
-        if (app === "zen" || app.includes("zen-browser") || app.includes("zen_browser") || (t.includes("zen browser") && !app.includes("terminal"))) return "󰖟";
-        if (app.includes("firefox") || app.includes("librewolf")) return "󰈹";
-        if (app.includes("chrome") || app.includes("chromium")) return "󰊯";
-        if (app.includes("brave")) return "󰹢";
-        if (app.includes("discord") || app.includes("vesktop")) return "󰙯";
-        if (app.includes("telegram") || app.includes("signal") || app.includes("element")) return "󰭹";
-        if (app.includes("spotify") || app.includes("music")) return "󰓇";
-        if (app.includes("vlc") || app.includes("mpv")) return "󰕼";
-        if (app.includes("thunar") || app.includes("nautilus") || app.includes("dolphin") || app.includes("yazi")) return "󰉋";
-        if (app.includes("obsidian")) return "󱞁";
-        if (app.includes("steam") || app.includes("lutris") || app.includes("heroic")) return "󰓓";
-        if (app.includes("btop") || app.includes("htop")) return "󰍛";
-        return "󰖲";
+        return BarHelpers.getAppGlyph(appId, title);
     }
 
     function resolveAppIcon(rawClass) {

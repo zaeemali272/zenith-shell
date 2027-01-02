@@ -63,14 +63,12 @@ fn extract_max_channel_volume_pct(block: &str) -> Option<i64> {
     Some((max_vol.max(0.0).cbrt() * 100.0).round() as i64)
 }
 
-pub fn run() {
+pub fn run_json() -> String {
     let Ok(out) = Command::new("pw-dump").output() else {
-        println!("[]");
-        return;
+        return "[]".to_string();
     };
     let Ok(raw) = String::from_utf8(out.stdout) else {
-        println!("[]");
-        return;
+        return "[]".to_string();
     };
 
     // Split top-level objects cleanly by brace depth
@@ -132,5 +130,9 @@ pub fn run() {
         }
     }
 
-    println!("[{}]", results.join(","));
+    format!("[{}]", results.join(","))
+}
+
+pub fn run() {
+    println!("{}", run_json());
 }

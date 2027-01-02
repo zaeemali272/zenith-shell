@@ -7,6 +7,7 @@ import Quickshell.Wayland
 import Quickshell.Io
 import "../" as Shell
 import "../services"
+import "../Settings"
 
 PanelWindow {
     id: shelfRoot
@@ -260,25 +261,9 @@ PanelWindow {
     Process {
         id: pasteProc
         command: [
-            "python3", "-c",
-            "import subprocess, os, time, sys\n" +
-            "img_dir = sys.argv[1]\n" +
-            "types = subprocess.run(['wl-paste', '--list-types'], capture_output=True, text=True).stdout.splitlines()\n" +
-            "if 'text/uri-list' in types:\n" +
-            "    out = subprocess.run(['wl-paste', '--type', 'text/uri-list'], capture_output=True, text=True).stdout\n" +
-            "    for line in out.splitlines():\n" +
-            "        line = line.strip()\n" +
-            "        if line and not line.startswith('#'): print('URI:' + line)\n" +
-            "elif 'image/png' in types:\n" +
-            "    os.makedirs(img_dir, exist_ok=True)\n" +
-            "    p = os.path.join(img_dir, f'clip_{int(time.time()*1000)}.png')\n" +
-            "    data = subprocess.run(['wl-paste', '--type', 'image/png'], capture_output=True).stdout\n" +
-            "    if data:\n" +
-            "        open(p, 'wb').write(data)\n" +
-            "        print('URI:file://' + p)\n" +
-            "else:\n" +
-            "    txt = subprocess.run(['wl-paste', '--no-newline'], capture_output=True, text=True).stdout\n" +
-            "    if txt.strip(): print('TXT:' + txt)\n",
+            PathSettings.scriptsDir + "/zenithd-run.sh",
+            "clip-paste",
+            "clip_paste.py",
             shelfRoot.imgCacheDir
         ]
         stdout: StdioCollector {

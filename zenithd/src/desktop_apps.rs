@@ -181,16 +181,14 @@ fn scan_entries() -> Vec<DesktopEntry> {
     out
 }
 
-pub fn run_scan() {
+pub fn run_scan_json() -> String {
     let entries = scan_entries();
-    let mut out = io::BufWriter::new(io::stdout().lock());
-    let _ = write!(out, "[");
+    let mut out = String::from("[");
     for (i, e) in entries.iter().enumerate() {
         if i > 0 {
-            let _ = write!(out, ",");
+            out.push(',');
         }
-        let _ = write!(
-            out,
+        out.push_str(&format!(
             "{{\"id\":\"{}\",\"desktopId\":\"{}\",\"name\":\"{}\",\"icon\":\"{}\",\"genericName\":\"{}\",\"comment\":\"{}\",\"categories\":\"{}\",\"exec\":\"{}\"}}",
             json_escape(&e.id),
             json_escape(&e.desktop_id),
@@ -200,9 +198,15 @@ pub fn run_scan() {
             json_escape(&e.comment),
             json_escape(&e.categories),
             json_escape(&e.exec),
-        );
+        ));
     }
-    let _ = writeln!(out, "]");
+    out.push(']');
+    out
+}
+
+pub fn run_scan() {
+    let mut out = io::BufWriter::new(io::stdout().lock());
+    let _ = writeln!(out, "{}", run_scan_json());
     let _ = out.flush();
 }
 

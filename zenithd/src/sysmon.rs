@@ -533,13 +533,17 @@ fn get_grouped_packages_json(sort_by: &str) -> String {
     format!("[{}]", arr.join(","))
 }
 
-pub fn run(sort_by: &str) {
-    println!(
+pub fn run_json(sort_by: &str) -> String {
+    format!(
         "{{\"system\":{},\"gpu\":{},\"mem\":{},\"disks\":{},\"websites\":[],\"processes\":{}}}",
         get_system_info_json(),
         get_gpu_info_json(),
         get_mem_info_json(),
         get_disks_json(),
         get_grouped_packages_json(sort_by)
-    );
+    )
+}
+
+pub fn run(sort_by: &str) {
+    println!("{}", run_json(sort_by));
 }

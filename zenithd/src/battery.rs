@@ -22,6 +22,10 @@ fn read_i64_first(dir: &Path, names: &[&str], default: i64) -> i64 {
 }
 
 pub fn run() {
+    println!("{}", run_json());
+}
+
+pub fn run_json() -> String {
     let ps_dir = Path::new("/sys/class/power_supply");
     let mut bat_paths = Vec::new();
     let mut ac_paths = Vec::new();
@@ -112,7 +116,7 @@ pub fn run() {
         .map(|s| format!("\"{}\"", json_escape(s)))
         .collect();
 
-    println!(
+    format!(
         "{{\"acOnline\":{},\"cap\":{},\"now\":{},\"full\":{},\"design\":{},\"rate\":{},\"volt\":{},\"cycles\":{},\"statuses\":[{}],\"temp\":{:.1},\"count\":{}}}",
         ac_online,
         cap_out,
@@ -125,5 +129,5 @@ pub fn run() {
         status_json.join(","),
         temp,
         bat_paths.len()
-    );
+    )
 }

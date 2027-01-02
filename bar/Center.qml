@@ -7,6 +7,7 @@ import "../services"
 import "../Settings"
 import "../components"
 import "./Menu/components"
+import "./components"
 
 RowLayout {
     id: root
@@ -939,95 +940,25 @@ RowLayout {
         }
 
         // --- DYNAMIC ISLAND BATTERY CONTENT (macOS / iOS style) ---
-        RowLayout {
+        IslandBatteryPill {
             id: dynamicIslandBatteryContent
-            anchors.fill: parent
-            anchors.leftMargin: Theme.scaled(12)
-            anchors.rightMargin: Theme.scaled(12)
-            spacing: Theme.scaled(8)
-            opacity: root.islandBatteryActive ? 1.0 : 0.0
-            visible: opacity > 0.01
-            Behavior on opacity { NumberAnimation { duration: 140; easing.type: Easing.OutQuad } }
-
-            Text {
-                font.family: Theme.iconFont
-                font.pixelSize: Theme.scaled(15)
-                color: root.islandBatteryColor
-                Layout.alignment: Qt.AlignVCenter
-                text: {
-                    if (root.islandBatteryKind === "charging") return "󰂄";
-                    if (root.islandBatteryKind === "full" || root.islandBatteryKind === "conservative") return "󰁹";
-                    if (root.islandBatteryKind === "low") return "󰂃";
-                    return "󰁿";
-                }
-            }
-
-            Text {
-                Layout.fillWidth: true
-                Layout.alignment: Qt.AlignVCenter
-                elide: Text.ElideRight
-                font.family: Theme.fontFamily
-                font.pixelSize: Theme.scaled(12)
-                font.weight: Font.DemiBold
-                color: "#ffffff"
-                text: root.islandBatteryLabel
-            }
-
-            Text {
-                Layout.alignment: Qt.AlignVCenter
-                font.family: "JetBrains Mono"
-                font.pixelSize: Theme.scaled(11)
-                font.weight: Font.DemiBold
-                color: root.islandBatteryColor
-                text: root.islandBatteryPct + "%"
-            }
+            active: root.islandBatteryActive
+            kind: root.islandBatteryKind
+            label: root.islandBatteryLabel
+            percent: root.islandBatteryPct
+            accentColor: root.islandBatteryColor
         }
 
         // --- DYNAMIC ISLAND DEVICE / NETWORK CONNECTIVITY CONTENT ---
-        RowLayout {
+        IslandDevicePill {
             id: dynamicIslandDeviceContent
-            anchors.fill: parent
-            anchors.leftMargin: Theme.scaled(12)
-            anchors.rightMargin: Theme.scaled(12)
-            spacing: Theme.scaled(8)
-            opacity: root.islandDeviceActive ? 1.0 : 0.0
-            visible: opacity > 0.01
-            Behavior on opacity { NumberAnimation { duration: 140; easing.type: Easing.OutQuad } }
-
-            Text {
-                font.family: Theme.iconFont
-                font.pixelSize: Theme.scaled(15)
-                color: root.islandDeviceConnected ? root.iosGreen : root.iosRed
-                Layout.alignment: Qt.AlignVCenter
-                text: {
-                    if (root.islandDeviceKind === "wifi") return root.islandDeviceConnected ? "󰤨" : "󰤮";
-                    let ic = (root.islandDeviceIcon || "").toLowerCase();
-                    if (ic.includes("headset") || ic.includes("headphone") || ic.includes("earbud") || ic.includes("audio")) return "󰋋";
-                    if (ic.includes("mouse")) return "󰍽";
-                    if (ic.includes("keyboard")) return "󰌌";
-                    return root.islandDeviceConnected ? "󰂱" : "󰂲";
-                }
-            }
-
-            Text {
-                Layout.fillWidth: true
-                Layout.alignment: Qt.AlignVCenter
-                elide: Text.ElideRight
-                font.family: Theme.fontFamily
-                font.pixelSize: Theme.scaled(12)
-                font.weight: Font.DemiBold
-                color: "#ffffff"
-                text: root.islandDeviceName
-            }
-
-            Text {
-                Layout.alignment: Qt.AlignVCenter
-                font.family: Theme.fontFamily
-                font.pixelSize: Theme.scaled(10.5)
-                font.weight: Font.DemiBold
-                color: root.islandDeviceConnected ? root.iosGreen : root.iosRed
-                text: root.islandDeviceConnected ? "Connected" : "Disconnected"
-            }
+            active: root.islandDeviceActive
+            kind: root.islandDeviceKind
+            deviceName: root.islandDeviceName
+            deviceIcon: root.islandDeviceIcon
+            connected: root.islandDeviceConnected
+            connectedColor: root.iosGreen
+            disconnectedColor: root.iosRed
         }
 
         // --- DYNAMIC ISLAND NOTIFICATION / CALL CONTENT ---

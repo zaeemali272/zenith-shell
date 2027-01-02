@@ -263,6 +263,10 @@ fn get_wifi_state(do_scan: bool, list_cached: bool) -> String {
     )
 }
 
+pub fn get_state_json(do_scan: bool, list_cached: bool) -> String {
+    get_wifi_state(do_scan, list_cached)
+}
+
 pub fn run(args: &[String]) {
     let mut do_scan = true;
     let mut list_cached = false;

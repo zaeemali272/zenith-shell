@@ -328,13 +328,17 @@ fn format_items(items: &[AudioItem]) -> String {
     out
 }
 
-pub fn run() {
+pub fn run_json() -> String {
     let (sinks, sources, active_sink, active_source) = get_devices(true);
-    println!(
+    format!(
         "{{\"sinks\":{},\"sources\":{},\"activeSinkId\":{},\"activeSourceId\":{}}}",
         format_items(&sinks),
         format_items(&sources),
         active_sink,
         active_source
-    );
+    )
+}
+
+pub fn run() {
+    println!("{}", run_json());
 }
