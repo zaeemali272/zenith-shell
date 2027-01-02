@@ -3,6 +3,7 @@ import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
 import "../Settings"
+import "../services"
 import ".." as Shell
 
 Variants {
@@ -15,6 +16,9 @@ Variants {
             screen: modelData
 
             readonly property int r: Math.max(4, Shell.Theme.scaled(GeneralSettings.screenCornerRadius))
+            readonly property bool hideTop: GeneralSettings.screenCornersHideTopOnSticky && Shell.Theme.barIsSticky
+
+            visible: !(GeneralSettings.screenCornersHideInFullscreen && HyprlandService.isFullscreen)
 
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.exclusionMode: ExclusionMode.Ignore
@@ -63,6 +67,7 @@ Variants {
 
             // Top-left corner cutout
             CornerCutout {
+                visible: !win.hideTop
                 anchors.top: parent.top
                 anchors.left: parent.left
                 sx: 0; sy: 0
@@ -72,6 +77,7 @@ Variants {
 
             // Top-right corner cutout
             CornerCutout {
+                visible: !win.hideTop
                 anchors.top: parent.top
                 anchors.right: parent.right
                 sx: win.r; sy: 0

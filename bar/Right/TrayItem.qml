@@ -88,11 +88,12 @@ MouseArea {
             fillMode: Image.PreserveAspectFit
             asynchronous: true
             smooth: true
-            layer.enabled: BarSettings.grayscaleTrayIcons || BarSettings.themedTrayIcons
+            layer.enabled: BarSettings.grayscaleTrayIcons || BarSettings.themedTrayIcons || BarSettings.trayIconBrightness !== 0
             layer.effect: MultiEffect {
                 saturation: BarSettings.grayscaleTrayIcons ? -1.0 : 0.0
                 colorization: BarSettings.themedTrayIcons ? 1.0 : 0.0
-                colorizationColor: Theme.accentColor
+                colorizationColor: Theme.barIconColor
+                brightness: Math.max(-1.0, Math.min(1.0, BarSettings.trayIconBrightness / 100.0))
             }
             sourceSize: Qt.size(Math.max(16, Math.round(Theme.iconSize * (Screen.devicePixelRatio || 1))),
                                 Math.max(16, Math.round(Theme.iconSize * (Screen.devicePixelRatio || 1))))

@@ -27,12 +27,18 @@ Item {
         || (IdleSettings.inhibitWhenAudio && MediaPlayerService.isActuallyPlaying)
         || (IdleSettings.inhibitWhenCharging && BatteryService.acOnline)
 
+    property bool dpmsOffByUs: false
+
     function dpms(on) {
-        dpmsProc.command = ["hyprctl", "dispatch", "dpms", on ? "on" : "off"];
-        dpmsProc.running = true;
+        if (!on) {
+            dpmsOffByUs = true;
+            HyprlandService.setDpms(false);
+        } else if (dpmsOffByUs) {
+            dpmsOffByUs = false;
+            HyprlandService.setDpms(true);
+        }
     }
 
-    Process { id: dpmsProc }
     Process { id: suspendProc; command: ["systemctl", "suspend"] }
 
     IdleMonitor {
@@ -51,7 +57,10 @@ Item {
         enabled: !rearm && !LockService.locked && !service.inhibited && IdleSettings.screenOffTimeout > 0
         timeout: Math.max(1, IdleSettings.screenOffTimeout)
         respectInhibitors: true
-        onIsIdleChanged: service.dpms(!isIdle)
+        onIsIdleChanged: {
+            if (isIdle) service.dpms(false);
+            else if (service.dpmsOffByUs) service.dpms(true);
+        }
     }
 
     // Locked display timeout: fresh monitor activated when locked so it always
@@ -65,13 +74,18 @@ Item {
         enabled: !rearm && LockService.locked && effectiveTimeout > 0
         timeout: Math.max(1, effectiveTimeout)
         respectInhibitors: false
-        onIsIdleChanged: service.dpms(!isIdle)
+        onIsIdleChanged: {
+            if (isIdle) service.dpms(false);
+            else if (service.dpmsOffByUs) service.dpms(true);
+        }
     }
 
     Connections {
         target: LockService
         function onLockedChanged() {
-            if (!LockService.locked) service.dpms(true);
+            if (!LockService.locked && service.dpmsOffByUs) {
+                service.dpms(true);
+            }
         }
     }
 

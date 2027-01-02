@@ -43,4 +43,5 @@ QtObject {
     property int animationDuration: 100
     property bool grayscaleTrayIcons: false
     property bool themedTrayIcons: false
+    property int trayIconBrightness: 0
 }

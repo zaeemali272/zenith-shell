@@ -258,14 +258,20 @@ def handle_window(data):
             ws = best_client.get("workspace", {})
             ws_name = str(ws.get("name") or "")
 
-            # If on special workspace, toggle it first
+            # If on special workspace, toggle it first (Lua Hyprland 0.57+ with legacy fallback)
             if ws_name.startswith("special:"):
-                spec_name = ws_name.replace("special:", "")
-                subprocess.run(
-                    ["hyprctl", "dispatch", f"togglespecialworkspace {spec_name}"],
+                spec_name = ws_name.replace("special:", "").replace('"', '\\"')
+                res_spec = subprocess.run(
+                    ["hyprctl", "dispatch", f'hl.dsp.workspace.toggle_special("{spec_name}")'],
                     capture_output=True,
                     timeout=2,
                 )
+                if res_spec.returncode != 0:
+                    subprocess.run(
+                        ["hyprctl", "dispatch", f"togglespecialworkspace {spec_name}"],
+                        capture_output=True,
+                        timeout=2,
+                    )
 
             # Focus window via Lua dispatch in Hyprland
             lua_focus = f'''for _, w in ipairs(hl.get_windows()) do

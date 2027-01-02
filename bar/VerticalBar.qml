@@ -197,7 +197,7 @@ PanelWindow {
             let key = iconSource !== "" ? ("img:" + iconSource) : ("glyph:" + glyph);
             if (!seen[key]) {
                 seen[key] = true;
-                out.push({ iconSource: iconSource, glyph: glyph });
+                out.push({ appClass: appId, iconSource: iconSource, glyph: glyph });
             }
         }
         if (ws.toplevels && ws.toplevels.values) {
@@ -478,16 +478,17 @@ PanelWindow {
 
                                         Image {
                                             id: wsAppImg
+                                            readonly property string directSvg: (WorkspaceSettings.appIconStyle !== "actual" && WorkspaceSettings.appIconStyle !== "colored") ? Theme.resolveTintedSvg(modelData.appClass, vWsBubble.isCurrentActive ? Colors.on_primary : Theme.barIconColor) : ""
                                             anchors.fill: parent
-                                            source: modelData.iconSource || ""
+                                            source: directSvg !== "" ? directSvg : (modelData.iconSource || "")
                                             sourceSize: Qt.size(Math.max(1, Math.round(width * (Screen.devicePixelRatio || 1))),
                                                                 Math.max(1, Math.round(height * (Screen.devicePixelRatio || 1))))
                                             fillMode: Image.PreserveAspectFit
-                                            visible: (modelData.iconSource || "") !== "" && status === Image.Ready
+                                            visible: source !== "" && status === Image.Ready
                                             smooth: true
                                             mipmap: false
-                                            layer.enabled: WorkspaceSettings.appIconStyle !== "actual" && WorkspaceSettings.appIconStyle !== "colored"
-                                            layer.textureSize: sourceSize
+                                            layer.enabled: WorkspaceSettings.appIconStyle !== "actual" && WorkspaceSettings.appIconStyle !== "colored" && directSvg === ""
+                                            layer.smooth: true
                                             layer.effect: MultiEffect {
                                                 colorization: 1.0
                                                 colorizationColor: vWsBubble.isCurrentActive ? Colors.on_primary : Theme.barIconColor
@@ -499,7 +500,7 @@ PanelWindow {
                                             visible: !wsAppImg.visible
                                             text: modelData.glyph || ""
                                             font.family: Theme.iconFont
-                                            font.pixelSize: vWsBubble.isCurrentActive ? Theme.scaled(12) : Theme.scaled(11)
+                                            font.pixelSize: modelData.glyph === "󰄛" ? (vWsBubble.isCurrentActive ? Theme.scaled(16) : Theme.scaled(15)) : (vWsBubble.isCurrentActive ? Theme.scaled(12) : Theme.scaled(11))
                                             color: vWsBubble.isCurrentActive ? Colors.on_primary : Theme.barIconColor
                                         }
                                     }
@@ -575,19 +576,20 @@ PanelWindow {
 
                 Image {
                     id: vActiveIcon
+                    readonly property string directSvg: (WorkspaceSettings.appIconStyle !== "actual" && WorkspaceSettings.appIconStyle !== "colored") ? Theme.resolveTintedSvg(vActiveWinBtn.rawClass, Theme.accentColor) : ""
                     anchors.centerIn: parent
                     anchors.verticalCenterOffset: Math.round(Theme.scaled(2))
                     width: Math.round(Theme.scaled(17))
                     height: Math.round(Theme.scaled(17))
-                    source: vActiveWinBtn.appIconSource
+                    source: directSvg !== "" ? directSvg : vActiveWinBtn.appIconSource
                     sourceSize: Qt.size(Math.max(1, Math.round(width * (Screen.devicePixelRatio || 1))),
                                         Math.max(1, Math.round(height * (Screen.devicePixelRatio || 1))))
                     fillMode: Image.PreserveAspectFit
-                    visible: vActiveWinBtn.appIconSource !== "" && status === Image.Ready
+                    visible: source !== "" && status === Image.Ready
                     smooth: true
                     mipmap: false
-                    layer.enabled: WorkspaceSettings.appIconStyle !== "actual" && WorkspaceSettings.appIconStyle !== "colored"
-                    layer.textureSize: sourceSize
+                    layer.enabled: WorkspaceSettings.appIconStyle !== "actual" && WorkspaceSettings.appIconStyle !== "colored" && directSvg === ""
+                    layer.smooth: true
                     layer.effect: MultiEffect {
                         colorization: 1.0
                         colorizationColor: Theme.accentColor
@@ -1311,7 +1313,7 @@ PanelWindow {
                                 }
                             }
                             interval: Math.round(baseInterval * Math.pow(1.38, idleDecelStep))
-                            running: BarSettings.showCat && !HyprlandService.isFullscreen && (!IdleService.catPausedByIdle || !idleSettled)
+                            running: BarSettings.showCat && !HyprlandService.isFullscreen && !LockService.locked && !PowerProfileService.isPowerSaver && (!IdleService.catPausedByIdle || !idleSettled)
                             repeat: true
                             onTriggered: {
                                 frameCount++;

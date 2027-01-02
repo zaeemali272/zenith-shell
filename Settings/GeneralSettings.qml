@@ -7,6 +7,8 @@ QtObject {
     property string themeAppearance: "night" // "auto", "day", "night", "wall"
     property bool screenCorners: false
     property int screenCornerRadius: 18
+    property bool screenCornersHideTopOnSticky: true
+    property bool screenCornersHideInFullscreen: true
 
     // Tools & HUD Toggles
     property bool enableSmartCatMood: true

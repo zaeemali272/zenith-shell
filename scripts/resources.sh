@@ -2,10 +2,11 @@
 # Event-driven streaming resource monitor daemon for zenith-shell
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-if command -v zenithd >/dev/null 2>&1; then
+LOCAL_BIN="$SCRIPT_DIR/../zenithd/target/release/zenithd"
+if [ -x "$LOCAL_BIN" ] && "$LOCAL_BIN" --help 2>/dev/null | grep -qE '(^|[[:space:]])resources([[:space:]]|$)'; then
+    exec "$LOCAL_BIN" resources
+elif command -v zenithd >/dev/null 2>&1 && zenithd --help 2>/dev/null | grep -qE '(^|[[:space:]])resources([[:space:]]|$)'; then
     exec zenithd resources
-elif [ -x "$SCRIPT_DIR/../zenithd/target/release/zenithd" ]; then
-    exec "$SCRIPT_DIR/../zenithd/target/release/zenithd" resources
 fi
 
 exec python3 -u -c '

@@ -9,6 +9,7 @@ use std::time::{Duration, Instant};
 
 mod audio_devices;
 mod audio_streams;
+mod battery;
 mod desktop_apps;
 mod sysmon;
 mod wifi;
@@ -399,6 +400,7 @@ fn main() {
         }
         Some("audio-devices") => audio_devices::run(),
         Some("audio-streams") => audio_streams::run(),
+        Some("battery") => battery::run(),
         Some("wifi") => {
             let rest: Vec<String> = args.collect();
             wifi::run(&rest);
@@ -412,7 +414,8 @@ fn main() {
         }
         Some("help") | Some("--help") | Some("-h") | None => {
             println!(
-                "zenithd - Rust backend daemon for zenith-shell\n\nCommands:\n  resources      Stream system resource telemetry as JSON lines\n  desktop-apps   Scan XDG .desktop entries (--watch for inotify stream)\n  audio-devices  List PipeWire audio sinks/sources as JSON\n  audio-streams  List PipeWire per-app audio streams as JSON\n  wifi           NetworkManager Wi-Fi status/scan/connect/disconnect\n  sysmon         System telemetry snapshot (cpu|mem)"
+                "zenithd - Rust backend daemon for zenith-shell\n\nCommands:\n  resources      Stream system resource telemetry as JSON lines\n  desktop-apps   Scan XDG .desktop entries (--watch for inotify stream)\n  audio-devices  List PipeWire audio sinks/sources as JSON\n  audio-streams  List PipeWire per-app audio streams as JSON
+  battery        Read sysfs battery and AC status as JSON\n  wifi           NetworkManager Wi-Fi status/scan/connect/disconnect\n  sysmon         System telemetry snapshot (cpu|mem)"
             );
         }
         Some(other) => {

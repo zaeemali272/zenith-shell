@@ -268,7 +268,7 @@ PanelWindow {
                     if (z.e > z.s && cx >= z.s && cx <= z.e) {
                         let endEdge = (i === 2) ? (dockX + width / 2) : z.e;
                         let denom = Math.max(1, endEdge - z.s);
-                        return { s: z.rawS, e: z.rawE, p: Math.min(1.0, Math.max(0.0, (cx - z.s) / denom)), w: denom, isRight: i === 2 };
+                        return { s: z.rawS, e: z.rawE, p: Math.min(1.0, Math.max(0.0, (cx - z.s) / denom)), w: denom, isLeft: i === 0, isRight: i === 2 };
                     }
                 }
                 return null;
@@ -1078,7 +1078,7 @@ PanelWindow {
                     // Brightness readout (click -> quick settings, scroll -> adjust)
                     Rectangle {
                         id: barBrightChip
-                        visible: BrightnessService.maxBrightness > 0
+                        visible: HardwareService.hasBacklight && BrightnessService.maxBrightness > 0
                         height: Theme.pillHeight - Theme.scaled(6)
                         width: brightChipRow.implicitWidth + Theme.scaled(12)
                         radius: height / 2
@@ -1493,13 +1493,31 @@ PanelWindow {
         PortalVortex {
             id: entryPortal
             property real lastX: 0
-            onXChanged: if (roamingCat.isAnyPortal) lastX = x
-            readonly property bool entryOpen: (roamingCat.inRecallPortal && roamingCat.recallP < 0.52) || (roamingCat.inPortalZone && roamingCat.activeZone && roamingCat.activeZone.p < 0.45)
+            Connections {
+                target: bar
+                function onRoamingCatDockedChanged() {
+                    if (!bar.roamingCatDocked && roamingCat.isPortalMode) {
+                        entryPortal.lastX = bar.adaptiveSideInset + rightLayout.x + rightLayout.width - entryPortal.width / 2;
+                        departPortalTimer.restart();
+                    }
+                }
+            }
+            Timer {
+                id: departPortalTimer
+                interval: 420
+                repeat: false
+            }
+            onXChanged: if (roamingCat.isAnyPortal || departPortalTimer.running) lastX = x
+            readonly property bool entryOpen: departPortalTimer.running
+                || (roamingCat.inRecallPortal && roamingCat.recallP < 0.52)
+                || (roamingCat.inPortalZone && roamingCat.activeZone && !roamingCat.activeZone.isLeft && roamingCat.activeZone.p < 0.45)
             visible: opacity > 0.01
             portalColor: "#38bdf8"
-            x: roamingCat.inRecallPortal
-                ? (bar.adaptiveSideInset + roamingCat.recallX + roamingCat.width / 2 - width / 2)
-                : (roamingCat.activeZone ? (bar.adaptiveSideInset + roamingCat.activeZone.s - width / 2) : lastX)
+            x: departPortalTimer.running
+                ? (bar.adaptiveSideInset + rightLayout.x + rightLayout.width - width / 2)
+                : (roamingCat.inRecallPortal
+                    ? (bar.adaptiveSideInset + roamingCat.recallX + roamingCat.width / 2 - width / 2)
+                    : ((roamingCat.activeZone && !roamingCat.activeZone.isLeft) ? (bar.adaptiveSideInset + roamingCat.activeZone.s - width / 2) : lastX))
             y: Theme.barMarginTop + (Theme.barHeight - height) / 2
             opacity: entryOpen ? 1.0 : 0.0
             scale: entryOpen ? 1.0 : 0.15

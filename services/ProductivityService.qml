@@ -122,7 +122,7 @@ Item {
             }
         };
         
-        saveProcess.command = ["python3", "-c", "import json, os, sys; p=sys.argv[1]; d=sys.argv[2]; os.makedirs(os.path.dirname(p), exist_ok=True); f=open(p, 'w'); f.write(d); f.close()", storagePath, JSON.stringify(data)];
+        saveProcess.command = ["sh", "-c", "mkdir -p \"$(dirname \"$1\")\" && printf '%s' \"$2\" > \"$1\"", "_", storagePath, JSON.stringify(data)];
         saveProcess.running = true;
     }
 

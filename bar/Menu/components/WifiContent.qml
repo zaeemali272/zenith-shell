@@ -486,7 +486,7 @@ Item {
 
                 Process {
                     id: fetchPassProc
-                    command: ["python3", wifiSvc.helperScript, "get_password", modelData.ssid]
+                    command: [wifiSvc.helperRunner, "wifi", "wifi_nm.py", "get_password", modelData.ssid]
                     stdout: StdioCollector {
                         onStreamFinished: {
                             let p = text.trim();

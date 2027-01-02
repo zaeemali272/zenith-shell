@@ -65,6 +65,28 @@ ColumnLayout {
     }
 
     SettingRow {
+        visible: GeneralSettings.screenCorners
+        label: "Hide Top Corners on Sticky Bar"
+        description: "Disable top-left and top-right rounded screen corners while sticky bar mode is active"
+        MaterialSwitch {
+            checked: GeneralSettings.screenCornersHideTopOnSticky
+            onClicked: GeneralSettings.screenCornersHideTopOnSticky = checked
+            onToggled: GeneralSettings.screenCornersHideTopOnSticky = checked
+        }
+    }
+
+    SettingRow {
+        visible: GeneralSettings.screenCorners
+        label: "Hide Corners in Fullscreen"
+        description: "Hide all rounded screen corners whenever a window is fullscreen"
+        MaterialSwitch {
+            checked: GeneralSettings.screenCornersHideInFullscreen
+            onClicked: GeneralSettings.screenCornersHideInFullscreen = checked
+            onToggled: GeneralSettings.screenCornersHideInFullscreen = checked
+        }
+    }
+
+    SettingRow {
         label: "Fullscreen Notifications"
         description: "Show notification popups while a window is fullscreen"
         MaterialSwitch {

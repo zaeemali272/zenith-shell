@@ -14,7 +14,7 @@ Item {
     Process {
         id: luaProbe
         running: true
-        command: ["sh", "-c", "hyprctl eval 'return type(hl) == \"table\" and \"1\" or \"0\"' 2>/dev/null || echo 0"]
+        command: ["sh", "-c", "hyprctl eval 'if type(hl) ~= \"table\" then error() end' >/dev/null 2>&1 && echo 1 || echo 0"]
         stdout: StdioCollector {
             onStreamFinished: {
                 root.hasLuaRuntime = String(text || "").trim() === "1";
@@ -25,6 +25,13 @@ Item {
     function dispatchSmart(luaExpr, stdCmd) {
         if (hasLuaRuntime) Hyprland.dispatch(luaExpr);
         else Hyprland.dispatch(stdCmd);
+    }
+
+    function setDpms(on) {
+        let state = on ? "on" : "off";
+        let cond = on ? "not m.dpms_status" : "m.dpms_status";
+        let luaExpr = 'function() for _, m in ipairs(hl.get_monitors()) do if ' + cond + ' then hl.dispatch(hl.dsp.dpms("' + state + '")) return end end end';
+        dispatchSmart(luaExpr, 'dpms ' + state);
     }
 
     function focusWorkspace(ws) {

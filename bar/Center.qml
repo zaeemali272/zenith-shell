@@ -406,7 +406,7 @@ RowLayout {
                         WeatherIcon {
                             weatherCode: WeatherService.weatherCode
                             iconStyle: Theme.iconStyle
-                            active: !LockService.locked && !mediaWeatherSection.showMedia
+                            active: !LockService.locked && !mediaWeatherSection.showMedia && !HyprlandService.isFullscreen && !PowerProfileService.isPowerSaver
                             color: mprisMouse.containsMouse 
                                 ? Qt.rgba(Theme.barIconColor.r, Theme.barIconColor.g, Theme.barIconColor.b, 0.65) 
                                 : Theme.barIconColor

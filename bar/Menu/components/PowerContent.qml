@@ -102,7 +102,7 @@ ColumnLayout {
                 model: [
                     { icon: "󰌾", label: "LOCK",     title: "Lock",     desc: "Lock screen",     cmd: "" },
                     { icon: "󰒲", label: "BIOS",     title: "UEFI",     desc: "Firmware setup",  cmd: "systemctl reboot --firmware-setup" },
-                    { icon: "󰗼", label: "LOGOUT",   title: "Log Out",  desc: "End session",     cmd: "hyprctl dispatch exit || loginctl terminate-session \"$XDG_SESSION_ID\"" },
+                    { icon: "󰗼", label: "LOGOUT",   title: "Log Out",  desc: "End session",     cmd: "hyprctl dispatch 'hl.dsp.exit()' || hyprctl dispatch exit || loginctl terminate-session \"$XDG_SESSION_ID\"" },
                     { icon: "󰤄", label: "SUSPEND",  title: "Suspend",  desc: "Sleep to RAM",    cmd: "systemctl suspend" },
                     { icon: "󰑐", label: "REBOOT",   title: "Restart",  desc: "Restart system",  cmd: "systemctl reboot" },
                     { icon: "󰐥", label: "SHUTDOWN", title: "Shut Down",desc: "Power off",       cmd: "systemctl poweroff" }

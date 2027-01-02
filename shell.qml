@@ -608,7 +608,7 @@ Scope {
 
     PanelWindow {
         id: dropzoneHotCorner
-        visible: !dropzoneVisible && !LockService.locked && !HyprlandService.isFullscreen
+        visible: GeneralSettings.enableDropzoneShelf && !dropzoneVisible && !LockService.locked && !HyprlandService.isFullscreen
         color: "transparent"
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.exclusionMode: ExclusionMode.Ignore
@@ -618,8 +618,8 @@ Scope {
             bottom: true
             right: true
         }
-        implicitWidth: 20
-        implicitHeight: 20
+        implicitWidth: 12
+        implicitHeight: 12
         mask: Region { item: hotCornerSensor }
 
         Rectangle {
@@ -629,10 +629,11 @@ Scope {
 
             Timer {
                 id: hotCornerDwell
-                interval: 80
+                interval: 120
                 onTriggered: {
-                    if (HyprlandService.isFullscreen) return;
-                    if (hotCornerHover.hovered || hotCornerDrop.containsDrag) {
+                    if (!GeneralSettings.enableDropzoneShelf || HyprlandService.isFullscreen) return;
+                    const ctrlHeld = (hotCornerHover.point.modifiers & Qt.ControlModifier) !== 0;
+                    if (hotCornerDrop.containsDrag || (hotCornerHover.hovered && ctrlHeld)) {
                         dropzoneOpenedViaHotCorner = true;
                         dropzoneVisible = true;
                     }
@@ -642,8 +643,11 @@ Scope {
             HoverHandler {
                 id: hotCornerHover
                 onHoveredChanged: {
-                    if (hovered) hotCornerDwell.restart();
-                    else hotCornerDwell.stop();
+                    if (hovered && ((point.modifiers & Qt.ControlModifier) !== 0 || hotCornerDrop.containsDrag)) {
+                        hotCornerDwell.restart();
+                    } else {
+                        hotCornerDwell.stop();
+                    }
                 }
             }
 

@@ -29,7 +29,7 @@ Item {
                 "backgroundStyle", "height", "combinedHeight", "verticalWidth", "verticalSide",
                 "edgeDocked", "innerModules", "showDividers", "showBorder", "showTray", "showCat", "roamingCat", "roamingCatOnEventsOnly", "roamingCatEventCooldownEnabled", "roamingCatEventCooldownSec", "roamingCatHoverTeleport", "roamingCatStyle", "roamingCatSpeed", "roamingCatPauseSec", "catIdlePauseEnabled", "catIdlePauseSec", "showLauncherButton", "showActiveWindow", "activeWindowMode", "activeWindowTitleStyle", "combineActiveWindow", "showAudioBrightness", "combineResourcesWithBattery", "hoverOpenMenus",
                 "radius", "marginLeft", "marginRight", "marginTop",
-                "marginBottom", "opacity", "multiMonitor", "entryAnimation", "animationDuration", "grayscaleTrayIcons", "themedTrayIcons"
+                "marginBottom", "opacity", "multiMonitor", "entryAnimation", "animationDuration", "grayscaleTrayIcons", "themedTrayIcons", "trayIconBrightness"
             ]
         },
         {
@@ -47,6 +47,7 @@ Item {
             obj: GeneralSettings,
             keys: [
                 "themeAppearance", "screenCorners", "screenCornerRadius",
+                "screenCornersHideTopOnSticky", "screenCornersHideInFullscreen",
                 "enableSmartCatMood", "enableRadialMenu", "enableDropzoneShelf",
                 "enableFocusTunnel", "enableJarvisOrb",
                 "autoDetectCountry", "customCountryCode",

@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
 import "../../../Settings"
+import "../../../services"
 import "../components"
 import "../../../" as Shell
 
@@ -29,6 +30,7 @@ ColumnLayout {
         Item { Layout.fillWidth: true }
 
         Rectangle {
+            visible: HardwareService.hasBattery
             implicitWidth: sysSubRow.implicitWidth + Shell.Theme.scaled(8)
             height: Shell.Theme.scaled(30)
             radius: 999
@@ -71,12 +73,12 @@ ColumnLayout {
     }
 
     HyprlandTab {
-        visible: sysRoot.subTab === 0
+        visible: sysRoot.subTab === 0 || !HardwareService.hasBattery
         Layout.fillWidth: true
     }
 
     BatteryTab {
-        visible: sysRoot.subTab === 1
+        visible: HardwareService.hasBattery && sysRoot.subTab === 1
         Layout.fillWidth: true
     }
 

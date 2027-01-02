@@ -9,6 +9,7 @@ Item {
     id: service
 
     property string currentProfile: "balanced"
+    readonly property bool isPowerSaver: currentProfile === "power-saver" || currentProfile === "powersave"
     property bool available: true
     property bool autoSwitchEnabled: false
 
@@ -17,25 +18,27 @@ Item {
     Connections {
         target: BatteryService
         function onAcOnlineChanged() {
-            if (!service.available || !service.autoSwitchEnabled) return;
+            if (!service.available || !service.autoSwitchEnabled || !HardwareService.hasBattery) return;
             if (BatteryService.updatesReceived < 2) return;
 
             if (BatteryService.acOnline) {
-                service.setProfile("performance");
+                service.setProfile("balanced", true);
             } else {
-                service.setProfile("balanced");
+                service.setProfile("power-saver", true);
             }
         }
     }
 
-    function setProfile(profile) {
+    function setProfile(profile, fromAuto) {
         let target = profile;
         if (target === "powersave") target = "power-saver";
         else if (target === "turbo") target = "performance";
 
         // Optimistically update so UI button activates immediately with 0ms delay
         service.currentProfile = profile;
-        service.autoSwitchEnabled = false;
+        if (!fromAuto) {
+            service.autoSwitchEnabled = false;
+        }
 
         setExec.command = ["bash", service.powerProfileScript, "set", target];
         setExec.running = false;

@@ -195,13 +195,16 @@ PanelWindow {
         }
 
         transformOrigin: Shell.Theme.barIsVertical ? (Shell.Theme.barIsLeft ? Item.TopLeft : Item.TopRight) : Item.Top
-        anchors.horizontalCenter: Shell.Theme.barIsVertical ? undefined : parent.horizontalCenter
-        anchors.left: (Shell.Theme.barIsVertical && Shell.Theme.barIsLeft) ? parent.left : undefined
-        anchors.right: (Shell.Theme.barIsVertical && Shell.Theme.barIsRight) ? parent.right : undefined
-        anchors.leftMargin: (Shell.Theme.barIsVertical && Shell.Theme.barIsLeft) ? (Shell.Theme.barMarginLeft + Shell.Theme.verticalBarWidth + Shell.Theme.scaled(8)) : 0
-        anchors.rightMargin: (Shell.Theme.barIsVertical && Shell.Theme.barIsRight) ? (Shell.Theme.barMarginRight + Shell.Theme.verticalBarWidth + Shell.Theme.scaled(8)) : 0
         anchors.top: parent.top
         anchors.topMargin: Shell.Theme.barIsVertical ? Shell.Theme.scaled(8) : Shell.Theme.scaled(6)
+        x: {
+            const parentW = parent ? parent.width : (screen ? screen.width : Shell.Theme.screenWidth);
+            if (Shell.Theme.barIsVertical && Shell.Theme.barIsLeft)
+                return Shell.Theme.barMarginLeft + Shell.Theme.verticalBarWidth + Shell.Theme.scaled(8);
+            if (Shell.Theme.barIsVertical && Shell.Theme.barIsRight)
+                return parentW - width - (Shell.Theme.barMarginRight + Shell.Theme.verticalBarWidth + Shell.Theme.scaled(8));
+            return Math.round((parentW - width) / 2);
+        }
         width: Math.min(
             DynamicIslandService.activeMode === "launcher" ? Shell.Theme.scaled(560) : Shell.Theme.scaled(593),
             (screen ? screen.width : Shell.Theme.screenWidth) - (Shell.Theme.barIsVertical ? Shell.Theme.verticalBarWidth + Shell.Theme.scaled(24) : Shell.Theme.scaled(24))

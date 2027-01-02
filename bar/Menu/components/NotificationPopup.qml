@@ -17,7 +17,7 @@ PanelWindow {
 
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.exclusionMode: ExclusionMode.Ignore
-    WlrLayershell.keyboardFocus: popupStack.isInputActive ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: popupStack.isInputActive ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     WlrLayershell.namespace: "notifications"
 
     // Standard popup position (top-right, always clear of the bar)
@@ -76,7 +76,10 @@ PanelWindow {
     Connections {
         target: NotificationService
         function onNotificationReceived(notifData) {
-            activeNotifications.append(notifData);
+            activeNotifications.insert(0, notifData);
+            while (activeNotifications.count > 5) {
+                activeNotifications.remove(activeNotifications.count - 1);
+            }
         }
 
         function onNotificationDismissed(id) {

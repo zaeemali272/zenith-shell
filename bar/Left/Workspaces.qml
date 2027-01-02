@@ -355,16 +355,17 @@ Item {
 
                             Image {
                                 id: activeWsIconImg
+                                readonly property string directSvg: (WorkspaceSettings.appIconStyle !== "actual" && WorkspaceSettings.appIconStyle !== "colored") ? Theme.resolveTintedSvg(workspaceBar.activeRawClass, Colors.on_primary) : ""
                                 anchors.fill: parent
-                                source: workspaceBar.activeAppIconSource
+                                source: directSvg !== "" ? directSvg : workspaceBar.activeAppIconSource
                                 sourceSize: Qt.size(Math.max(1, Math.round(width * (Screen.devicePixelRatio || 1))),
                                                     Math.max(1, Math.round(height * (Screen.devicePixelRatio || 1))))
                                 fillMode: Image.PreserveAspectFit
-                                visible: workspaceBar.activeAppIconSource !== "" && status === Image.Ready
+                                visible: source !== "" && status === Image.Ready
                                 smooth: true
                                 mipmap: false
-                                layer.enabled: WorkspaceSettings.appIconStyle !== "actual" && WorkspaceSettings.appIconStyle !== "colored"
-                                layer.textureSize: sourceSize
+                                layer.enabled: WorkspaceSettings.appIconStyle !== "actual" && WorkspaceSettings.appIconStyle !== "colored" && directSvg === ""
+                                layer.smooth: true
                                 layer.effect: MultiEffect {
                                     colorization: 1.0
                                     colorizationColor: Colors.on_primary
@@ -376,7 +377,7 @@ Item {
                                 visible: !activeWsIconImg.visible
                                 text: workspaceBar.activeGlyph
                                 font.family: Theme.iconFont
-                                font.pixelSize: Theme.barStatusIconSize
+                                font.pixelSize: workspaceBar.activeGlyph === "󰄛" ? Theme.scaled(16) : Theme.barStatusIconSize
                                 color: Colors.on_primary
                                 antialiasing: true
                             }
@@ -438,16 +439,17 @@ Item {
 
                                 Image {
                                     id: hybridAppImg
+                                    readonly property string directSvg: (WorkspaceSettings.appIconStyle !== "actual" && WorkspaceSettings.appIconStyle !== "colored") ? Theme.resolveTintedSvg(modelData.appClass, isCurrentActive ? Colors.on_primary : Theme.barIconColor) : ""
                                     anchors.fill: parent
-                                    source: modelData.iconSource || ""
+                                    source: directSvg !== "" ? directSvg : (modelData.iconSource || "")
                                     sourceSize: Qt.size(Math.max(1, Math.round(width * (Screen.devicePixelRatio || 1))),
                                                         Math.max(1, Math.round(height * (Screen.devicePixelRatio || 1))))
                                     fillMode: Image.PreserveAspectFit
-                                    visible: (modelData.iconSource || "") !== "" && status === Image.Ready
+                                    visible: source !== "" && status === Image.Ready
                                     smooth: true
                                     mipmap: false
-                                    layer.enabled: WorkspaceSettings.appIconStyle !== "actual" && WorkspaceSettings.appIconStyle !== "colored"
-                                    layer.textureSize: sourceSize
+                                    layer.enabled: WorkspaceSettings.appIconStyle !== "actual" && WorkspaceSettings.appIconStyle !== "colored" && directSvg === ""
+                                    layer.smooth: true
                                     layer.effect: MultiEffect {
                                         colorization: 1.0
                                         colorizationColor: isCurrentActive ? Colors.on_primary : Theme.barIconColor
@@ -459,7 +461,7 @@ Item {
                                     visible: !hybridAppImg.visible
                                     text: modelData.glyph || ""
                                     font.family: Theme.iconFont
-                                    font.pixelSize: Theme.scaled(12)
+                                    font.pixelSize: modelData.glyph === "󰄛" ? Theme.scaled(16) : Theme.scaled(13)
                                     color: isCurrentActive ? Colors.on_primary : Theme.barIconColor
                                     antialiasing: true
                                 }
@@ -486,17 +488,18 @@ Item {
 
                                 Image {
                                     id: wsIconImg
+                                    readonly property string directSvg: (WorkspaceSettings.appIconStyle !== "actual" && WorkspaceSettings.appIconStyle !== "colored") ? Theme.resolveTintedSvg(modelData.appClass, isCurrentActive ? Colors.on_primary : Theme.barIconColor) : ""
                                     anchors.fill: parent
-                                    source: modelData.iconSource || ""
+                                    source: directSvg !== "" ? directSvg : (modelData.iconSource || "")
                                     sourceSize: Qt.size(Math.max(1, Math.round(width * (Screen.devicePixelRatio || 1))),
                                                         Math.max(1, Math.round(height * (Screen.devicePixelRatio || 1))))
                                     fillMode: Image.PreserveAspectFit
-                                    visible: (modelData.iconSource || "") !== "" && status === Image.Ready
+                                    visible: source !== "" && status === Image.Ready
                                     opacity: isCurrentActive || wsMouse.containsMouse ? 1.0 : 0.78
                                     smooth: true
                                     mipmap: false
-                                    layer.enabled: WorkspaceSettings.appIconStyle !== "actual" && WorkspaceSettings.appIconStyle !== "colored"
-                                    layer.textureSize: sourceSize
+                                    layer.enabled: WorkspaceSettings.appIconStyle !== "actual" && WorkspaceSettings.appIconStyle !== "colored" && directSvg === ""
+                                    layer.smooth: true
                                     layer.effect: MultiEffect {
                                         colorization: 1.0
                                         colorizationColor: isCurrentActive ? Colors.on_primary : Theme.barIconColor
@@ -508,7 +511,7 @@ Item {
                                     visible: !wsIconImg.visible
                                     text: modelData.glyph || ""
                                     font.family: Theme.iconFont
-                                    font.pixelSize: isCurrentActive ? Theme.scaled(13) : Theme.scaled(12)
+                                    font.pixelSize: modelData.glyph === "󰄛" ? (isCurrentActive ? Theme.scaled(18) : Theme.scaled(16)) : (isCurrentActive ? Theme.scaled(14) : Theme.scaled(13))
                                     color: isCurrentActive 
                                         ? Colors.on_primary 
                                         : (wsMouse.containsMouse ? Theme.barIconColor : Qt.rgba(Theme.barIconColor.r, Theme.barIconColor.g, Theme.barIconColor.b, 0.65))
@@ -619,6 +622,7 @@ Item {
             seenApps[info.key] = true;
 
             icons.push({
+                appClass: appId,
                 iconSource: resolveAppIcon(appId),
                 glyph: info.glyph || "󰖲"
             });

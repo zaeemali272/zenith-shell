@@ -211,7 +211,7 @@ Item {
                 RowLayout {
                     id: batLayout
                     anchors.centerIn: parent
-                    spacing: root.joinedInCluster ? Theme.scaled(8) : Theme.scaled(6)
+                    spacing: Theme.scaled(4)
                     opacity: batMouse.containsMouse ? 0.70 : 1.0
                     Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
 
@@ -317,10 +317,10 @@ Item {
                     height: Theme.scaled(34)
                     property real flicker: 0
                     Timer {
-                        interval: 40
+                        interval: 60
                         repeat: true
-                        running: dockedFireCanvas.visible && !IdleService.catPausedByIdle
-                        onTriggered: dockedFireCanvas.flicker = (dockedFireCanvas.flicker + (Math.PI * 2) * (40 / 420)) % (Math.PI * 2)
+                        running: dockedFireCanvas.visible && !IdleService.catPausedByIdle && !HyprlandService.isFullscreen && !LockService.locked && !PowerProfileService.isPowerSaver
+                        onTriggered: dockedFireCanvas.flicker = (dockedFireCanvas.flicker + (Math.PI * 2) * (60 / 420)) % (Math.PI * 2)
                     }
                     onFlickerChanged: if (visible) requestPaint()
                     onPaint: {
@@ -394,7 +394,7 @@ Item {
                         }
                     }
                     interval: Math.round(baseInterval * Math.pow(1.38, idleDecelStep))
-                    running: catSubBtn.visible && !HyprlandService.isFullscreen && !LockService.locked && (catSubBtn.catMood !== "sleepy") && (!IdleService.catPausedByIdle || !idleSettled)
+                    running: catSubBtn.visible && !HyprlandService.isFullscreen && !LockService.locked && !PowerProfileService.isPowerSaver && (catSubBtn.catMood !== "sleepy") && (!IdleService.catPausedByIdle || !idleSettled)
                     repeat: true
                     onTriggered: {
                         frameCount++;

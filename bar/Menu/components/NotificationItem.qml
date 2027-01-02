@@ -21,14 +21,27 @@ Rectangle {
     property bool realHovered: false
     property bool isReplying: false
 
-    readonly property int actionsCount: {
-        if (!notification || !notification.actions) return 0;
-        return notification.actions.count !== undefined ? notification.actions.count : (notification.actions.length || 0);
+    readonly property var normalizedActions: {
+        const out = [];
+        if (!notification || !notification.actions) return out;
+        const raw = notification.actions;
+        const count = raw.count !== undefined ? raw.count : (raw.length || 0);
+        for (let i = 0; i < count; i++) {
+            const a = typeof raw.get === "function" ? raw.get(i) : raw[i];
+            if (!a) continue;
+            const id = String(a.identifier || "");
+            const txt = String(a.text || "").trim();
+            if (!id || id === "default") continue;
+            if (Boolean(notification.hasInlineReply) && (id === "inline-reply" || txt.toLowerCase() === "reply")) continue;
+            out.push({ identifier: id, text: txt || id });
+        }
+        return out;
     }
 
+    readonly property int actionsCount: normalizedActions.length
+
     function actionAt(idx) {
-        if (!notification || !notification.actions) return null;
-        return typeof notification.actions.get === "function" ? notification.actions.get(idx) : notification.actions[idx];
+        return (idx >= 0 && idx < normalizedActions.length) ? normalizedActions[idx] : null;
     }
 
     function isAcceptAction(act) {
@@ -137,8 +150,12 @@ Rectangle {
         ScriptAction { script: root.leaveFinished() }
     }
 
+    property bool _dismissQueued: false
+
     function dismiss(removeFromHistory) {
-        if (!notification) return;
+        if (!notification || _dismissQueued) return;
+        _dismissQueued = true;
+        root.isReplying = false;
         const id = notification.id;
         const finish = () => {
             if (removeFromHistory) NotificationService.removeNotification(id);
@@ -147,6 +164,22 @@ Rectangle {
         if (!animateOut) { finish(); return; }
         leaveFinished.connect(finish);
         leave();
+    }
+
+    onIsReplyingChanged: {
+        if (isReplying) {
+            autoDismissTimer.stop();
+            replyFocusTimer.restart();
+        }
+    }
+
+    Timer {
+        id: replyFocusTimer
+        interval: 45
+        repeat: false
+        onTriggered: {
+            if (root.isReplying) replyInput.forceActiveFocus();
+        }
     }
 
     function submitReply() {
@@ -307,9 +340,10 @@ Rectangle {
             Layout.alignment: Qt.AlignVCenter
             spacing: Theme.scaled(4)
 
-            // Header line: App Name + Timestamp
+            // Header line: App Name + Timestamp (reserved right margin for dismiss button)
             RowLayout {
                 Layout.fillWidth: true
+                Layout.rightMargin: Theme.scaled(24)
                 spacing: Theme.scaled(6)
 
                 Label {
@@ -346,14 +380,17 @@ Rectangle {
                 Layout.fillWidth: true
             }
 
-            // Body
+            // Body (styled links use theme accent color instead of browser blue)
             Label {
                 text: notification ? (notification.body || "") : ""
+                textFormat: Text.StyledText
+                linkColor: Theme.accentColor
+                onLinkActivated: (link) => Qt.openUrlExternally(link)
                 color: Theme.subtext0
                 font.pixelSize: Theme.scaled(11)
-                wrapMode: root.realHovered ? Text.Wrap : Text.NoWrap
+                wrapMode: Text.Wrap
                 elide: root.realHovered ? Text.ElideNone : Text.ElideRight
-                maximumLineCount: root.realHovered ? 20 : 2
+                maximumLineCount: root.realHovered ? 20 : 3
                 Layout.fillWidth: true
                 visible: text !== ""
             }
@@ -380,6 +417,7 @@ Rectangle {
                         verticalAlignment: TextInput.AlignVCenter
                         color: Theme.text
                         font.pixelSize: Theme.scaled(11)
+                        focus: root.isReplying
                         selectByMouse: true
                         clip: true
                         onAccepted: root.submitReply()
@@ -388,10 +426,10 @@ Rectangle {
                         Text {
                             anchors.fill: parent
                             verticalAlignment: Text.AlignVCenter
-                            text: notification ? (notification.inlineReplyPlaceholder || "Reply...") : "Reply..."
+                            text: notification ? (notification.inlineReplyPlaceholder || "Type a reply...") : "Type a reply..."
                             color: Theme.subtext0
                             font.pixelSize: Theme.scaled(11)
-                            visible: replyInput.text === "" && !replyInput.activeFocus
+                            visible: replyInput.text === ""
                         }
                     }
                 }
@@ -421,27 +459,28 @@ Rectangle {
                 }
             }
 
-            // Action Buttons Row (Click-to-action, Call Accept/Decline & Reply)
-            RowLayout {
+            // Action Buttons (wraps cleanly so every button is always visible)
+            Flow {
                 Layout.fillWidth: true
+                Layout.topMargin: Theme.scaled(2)
                 spacing: Theme.scaled(6)
                 visible: !root.isReplying && (root.actionsCount > 0 || root.isCallNotification || Boolean(notification && notification.hasInlineReply))
 
                 // Reply Action Button
                 Rectangle {
                     visible: Boolean(notification && notification.hasInlineReply)
-                    height: Theme.scaled(24)
-                    implicitWidth: replyBtnText.implicitWidth + Theme.scaled(16)
-                    radius: Theme.scaled(6)
-                    color: replyBtnMouse.containsMouse ? Theme.cardBackgroundHover : Theme.cardBackground
-                    border.color: Theme.glassBorder
+                    height: Theme.scaled(26)
+                    width: replyBtnText.implicitWidth + Theme.scaled(18)
+                    radius: Theme.scaled(8)
+                    color: replyBtnMouse.containsMouse ? Qt.rgba(Theme.accentColor.r, Theme.accentColor.g, Theme.accentColor.b, 0.24) : Qt.rgba(Theme.accentColor.r, Theme.accentColor.g, Theme.accentColor.b, 0.14)
+                    border.color: Qt.rgba(Theme.accentColor.r, Theme.accentColor.g, Theme.accentColor.b, 0.40)
                     border.width: 1
 
                     Text {
                         id: replyBtnText
                         anchors.centerIn: parent
                         text: "Reply"
-                        font.pixelSize: Theme.scaled(10)
+                        font.pixelSize: Theme.scaled(10.5)
                         font.weight: Font.DemiBold
                         color: Theme.accentColor
                     }
@@ -453,7 +492,7 @@ Rectangle {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             root.isReplying = true;
-                            Qt.callLater(() => replyInput.forceActiveFocus());
+                            replyFocusTimer.restart();
                         }
                     }
                 }
@@ -461,9 +500,9 @@ Rectangle {
                 // Fallback Call Accept / Decline buttons when chat app doesn't expose D-Bus call actions
                 Rectangle {
                     visible: root.isCallNotification && !root.hasExplicitCallActions
-                    height: Theme.scaled(24)
-                    implicitWidth: acceptFallbackRow.implicitWidth + Theme.scaled(14)
-                    radius: Theme.scaled(6)
+                    height: Theme.scaled(26)
+                    width: acceptFallbackRow.implicitWidth + Theme.scaled(16)
+                    radius: Theme.scaled(8)
                     color: acceptFallbackMouse.containsMouse ? Qt.rgba(0.30, 0.69, 0.31, 0.34) : Qt.rgba(0.30, 0.69, 0.31, 0.22)
                     border.color: Qt.rgba(0.40, 0.73, 0.42, 0.55)
                     border.width: 1
@@ -473,7 +512,7 @@ Rectangle {
                         anchors.centerIn: parent
                         spacing: Theme.scaled(4)
                         Text { text: "󰏲"; font.family: Theme.iconFont; font.pixelSize: Theme.scaled(11); color: "#66bb6a" }
-                        Text { text: "Accept"; font.pixelSize: Theme.scaled(10); font.weight: Font.DemiBold; color: "#81c784" }
+                        Text { text: "Accept"; font.pixelSize: Theme.scaled(10.5); font.weight: Font.DemiBold; color: "#81c784" }
                     }
 
                     MouseArea {
@@ -483,16 +522,16 @@ Rectangle {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             NotificationService.invokeDefault(notification ? notification.id : 0, notification);
-                            root.dismiss(false);
+                            if (typeof root.dismiss === "function") root.dismiss(false);
                         }
                     }
                 }
 
                 Rectangle {
                     visible: root.isCallNotification && !root.hasExplicitCallActions
-                    height: Theme.scaled(24)
-                    implicitWidth: declineFallbackRow.implicitWidth + Theme.scaled(14)
-                    radius: Theme.scaled(6)
+                    height: Theme.scaled(26)
+                    width: declineFallbackRow.implicitWidth + Theme.scaled(16)
+                    radius: Theme.scaled(8)
                     color: declineFallbackMouse.containsMouse ? Qt.rgba(0.96, 0.26, 0.21, 0.34) : Qt.rgba(0.96, 0.26, 0.21, 0.22)
                     border.color: Qt.rgba(0.96, 0.26, 0.21, 0.55)
                     border.width: 1
@@ -502,7 +541,7 @@ Rectangle {
                         anchors.centerIn: parent
                         spacing: Theme.scaled(4)
                         Text { text: "󰏳"; font.family: Theme.iconFont; font.pixelSize: Theme.scaled(11); color: Theme.powerRed }
-                        Text { text: "Decline"; font.pixelSize: Theme.scaled(10); font.weight: Font.DemiBold; color: Theme.powerRed }
+                        Text { text: "Decline"; font.pixelSize: Theme.scaled(10.5); font.weight: Font.DemiBold; color: Theme.powerRed }
                     }
 
                     MouseArea {
@@ -512,20 +551,21 @@ Rectangle {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             if (notification) NotificationService.dismissNotification(notification.id);
-                            root.dismiss(true);
+                            if (typeof root.dismiss === "function") root.dismiss(true);
                         }
                     }
                 }
 
-                // Dynamic Action Buttons (with Accept/Decline call styling)
+                // Dynamic Action Buttons (normalized array avoids QML ListModel role stripping)
                 Repeater {
-                    model: (notification && notification.actions) ? notification.actions : []
+                    model: root.normalizedActions
                     delegate: Rectangle {
+                        required property var modelData
                         readonly property bool isAccept: root.isAcceptAction(modelData)
                         readonly property bool isDecline: root.isDeclineAction(modelData)
-                        height: Theme.scaled(24)
-                        implicitWidth: actBtnRow.implicitWidth + Theme.scaled(14)
-                        radius: Theme.scaled(6)
+                        height: Theme.scaled(26)
+                        width: actBtnRow.implicitWidth + Theme.scaled(16)
+                        radius: Theme.scaled(8)
                         color: isAccept
                             ? (actBtnMouse.containsMouse ? Qt.rgba(0.30, 0.69, 0.31, 0.34) : Qt.rgba(0.30, 0.69, 0.31, 0.22))
                             : (isDecline
@@ -551,8 +591,8 @@ Rectangle {
 
                             Text {
                                 id: actBtnText
-                                text: (modelData && (modelData.text || modelData.identifier)) || "Action"
-                                font.pixelSize: Theme.scaled(10)
+                                text: modelData.text || modelData.identifier || "Open"
+                                font.pixelSize: Theme.scaled(10.5)
                                 font.weight: Font.DemiBold
                                 color: isAccept ? "#81c784" : (isDecline ? Theme.powerRed : Theme.text)
                             }
@@ -565,23 +605,19 @@ Rectangle {
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
                                 if (!modelData) return;
-                                if (modelData.identifier === "inline-reply" || (modelData.text && modelData.text.toLowerCase().includes("reply"))) {
+                                const low = (modelData.text || "").toLowerCase();
+                                if (modelData.identifier === "inline-reply" || low.includes("reply")) {
                                     root.isReplying = true;
-                                    Qt.callLater(() => replyInput.forceActiveFocus());
+                                    replyFocusTimer.restart();
                                 } else {
                                     NotificationService.invokeAction(notification ? notification.id : 0, modelData.identifier, notification);
-                                    root.dismiss(false);
+                                    if (typeof root.dismiss === "function") root.dismiss(false);
                                 }
                             }
                         }
                     }
                 }
             }
-        }
-
-        Item {
-            Layout.preferredWidth: root.realHovered ? Theme.scaled(36) : Theme.scaled(8)
-            Layout.minimumWidth: Layout.preferredWidth
         }
     }
 
@@ -603,21 +639,24 @@ Rectangle {
 
         onClicked: {
             if (!root.isReplying) {
-                NotificationService.invokeDefault(notification ? notification.id : 0, notification);
-                root.dismiss(false);
+                let nid = notification ? notification.id : 0;
+                let notifRef = notification;
+                NotificationService.invokeDefault(nid, notifRef);
+                if (typeof root.dismiss === "function") root.dismiss(false);
             }
         }
     }
 
-    // Dismiss Button (Top-Right)
+    // Dismiss Button (Top-Right, always accessible with zero hover reflow)
     Item {
         id: dismissButton
-        width: Theme.scaled(28); height: Theme.scaled(28)
+        width: Theme.scaled(26); height: Theme.scaled(26)
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.margins: Theme.scaled(8)
         z: 100
-        visible: root.realHovered
+        opacity: root.realHovered ? 1.0 : 0.45
+        Behavior on opacity { NumberAnimation { duration: Theme.animInstant } }
 
         Rectangle {
             anchors.fill: parent

@@ -47,12 +47,15 @@ MenuWindow {
     StyledRect {
         id: mainContent
         anchors.top: parent.top
-        anchors.horizontalCenter: Theme.barIsVertical ? undefined : parent.horizontalCenter
-        anchors.left: (Theme.barIsVertical && Theme.barIsLeft) ? parent.left : undefined
-        anchors.right: (Theme.barIsVertical && Theme.barIsRight) ? parent.right : undefined
-        anchors.leftMargin: (Theme.barIsVertical && Theme.barIsLeft) ? (Theme.barMarginLeft + Theme.verticalBarWidth + Theme.scaled(8)) : 0
-        anchors.rightMargin: (Theme.barIsVertical && Theme.barIsRight) ? (Theme.barMarginRight + Theme.verticalBarWidth + Theme.scaled(8)) : 0
         anchors.topMargin: (Theme.barIsVertical ? Theme.scaled(8) : Theme.barMarginTop) + Theme.scaled(4)
+        x: {
+            const parentW = parent ? parent.width : (screen ? screen.width : Theme.screenWidth);
+            if (Theme.barIsVertical && Theme.barIsLeft)
+                return Theme.barMarginLeft + Theme.verticalBarWidth + Theme.scaled(8);
+            if (Theme.barIsVertical && Theme.barIsRight)
+                return parentW - width - (Theme.barMarginRight + Theme.verticalBarWidth + Theme.scaled(8));
+            return Math.round((parentW - width) / 2);
+        }
 
         // Masterwork Adaptive Sizing
         readonly property real maxScreenHeight: (screen ? screen.height : Theme.screenHeight) - (Theme.barIsVertical ? 0 : Theme.barHeight) - Theme.barMarginTop - Theme.scaled(24)

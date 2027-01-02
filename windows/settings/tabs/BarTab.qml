@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
 import "../../../Settings"
+import "../../../services"
 import "../components"
 import "../../../" as Shell
 
@@ -774,6 +775,7 @@ ColumnLayout {
         }
 
         SettingRow {
+            visible: HardwareService.hasBattery
             label: "Enable Battery"
             description: "Show battery percentage, remaining time, and charge status in the status bar"
             MaterialSwitch {
@@ -863,6 +865,17 @@ ColumnLayout {
                 checked: BarSettings.themedTrayIcons
                 onClicked: BarSettings.themedTrayIcons = checked
                 onToggled: BarSettings.themedTrayIcons = checked
+            }
+        }
+
+        SettingRow {
+            label: "Systray Icon Brightness"
+            description: "Adjust brightness for system tray icons only (-100 to 100; positive brightens dull icons)"
+            NumberInput {
+                from: -100; to: 100; step: 5
+                value: BarSettings.trayIconBrightness
+                onValueModified: (value) => { BarSettings.trayIconBrightness = value; }
+                Layout.preferredWidth: Shell.Theme.scaled(150)
             }
         }
     }
