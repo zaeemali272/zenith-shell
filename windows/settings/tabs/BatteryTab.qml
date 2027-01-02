@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
 import "../../../Settings"
+import "../../../services" as Services
 import "../components"
 import "../../../" as Shell
 
@@ -40,6 +41,20 @@ ColumnLayout {
             value: BatterySettings.critical
             onValueModified: BatterySettings.critical = value
             Layout.preferredWidth: Shell.Theme.scaled(150)
+        }
+    }
+
+    SettingRow {
+        label: "Low Battery Alert Sound"
+        description: "Play a separate warning chime on low/critical battery alerts (independent of notification sounds; critical alerts bypass DND)"
+        MaterialSwitch {
+            checked: NotificationSettings.batteryLowSoundEnabled
+            onToggled: {
+                if (NotificationSettings.batteryLowSoundEnabled !== checked) {
+                    NotificationSettings.batteryLowSoundEnabled = checked;
+                    if (checked) Services.NotificationService.testBatteryAlertSound();
+                }
+            }
         }
     }
 

@@ -86,7 +86,7 @@ Item {
         {
             name: "notification",
             obj: NotificationSettings,
-            keys: ["enableNotifications", "fullscreenNotification", "fullscreenOSD"]
+            keys: ["enableNotifications", "fullscreenNotification", "fullscreenOSD", "soundEnabled", "soundPreset", "batteryLowSoundEnabled"]
         },
         {
             name: "pill",

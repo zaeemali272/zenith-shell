@@ -29,6 +29,23 @@ Item {
     signal notificationDismissed(real id)
     signal osdReceived(string type, real value)
 
+    function playSound(eventOrPath) {
+        let target = (eventOrPath && String(eventOrPath).trim() !== "") ? String(eventOrPath).trim() : (NotificationSettings.soundPreset || "message-new-instant");
+        soundProc.command = [PathSettings.scriptsDir + "/play_sound.sh", target];
+        soundProc.running = false;
+        soundProc.running = true;
+    }
+
+    function testNotificationSound(preset) {
+        playSound(preset || NotificationSettings.soundPreset || "message-new-instant");
+    }
+
+    function testBatteryAlertSound() {
+        playSound("battery-low");
+    }
+
+    Process { id: soundProc }
+
     function updateOSDValue(type, value) {
         let percent = Math.max(0, Math.min(150, Math.round(value * 100)));
         if (type === "volume")
@@ -481,6 +498,11 @@ Item {
                     root.callNotificationReceived(notifData);
                 } else {
                     root.notificationReceived(notifData);
+                }
+                let suppressSound = Boolean(notif.hints && (notif.hints["suppress-sound"] === true || notif.hints["suppress-sound"] === 1));
+                if (root._initialized && NotificationSettings.enableNotifications && NotificationSettings.soundEnabled && !isBattery && !isCaffeine && !suppressSound) {
+                    let hintSound = (notif.hints && notif.hints["sound-file"]) ? String(notif.hints["sound-file"]) : "";
+                    root.playSound(isCall ? "call" : (hintSound || NotificationSettings.soundPreset));
                 }
             }
         }

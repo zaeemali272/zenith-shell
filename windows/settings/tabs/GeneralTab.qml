@@ -106,6 +106,35 @@ ColumnLayout {
         }
     }
 
+    SettingRow {
+        label: "Notification Sounds"
+        description: "Play a sound for incoming notifications and calls (muted during Do Not Disturb)"
+        MaterialSwitch {
+            checked: NotificationSettings.soundEnabled
+            onClicked: NotificationSettings.soundEnabled = checked
+            onToggled: NotificationSettings.soundEnabled = checked
+        }
+    }
+
+    SettingRow {
+        visible: NotificationSettings.soundEnabled
+        label: "Notification Sound"
+        description: "Sound preset from your system freedesktop sound theme (plays a preview when changed)"
+        SelectionBox {
+            readonly property var presetIds: ["message-new-instant", "message", "bell", "complete", "dialog-information"]
+            model: ["Instant", "Soft Message", "Bell", "Complete", "Chime"]
+            currentIndex: {
+                let idx = presetIds.indexOf(NotificationSettings.soundPreset);
+                return idx >= 0 ? idx : 0;
+            }
+            onActivated: (idx) => {
+                let preset = presetIds[idx] || "message-new-instant";
+                NotificationSettings.soundPreset = preset;
+                Services.NotificationService.testNotificationSound(preset);
+            }
+        }
+    }
+
     // Calendar & Location Section Header
     Rectangle {
         Layout.fillWidth: true

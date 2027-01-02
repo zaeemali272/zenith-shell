@@ -87,6 +87,14 @@ Item {
         notifyProc.command = ["notify-send", "-u", u, "-a", "Battery", "-i", iconName, title, msg];
         notifyProc.running = false;
         notifyProc.running = true;
+
+        // Separate low-battery alert sound (works even if general notification sounds are muted).
+        // Critical battery alerts bypass DND so the laptop doesn't die silently.
+        if (NotificationSettings.batteryLowSoundEnabled && (u === "critical" || !PowerToolsService.dnd)) {
+            alertSoundProc.command = [PathSettings.scriptsDir + "/play_sound.sh", u === "critical" ? "battery-critical" : "battery-low"];
+            alertSoundProc.running = false;
+            alertSoundProc.running = true;
+        }
     }
 
     onAcOnlineChanged: {
@@ -241,6 +249,7 @@ Item {
     }
 
     Process { id: notifyProc }
+    Process { id: alertSoundProc }
 
     Process {
         id: udevMonitor
