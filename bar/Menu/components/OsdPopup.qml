@@ -157,7 +157,7 @@ PanelWindow {
                         color: (osdValue <= 0) ? Theme.powerRed : Theme.accentColor
                         antialiasing: true
 
-                        Behavior on width { enabled: !trackMouse.pressed; SmoothedAnimation { velocity: 2200; duration: -1 } }
+                        Behavior on width { enabled: !trackMouse.pressed; NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
                     }
 
                     // 2. Brightened boost overlay beyond 100%

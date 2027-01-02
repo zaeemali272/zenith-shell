@@ -87,6 +87,15 @@ RowLayout {
         interval: 2000
     }
 
+    property bool _osdBarAnimEnabled: true
+
+    Timer {
+        id: osdAnimRestoreTimer
+        interval: 16
+        repeat: false
+        onTriggered: root._osdBarAnimEnabled = true
+    }
+
     Timer {
         id: islandBatteryTimer
         interval: 3200
@@ -136,8 +145,16 @@ RowLayout {
             calendarShowTimer.stop();
             root.mediaPopupOpen = false;
             root.calendarPopupOpen = false;
-            root.islandOsdType = type;
-            root.islandOsdValue = value;
+            let sameType = root.islandOsdType === type;
+            let wasVisible = root.islandOsdActive;
+            if (!wasVisible || !sameType) {
+                root._osdBarAnimEnabled = false;
+                root.islandOsdType = type;
+                root.islandOsdValue = value;
+                osdAnimRestoreTimer.restart();
+            } else {
+                root.islandOsdValue = value;
+            }
             islandOsdTimer.restart();
         }
         function onCallNotificationReceived(notifData) {
@@ -903,7 +920,7 @@ RowLayout {
                         width: Math.max(0, Math.min(parent.width, islandOsdTrack.visualPos * parent.width))
                         radius: parent.radius
                         color: dynamicIslandOsdContent.osdAccent
-                        Behavior on width { enabled: !islandOsdMouse.pressed; NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                        Behavior on width { enabled: root._osdBarAnimEnabled && !islandOsdMouse.pressed; NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
                         Behavior on color { ColorAnimation { duration: Theme.animFast } }
                     }
                 }
