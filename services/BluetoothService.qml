@@ -116,11 +116,13 @@ Item {
                 root._lastConnected = root.connected;
                 root._lastConnAddr = root.connectedAddress;
                 root._lastConnName = root.connectedName;
+                if (root.connected && root.connectedAddress) root._saveLastBtAddr(root.connectedAddress);
             } else if (root.connected !== root._lastConnected || (root.connected && root.connectedAddress !== root._lastConnAddr)) {
                 let label = root.connected ? (root.connectedName || "Bluetooth Device") : (root._lastConnName || "Bluetooth Device");
                 root._lastConnected = root.connected;
                 root._lastConnAddr = root.connectedAddress;
                 root._lastConnName = root.connectedName;
+                if (root.connected && root.connectedAddress) root._saveLastBtAddr(root.connectedAddress);
                 root.deviceConnectionChanged(label, root.connectedIcon || "bluetooth", root.connected);
             }
 
@@ -183,14 +185,57 @@ Item {
         root.devices = newDevices;
     }
 
+    property string _savedLastBtAddr: ""
+    property bool _autoConnectOnPower: false
+    readonly property string _lastBtAddrPath: (Quickshell.env("XDG_CACHE_HOME") || (Quickshell.env("HOME") + "/.cache")) + "/zenith/last_bt_device.txt"
+
+    function _saveLastBtAddr(addr) {
+        let a = String(addr || "").trim();
+        if (!a || a === root._savedLastBtAddr) return;
+        root._savedLastBtAddr = a;
+        saveLastBtProc.command = ["sh", "-c", "mkdir -p \"$(dirname \"$1\")\" && printf '%s\\n' \"$2\" > \"$1\"", "_", root._lastBtAddrPath, a];
+        saveLastBtProc.running = false;
+        saveLastBtProc.running = true;
+    }
+
+    Process { id: saveLastBtProc }
+
+    Process {
+        id: loadLastBtProc
+        command: ["sh", "-c", "cat \"$1\" 2>/dev/null || true", "_", root._lastBtAddrPath]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let a = (text || "").trim();
+                if (a) root._savedLastBtAddr = a;
+            }
+        }
+    }
+
+    Timer {
+        id: autoConnectTimer
+        interval: 900
+        repeat: false
+        onTriggered: {
+            if (root.powered && !root.connected && root._savedLastBtAddr && !actionExec.running) {
+                root.action("connect", root._savedLastBtAddr);
+            }
+        }
+    }
+
     function togglePower() {
         if (isPerformingAction) return;
         let newState = !powered;
         root.state = newState ? "Powering On" : "Powering Off";
         _actionInProgress = true;
+        _autoConnectOnPower = newState;
         root.powered = newState;
-        
-        powerExec.command = ["bluetoothctl", "power", newState ? "on" : "off"];
+
+        if (newState) {
+            powerExec.command = ["sh", "-c", "command -v rfkill >/dev/null 2>&1 && rfkill unblock bluetooth >/dev/null 2>&1 || true; sleep 0.12; exec bluetoothctl power on"];
+        } else {
+            autoConnectTimer.stop();
+            powerExec.command = ["bluetoothctl", "power", "off"];
+        }
         powerExec.running = true;
     }
 
@@ -325,7 +370,21 @@ Item {
         }
     }
 
-    Process { id: powerExec; onExited: { _actionInProgress = false; root.state = "Idle"; root.refresh(true); postActionPoll.trigger(); VolumeService.update(); } }
+    Process {
+        id: powerExec
+        onExited: {
+            let shouldAuto = root._autoConnectOnPower;
+            root._autoConnectOnPower = false;
+            _actionInProgress = false;
+            root.state = "Idle";
+            root.refresh(true);
+            postActionPoll.trigger();
+            VolumeService.update();
+            if (shouldAuto && root._savedLastBtAddr) {
+                autoConnectTimer.restart();
+            }
+        }
+    }
     Process { id: scanExec; onExited: { root.state = "Idle"; root.refresh(true); postActionPoll.trigger(); } }
     Process { id: actionExec; onExited: { root.state = "Idle"; root.refresh(true); postActionPoll.trigger(); VolumeService.update(); } }
 
@@ -371,6 +430,9 @@ Item {
         interval: 800
         running: true
         repeat: false
-        onTriggered: if (HardwareService.hasBluetooth) root.refresh(false)
+        onTriggered: {
+            loadLastBtProc.running = true;
+            if (HardwareService.hasBluetooth) root.refresh(false);
+        }
     }
 }

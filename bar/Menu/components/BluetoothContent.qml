@@ -208,15 +208,33 @@ Item {
             }
         }
 
-        // --- Connector / Active Connecting Banner ---
+        // --- Active Connecting / Status Pill ---
         Rectangle {
+            id: btConnBanner
             Layout.fillWidth: true
-            height: Theme.scaled(44)
-            radius: Theme.bubbleRadiusMedium
-            color: Qt.rgba(Theme.accentColor.r, Theme.accentColor.g, Theme.accentColor.b, 0.15)
-            border.color: Theme.accentColor
+            height: Theme.scaled(42)
+            radius: height / 2
+            color: Qt.rgba(Theme.accentColor.r, Theme.accentColor.g, Theme.accentColor.b, 0.10)
+            border.color: Qt.rgba(Theme.accentColor.r, Theme.accentColor.g, Theme.accentColor.b, 0.35)
             border.width: 1
+            clip: true
             visible: BluetoothService.isPerformingAction
+
+            // Indeterminate shimmer sweep along bottom edge
+            Rectangle {
+                height: Theme.scaled(2.5)
+                width: parent.width * 0.38
+                radius: height / 2
+                anchors.bottom: parent.bottom
+                color: Theme.accentColor
+                opacity: 0.85
+
+                SequentialAnimation on x {
+                    loops: Animation.Infinite
+                    running: btConnBanner.visible
+                    NumberAnimation { from: -btConnBanner.width * 0.38; to: btConnBanner.width; duration: 1050; easing.type: Easing.InOutQuad }
+                }
+            }
 
             RowLayout {
                 anchors.fill: parent
@@ -224,47 +242,35 @@ Item {
                 anchors.rightMargin: Theme.scaled(14)
                 spacing: Theme.scaled(10)
 
-                Text {
-                    text: "󰂱"
-                    font.family: Theme.iconFont
-                    font.pixelSize: Theme.scaled(18)
-                    color: Theme.accentColor
+                Rectangle {
+                    width: Theme.scaled(24)
+                    height: Theme.scaled(24)
+                    radius: width / 2
+                    color: Qt.rgba(Theme.accentColor.r, Theme.accentColor.g, Theme.accentColor.b, 0.22)
 
-                    SequentialAnimation on opacity {
+                    Text {
+                        anchors.centerIn: parent
+                        text: "󰂱"
+                        font.family: Theme.iconFont
+                        font.pixelSize: Theme.scaled(14)
+                        color: Theme.accentColor
+                    }
+
+                    SequentialAnimation on scale {
                         loops: Animation.Infinite
-                        running: BluetoothService.isPerformingAction
-                        NumberAnimation { from: 0.3; to: 1.0; duration: 600; easing.type: Easing.InOutQuad }
-                        NumberAnimation { from: 1.0; to: 0.3; duration: 600; easing.type: Easing.InOutQuad }
-                    }
-                }
-
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: Theme.scaled(2)
-
-                    Text {
-                        text: "Connecting to Bluetooth Device..."
-                        color: Theme.text
-                        font.pixelSize: Theme.scaled(12)
-                        font.weight: Font.DemiBold
-                    }
-
-                    Text {
-                        text: "Pairing and configuring audio/input profiles..."
-                        color: Theme.subtext0
-                        font.pixelSize: Theme.scaled(10)
+                        running: btConnBanner.visible
+                        NumberAnimation { from: 0.92; to: 1.08; duration: 550; easing.type: Easing.InOutSine }
+                        NumberAnimation { from: 1.08; to: 0.92; duration: 550; easing.type: Easing.InOutSine }
                     }
                 }
 
                 Text {
-                    text: "󰑐"
-                    font.family: Theme.iconFont
-                    font.pixelSize: Theme.scaled(14)
-                    color: Theme.accentColor
-                    RotationAnimator on rotation {
-                        from: 0; to: 360; duration: 900; loops: Animation.Infinite
-                        running: BluetoothService.isPerformingAction
-                    }
+                    Layout.fillWidth: true
+                    text: BluetoothService.connectedName ? ("Linking " + BluetoothService.connectedName) : (BluetoothService.state && BluetoothService.state !== "Idle" ? BluetoothService.state : "Connecting…")
+                    color: Theme.text
+                    font.pixelSize: Theme.scaled(12)
+                    font.weight: Font.DemiBold
+                    elide: Text.ElideRight
                 }
             }
         }

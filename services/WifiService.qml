@@ -167,8 +167,15 @@ Item {
 
     property bool _requestScanned: false
 
-    function toggleAirplane(block) {
-        actionProc.command = [helperRunner, "wifi", "wifi_nm.py", "airplane", block ? "off" : "on"];
+    function toggleAirplane(enableAirplane) {
+        let block = Boolean(enableAirplane);
+        service.isAirplane = block;
+        if (block) {
+            service.currentState = "disconnected";
+            service.currentSsid = "";
+        }
+        actionProc.command = [helperRunner, "wifi", "wifi_nm.py", "airplane", block ? "on" : "off"];
+        actionProc.running = false;
         actionProc.running = true;
     }
 
