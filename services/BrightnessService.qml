@@ -14,6 +14,8 @@ Item {
     property int percentage: 100
     property int _targetPercent: -1
 
+    signal brightnessOsdRequested(real value)
+
     function update() {
         if (!readProc.running) {
             readProc.running = true;
@@ -88,6 +90,7 @@ Item {
         function sync(percent: int): void {
             let p = Math.max(1, Math.min(100, Math.round(percent)));
             service.percentage = p;
+            service.brightnessOsdRequested(p / 100);
         }
 
         function refresh(): void {

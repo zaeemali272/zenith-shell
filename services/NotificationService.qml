@@ -356,6 +356,11 @@ Item {
                 root.osdReceived("mic", VolumeService.micMuted ? 0 : (VolumeService.micVolume / 100));
             }
         }
+        function onVolumeOsdRequested(value) {
+            if (root._initialized && !Variables.quickSettingsOpen && !Variables.controlCenterOpen) {
+                root.osdReceived("volume", value);
+            }
+        }
     }
 
     Connections {
@@ -363,6 +368,11 @@ Item {
         function onPercentageChanged() {
             if (root._initialized && !Variables.quickSettingsOpen && !Variables.controlCenterOpen) {
                 root.osdReceived("brightness", BrightnessService.percentage / 100);
+            }
+        }
+        function onBrightnessOsdRequested(value) {
+            if (root._initialized && !Variables.quickSettingsOpen && !Variables.controlCenterOpen) {
+                root.osdReceived("brightness", value);
             }
         }
     }

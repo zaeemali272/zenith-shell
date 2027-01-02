@@ -208,69 +208,77 @@ Item {
             }
         }
 
-        // --- Active Connecting / Status Pill ---
+        // --- Material 3 Connecting Status Card ---
         Rectangle {
             id: btConnBanner
             Layout.fillWidth: true
-            height: Theme.scaled(42)
-            radius: height / 2
-            color: Qt.rgba(Theme.accentColor.r, Theme.accentColor.g, Theme.accentColor.b, 0.10)
-            border.color: Qt.rgba(Theme.accentColor.r, Theme.accentColor.g, Theme.accentColor.b, 0.35)
-            border.width: 1
-            clip: true
+            implicitHeight: btConnRow.implicitHeight + Theme.scaled(20)
+            radius: Theme.scaled(16)
+            color: Colors.primary_container
             visible: BluetoothService.isPerformingAction
 
-            // Indeterminate shimmer sweep along bottom edge
-            Rectangle {
-                height: Theme.scaled(2.5)
-                width: parent.width * 0.38
-                radius: height / 2
-                anchors.bottom: parent.bottom
-                color: Theme.accentColor
-                opacity: 0.85
-
-                SequentialAnimation on x {
-                    loops: Animation.Infinite
-                    running: btConnBanner.visible
-                    NumberAnimation { from: -btConnBanner.width * 0.38; to: btConnBanner.width; duration: 1050; easing.type: Easing.InOutQuad }
-                }
-            }
-
             RowLayout {
+                id: btConnRow
                 anchors.fill: parent
-                anchors.leftMargin: Theme.scaled(14)
+                anchors.leftMargin: Theme.scaled(12)
                 anchors.rightMargin: Theme.scaled(14)
-                spacing: Theme.scaled(10)
+                spacing: Theme.scaled(12)
 
                 Rectangle {
-                    width: Theme.scaled(24)
-                    height: Theme.scaled(24)
+                    width: Theme.scaled(32)
+                    height: Theme.scaled(32)
                     radius: width / 2
-                    color: Qt.rgba(Theme.accentColor.r, Theme.accentColor.g, Theme.accentColor.b, 0.22)
+                    color: Colors.primary
+                    Layout.alignment: Qt.AlignVCenter
 
                     Text {
                         anchors.centerIn: parent
                         text: "󰂱"
                         font.family: Theme.iconFont
-                        font.pixelSize: Theme.scaled(14)
-                        color: Theme.accentColor
-                    }
-
-                    SequentialAnimation on scale {
-                        loops: Animation.Infinite
-                        running: btConnBanner.visible
-                        NumberAnimation { from: 0.92; to: 1.08; duration: 550; easing.type: Easing.InOutSine }
-                        NumberAnimation { from: 1.08; to: 0.92; duration: 550; easing.type: Easing.InOutSine }
+                        font.pixelSize: Theme.scaled(16)
+                        color: Colors.on_primary
                     }
                 }
 
-                Text {
+                ColumnLayout {
                     Layout.fillWidth: true
-                    text: BluetoothService.connectedName ? ("Linking " + BluetoothService.connectedName) : (BluetoothService.state && BluetoothService.state !== "Idle" ? BluetoothService.state : "Connecting…")
-                    color: Theme.text
-                    font.pixelSize: Theme.scaled(12)
-                    font.weight: Font.DemiBold
-                    elide: Text.ElideRight
+                    Layout.alignment: Qt.AlignVCenter
+                    spacing: Theme.scaled(6)
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: BluetoothService.connectedName
+                            ? ("Connecting to " + BluetoothService.connectedName)
+                            : (BluetoothService.state && BluetoothService.state !== "Idle" ? BluetoothService.state : "Connecting…")
+                        color: Colors.on_primary_container
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.scaled(12)
+                        font.weight: Font.Medium
+                        elide: Text.ElideRight
+                    }
+
+                    // Material 3 indeterminate linear progress track
+                    Rectangle {
+                        id: btProgTrack
+                        Layout.fillWidth: true
+                        height: Theme.scaled(4)
+                        radius: height / 2
+                        color: Qt.alpha(Colors.on_primary_container, 0.16)
+                        clip: true
+
+                        Rectangle {
+                            height: parent.height
+                            width: parent.width * 0.42
+                            radius: height / 2
+                            color: Colors.primary
+
+                            SequentialAnimation on x {
+                                loops: Animation.Infinite
+                                running: btConnBanner.visible
+                                NumberAnimation { from: -btProgTrack.width * 0.42; to: btProgTrack.width; duration: 1100; easing.type: Easing.InOutCubic }
+                            }
+                        }
+                    }
                 }
             }
         }

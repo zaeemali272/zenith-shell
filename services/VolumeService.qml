@@ -19,6 +19,8 @@ Item {
     property int activeSinkId: -1
     property int activeSourceId: -1
 
+    signal volumeOsdRequested(real value)
+
     readonly property alias appsModel: appModel
 
     property int _pendingOutVol: -1
@@ -377,9 +379,11 @@ Item {
 
         function sync(percent: int, isMuted: bool): void {
             let p = Math.max(0, Math.min(150, Math.round(percent)));
+            let m = Boolean(isMuted);
             service._outVolHoldUntil = Date.now() + 500;
-            service.muted = Boolean(isMuted);
+            service.muted = m;
             service.outputVolume = p;
+            service.volumeOsdRequested(m ? 0 : (p / 100));
         }
     }
 }
