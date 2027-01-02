@@ -371,4 +371,15 @@ Item {
             }
         }
     }
+
+    IpcHandler {
+        target: "zenith:volume"
+
+        function sync(percent: int, isMuted: bool): void {
+            let p = Math.max(0, Math.min(150, Math.round(percent)));
+            service._outVolHoldUntil = Date.now() + 500;
+            service.muted = Boolean(isMuted);
+            service.outputVolume = p;
+        }
+    }
 }
