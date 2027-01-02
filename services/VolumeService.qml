@@ -133,14 +133,65 @@ Item {
     property bool _pendingDevUpdate: false
     property string _sinksJson: ""
     property string _sourcesJson: ""
+    function _applyDevicesJson(text) {
+        if (!text || text.trim() === "") return;
+        try {
+            let data = JSON.parse(text);
+            // Only assign on real change: a fresh array every PipeWire
+            // event rebuilds every device delegate in the panel.
+            if (data.sinks) {
+                let s = JSON.stringify(data.sinks);
+                if (s !== service._sinksJson) { service._sinksJson = s; service.sinks = data.sinks; }
+            }
+            if (data.sources) {
+                let s = JSON.stringify(data.sources);
+                if (s !== service._sourcesJson) { service._sourcesJson = s; service.sources = data.sources; }
+            }
+            if (data.activeSinkId !== undefined) service.activeSinkId = data.activeSinkId;
+            if (data.activeSourceId !== undefined) service.activeSourceId = data.activeSourceId;
+        } catch (e) {}
+    }
+
+    function _applyStreamsJson(text) {
+        if (!text || text.trim() === "") return;
+        try {
+            const data = JSON.parse(text);
+            if (!Array.isArray(data)) {
+                if (data && typeof data === "object") {
+                    processData([data]);
+                }
+                return;
+            }
+            processData(data);
+        } catch (e) {}
+    }
+
     function _performUpdate() {
         if (!volExec.running) volExec.running = true;
-        if (devExec.running) {
-            _pendingDevUpdate = true;
-        } else {
-            devExec.running = true;
+        if (!ZenithDaemon.request("audio-devices", function(ok, payload) {
+            if (ok && payload) {
+                service._applyDevicesJson(payload);
+            } else if (!devExec.running) {
+                devExec.running = true;
+            }
+        })) {
+            if (devExec.running) {
+                _pendingDevUpdate = true;
+            } else {
+                devExec.running = true;
+            }
         }
-        if (Variables.activeMenuOpen && !appVolExec.running) appVolExec.running = true;
+        if (Variables.activeMenuOpen) {
+            if (!ZenithDaemon.request("audio-streams", function(ok, payload) {
+                if (ok && payload) {
+                    service._applyStreamsJson(payload);
+                } else if (!appVolExec.running) {
+                    appVolExec.running = true;
+                }
+            })) {
+                if (!appVolExec.running) appVolExec.running = true;
+            }
+        }
     }
 
     Timer {
@@ -170,19 +221,7 @@ Item {
         id: appVolExec
         command: [PathSettings.scriptsDir + "/zenithd-run.sh", "audio-streams", "audio_streams.py"]
         stdout: StdioCollector {
-            onStreamFinished: {
-                if (!text || text.trim() === "") return;
-                try {
-                    const data = JSON.parse(text);
-                    if (!Array.isArray(data)) {
-                        if (data && typeof data === "object") {
-                            processData([data]);
-                        }
-                        return;
-                    }
-                    processData(data);
-                } catch (e) {}
-            }
+            onStreamFinished: service._applyStreamsJson(text)
         }
     }
 
@@ -319,24 +358,7 @@ Item {
         id: devExec
         command: [PathSettings.scriptsDir + "/zenithd-run.sh", "audio-devices", "audio_devices.py"]
         stdout: StdioCollector {
-            onStreamFinished: {
-                if (!text || text.trim() === "") return;
-                try {
-                    let data = JSON.parse(text);
-                    // Only assign on real change: a fresh array every PipeWire
-                    // event rebuilds every device delegate in the panel.
-                    if (data.sinks) {
-                        let s = JSON.stringify(data.sinks);
-                        if (s !== service._sinksJson) { service._sinksJson = s; service.sinks = data.sinks; }
-                    }
-                    if (data.sources) {
-                        let s = JSON.stringify(data.sources);
-                        if (s !== service._sourcesJson) { service._sourcesJson = s; service.sources = data.sources; }
-                    }
-                    if (data.activeSinkId !== undefined) service.activeSinkId = data.activeSinkId;
-                    if (data.activeSourceId !== undefined) service.activeSourceId = data.activeSourceId;
-                } catch (e) {}
-            }
+            onStreamFinished: service._applyDevicesJson(text)
         }
         onExited: {
             if (service._pendingDevUpdate) {

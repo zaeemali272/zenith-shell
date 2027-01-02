@@ -78,55 +78,70 @@ Item {
         }
 
         let doFull = (full !== undefined) ? full : Variables.quickSettingsOpen;
+        let daemonCmd = doFull ? "bluetooth --full" : "bluetooth";
+        if (ZenithDaemon.request(daemonCmd, function(ok, payload) {
+            if (ok && payload) {
+                root._applyStatusJson(payload);
+            } else if (!statusExec.running) {
+                let cmd = [PathSettings.scriptsDir + "/zenithd-run.sh", "bluetooth", "bluetooth_status.py"];
+                if (doFull) cmd.push("--full");
+                statusExec.command = cmd;
+                statusExec.running = true;
+            }
+        })) {
+            return;
+        }
         let cmd = [PathSettings.scriptsDir + "/zenithd-run.sh", "bluetooth", "bluetooth_status.py"];
         if (doFull) cmd.push("--full");
         statusExec.command = cmd;
         statusExec.running = true;
     }
 
+    function _applyStatusJson(text) {
+        if (!text || text.trim() === "") return;
+        try {
+            let data = JSON.parse(text);
+            root.powered = data.powered || false;
+            root.scanning = data.scanning || false;
+            root.connected = data.connected || false;
+            root.connectedName = data.connectedName || "";
+            root.connectedAddress = data.connectedAddress || "";
+            root.connectedBattery = data.connectedBattery !== undefined ? data.connectedBattery : -1;
+            root.connectedIcon = data.connectedIcon || "bluetooth";
+            root.serviceActive = data.serviceActive || false;
+            root.isServiceEnabled = data.isServiceEnabled || false;
+
+            if (!root._btInitialized) {
+                root._btInitialized = true;
+                root._lastConnected = root.connected;
+                root._lastConnAddr = root.connectedAddress;
+                root._lastConnName = root.connectedName;
+            } else if (root.connected !== root._lastConnected || (root.connected && root.connectedAddress !== root._lastConnAddr)) {
+                let label = root.connected ? (root.connectedName || "Bluetooth Device") : (root._lastConnName || "Bluetooth Device");
+                root._lastConnected = root.connected;
+                root._lastConnAddr = root.connectedAddress;
+                root._lastConnName = root.connectedName;
+                root.deviceConnectionChanged(label, root.connectedIcon || "bluetooth", root.connected);
+            }
+
+            if (!root.serviceActive) {
+                root.state = "Service Error";
+            } else if (root.state === "Service Error" || root.state === "Idle" || root.state === "Scanning") {
+                root.state = root.scanning ? "Scanning" : "Idle";
+            }
+
+            if (data.devices && Array.isArray(data.devices)) {
+                if (!root.isInteracting) {
+                    updateModel(data.devices);
+                }
+            }
+        } catch (e) {}
+    }
+
     Process {
         id: statusExec
         stdout: StdioCollector {
-            onStreamFinished: {
-                if (!text || text.trim() === "") return;
-                try {
-                    let data = JSON.parse(text);
-                    root.powered = data.powered || false;
-                    root.scanning = data.scanning || false;
-                    root.connected = data.connected || false;
-                    root.connectedName = data.connectedName || "";
-                    root.connectedAddress = data.connectedAddress || "";
-                    root.connectedBattery = data.connectedBattery !== undefined ? data.connectedBattery : -1;
-                    root.connectedIcon = data.connectedIcon || "bluetooth";
-                    root.serviceActive = data.serviceActive || false;
-                    root.isServiceEnabled = data.isServiceEnabled || false;
-
-                    if (!root._btInitialized) {
-                        root._btInitialized = true;
-                        root._lastConnected = root.connected;
-                        root._lastConnAddr = root.connectedAddress;
-                        root._lastConnName = root.connectedName;
-                    } else if (root.connected !== root._lastConnected || (root.connected && root.connectedAddress !== root._lastConnAddr)) {
-                        let label = root.connected ? (root.connectedName || "Bluetooth Device") : (root._lastConnName || "Bluetooth Device");
-                        root._lastConnected = root.connected;
-                        root._lastConnAddr = root.connectedAddress;
-                        root._lastConnName = root.connectedName;
-                        root.deviceConnectionChanged(label, root.connectedIcon || "bluetooth", root.connected);
-                    }
-
-                    if (!root.serviceActive) {
-                        root.state = "Service Error";
-                    } else if (root.state === "Service Error" || root.state === "Idle" || root.state === "Scanning") {
-                        root.state = root.scanning ? "Scanning" : "Idle";
-                    }
-
-                    if (data.devices && Array.isArray(data.devices)) {
-                        if (!root.isInteracting) {
-                            updateModel(data.devices);
-                        }
-                    }
-                } catch (e) {}
-            }
+            onStreamFinished: root._applyStatusJson(text)
         }
         onExited: {
             if (root._pendingRefresh) {

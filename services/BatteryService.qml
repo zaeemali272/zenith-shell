@@ -39,11 +39,68 @@ Item {
     property bool updatePending: false
 
     function update() {
+        if (ZenithDaemon.request("battery", function(ok, payload) {
+            if (ok && payload) {
+                service._applyBatteryJson(payload);
+            } else if (!updateExec.running) {
+                updateExec.running = true;
+            }
+        })) {
+            return;
+        }
         if (!updateExec.running) {
             updateExec.running = true;
         } else {
             updatePending = true;
         }
+    }
+
+    function _applyBatteryJson(text) {
+        if (!text || text.trim() === "") return;
+        try {
+            const data = JSON.parse(text);
+            service.acOnline = data.acOnline || false;
+            let batCount = data.count || 0;
+
+            if (batCount > 0) {
+                let totalNow = data.now || 0;
+                let totalFull = data.full || 0;
+                let totalDesign = data.design || 0;
+                let totalRate = data.rate || 0;
+
+                if (data.cap !== undefined && data.cap >= 0) {
+                    service.percentage = data.cap;
+                } else {
+                    service.percentage = totalFull > 0 ? Math.round((totalNow / totalFull) * 100) : 0;
+                }
+
+                let mainStatus = "unknown";
+                if (data.statuses && data.statuses.length > 0) {
+                    if (data.statuses.includes("charging")) mainStatus = "charging";
+                    else if (data.statuses.includes("discharging")) mainStatus = "discharging";
+                    else if (data.statuses.includes("full")) mainStatus = "full";
+                    else mainStatus = data.statuses[0];
+                }
+                service.status = mainStatus;
+                service.cycleCount = data.cycles || 0;
+                service.voltage = batCount > 0 ? ((data.volt || 0) / batCount) / 1000000 : 0.0;
+                service.energyRate = totalRate;
+                service.energyNow = totalNow;
+                service.health = totalDesign > 0 ? (totalFull / totalDesign) * 100 : 0;
+
+                if (service.status === "discharging" && totalRate > 0) {
+                    service.timeRemaining = service.formatTime((totalNow / totalRate) * 3600);
+                } else if (service.status === "charging" && totalRate > 0) {
+                    service.timeRemaining = service.formatTime(((totalFull - totalNow) / totalRate) * 3600) + " to full";
+                } else {
+                    service.timeRemaining = "N/A";
+                }
+            }
+
+            if (data.temp !== undefined) {
+                service.temp = data.temp;
+            }
+        } catch (e) {}
     }
 
     function getIconName(p, s) {
@@ -198,53 +255,7 @@ Item {
             }
         }
         stdout: StdioCollector {
-            onStreamFinished: {
-                if (!text || text.trim() === "") return;
-                try {
-                    const data = JSON.parse(text);
-                    service.acOnline = data.acOnline || false;
-                    let batCount = data.count || 0;
-
-                    if (batCount > 0) {
-                        let totalNow = data.now || 0;
-                        let totalFull = data.full || 0;
-                        let totalDesign = data.design || 0;
-                        let totalRate = data.rate || 0;
-
-                        if (data.cap !== undefined && data.cap >= 0) {
-                            service.percentage = data.cap;
-                        } else {
-                            service.percentage = totalFull > 0 ? Math.round((totalNow / totalFull) * 100) : 0;
-                        }
-                        
-                        let mainStatus = "unknown";
-                        if (data.statuses && data.statuses.length > 0) {
-                            if (data.statuses.includes("charging")) mainStatus = "charging";
-                            else if (data.statuses.includes("discharging")) mainStatus = "discharging";
-                            else if (data.statuses.includes("full")) mainStatus = "full";
-                            else mainStatus = data.statuses[0];
-                        }
-                        service.status = mainStatus;
-                        service.cycleCount = data.cycles || 0;
-                        service.voltage = batCount > 0 ? ((data.volt || 0) / batCount) / 1000000 : 0.0;
-                        service.energyRate = totalRate;
-                        service.energyNow = totalNow;
-                        service.health = totalDesign > 0 ? (totalFull / totalDesign) * 100 : 0;
-                        
-                        if (service.status === "discharging" && totalRate > 0) {
-                            service.timeRemaining = service.formatTime((totalNow / totalRate) * 3600);
-                        } else if (service.status === "charging" && totalRate > 0) {
-                            service.timeRemaining = service.formatTime(((totalFull - totalNow) / totalRate) * 3600) + " to full";
-                        } else {
-                            service.timeRemaining = "N/A";
-                        }
-                    }
-
-                    if (data.temp !== undefined) {
-                        service.temp = data.temp;
-                    }
-                } catch (e) {}
-            }
+            onStreamFinished: service._applyBatteryJson(text)
         }
     }
 

@@ -171,7 +171,38 @@ PanelWindow {
         }
     }
 
+    function _applyPasteText(text) {
+        let raw = (text || "").trim();
+        if (!raw) {
+            shelfRoot.showToast("Clipboard is empty");
+            return;
+        }
+        if (raw.startsWith("URI:")) {
+            let lines = raw.split("\n");
+            for (let i = 0; i < lines.length; i++) {
+                let l = lines[i].trim();
+                if (l.startsWith("URI:")) shelfRoot.addUrlItem(l.slice(4));
+            }
+        } else if (raw.startsWith("TXT:")) {
+            shelfRoot.addTextItem(raw.slice(4));
+        } else {
+            shelfRoot.addTextItem(raw);
+        }
+    }
+
     function pinFromClipboard() {
+        if (ZenithDaemon.request("clip-paste " + shelfRoot.imgCacheDir, function(ok, payload) {
+            if (ok && payload) {
+                try {
+                    let parsed = JSON.parse(payload);
+                    shelfRoot._applyPasteText(parsed.output || "");
+                    return;
+                } catch (e) {}
+            }
+            pasteProc.running = true;
+        })) {
+            return;
+        }
         pasteProc.running = true;
     }
 
@@ -267,24 +298,7 @@ PanelWindow {
             shelfRoot.imgCacheDir
         ]
         stdout: StdioCollector {
-            onStreamFinished: {
-                let raw = (text || "").trim();
-                if (!raw) {
-                    shelfRoot.showToast("Clipboard is empty");
-                    return;
-                }
-                if (raw.startsWith("URI:")) {
-                    let lines = raw.split("\n");
-                    for (let i = 0; i < lines.length; i++) {
-                        let l = lines[i].trim();
-                        if (l.startsWith("URI:")) shelfRoot.addUrlItem(l.slice(4));
-                    }
-                } else if (raw.startsWith("TXT:")) {
-                    shelfRoot.addTextItem(raw.slice(4));
-                } else {
-                    shelfRoot.addTextItem(raw);
-                }
-            }
+            onStreamFinished: shelfRoot._applyPasteText(text)
         }
     }
 

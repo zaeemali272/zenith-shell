@@ -68,6 +68,44 @@ Item {
 
     // A full scan passes --rescan yes to nmcli, which takes ~5 seconds because
     // it drives an actual hardware rescan. A cheap status/cached read is ~14ms.
+    function _applyWifiJson(text) {
+        if (!text || text.trim() === "") return;
+        try {
+            let data = JSON.parse(text);
+            if (data.isAirplane !== undefined) service.isAirplane = data.isAirplane;
+            if (data.currentState !== undefined) service.currentState = data.currentState;
+            if (data.currentSsid !== undefined) service.currentSsid = data.currentSsid;
+            if (data.currentPassword !== undefined) service.currentPassword = data.currentPassword;
+            if (data.ipv4Address !== undefined) service.ipv4Address = data.ipv4Address;
+
+            let nowConn = service.currentState === "connected";
+            if (!service._wifiInitialized) {
+                service._wifiInitialized = true;
+                service._lastWifiConnected = nowConn;
+                service._lastWifiSsid = service.currentSsid;
+            } else if (nowConn !== service._lastWifiConnected || (nowConn && service.currentSsid !== service._lastWifiSsid)) {
+                let label = nowConn ? (service.currentSsid || "Wi-Fi") : (service._lastWifiSsid || "Wi-Fi");
+                service._lastWifiConnected = nowConn;
+                service._lastWifiSsid = service.currentSsid;
+                service.networkConnectionChanged(label, nowConn);
+            }
+            if (data.knownDict) service.knownNetworks = data.knownDict;
+            if (data.knownPasswords) service.knownPasswords = data.knownPasswords;
+
+            if (Array.isArray(data.networks) && data.networks.length > 0) {
+                if (!service.isUserTyping) {
+                    service.networks = data.networks;
+                } else {
+                    service.updateNetworksConnectedState(service.currentSsid, service.currentState === "connected");
+                }
+            } else {
+                service.updateNetworksConnectedState(service.currentSsid, service.currentState === "connected");
+            }
+        } catch (e) {
+            console.log("WifiService JSON parse error:", e);
+        }
+    }
+
     function refresh(fullScan) {
         if (stateProc.running) {
             _pendingRefresh = true;
@@ -76,6 +114,16 @@ Item {
 
         let doScan = (fullScan !== undefined) ? fullScan : false;
         _requestScanned = doScan;
+        if (!doScan && ZenithDaemon.request("wifi cached", function(ok, payload) {
+            if (ok && payload) {
+                service._applyWifiJson(payload);
+            } else if (!stateProc.running) {
+                stateProc.command = [helperRunner, "wifi", "wifi_nm.py", "cached"];
+                stateProc.running = true;
+            }
+        })) {
+            return;
+        }
         stateProc.command = [helperRunner, "wifi", "wifi_nm.py", doScan ? "json" : "cached"];
         stateProc.running = true;
     }
@@ -94,6 +142,16 @@ Item {
             return;
         }
         _requestScanned = true;
+        if (ZenithDaemon.request("wifi cached", function(ok, payload) {
+            if (ok && payload) {
+                service._applyWifiJson(payload);
+            } else if (!stateProc.running) {
+                stateProc.command = [helperRunner, "wifi", "wifi_nm.py", "cached"];
+                stateProc.running = true;
+            }
+        })) {
+            return;
+        }
         stateProc.command = [helperRunner, "wifi", "wifi_nm.py", "cached"];
         stateProc.running = true;
     }
@@ -156,43 +214,7 @@ Item {
         id: stateProc
         command: [helperRunner, "wifi", "wifi_nm.py", "cached"]
         stdout: StdioCollector {
-            onStreamFinished: {
-                if (!text || text.trim() === "") return;
-                try {
-                    let data = JSON.parse(text);
-                    if (data.isAirplane !== undefined) service.isAirplane = data.isAirplane;
-                    if (data.currentState !== undefined) service.currentState = data.currentState;
-                    if (data.currentSsid !== undefined) service.currentSsid = data.currentSsid;
-                    if (data.currentPassword !== undefined) service.currentPassword = data.currentPassword;
-                    if (data.ipv4Address !== undefined) service.ipv4Address = data.ipv4Address;
-
-                    let nowConn = service.currentState === "connected";
-                    if (!service._wifiInitialized) {
-                        service._wifiInitialized = true;
-                        service._lastWifiConnected = nowConn;
-                        service._lastWifiSsid = service.currentSsid;
-                    } else if (nowConn !== service._lastWifiConnected || (nowConn && service.currentSsid !== service._lastWifiSsid)) {
-                        let label = nowConn ? (service.currentSsid || "Wi-Fi") : (service._lastWifiSsid || "Wi-Fi");
-                        service._lastWifiConnected = nowConn;
-                        service._lastWifiSsid = service.currentSsid;
-                        service.networkConnectionChanged(label, nowConn);
-                    }
-                    if (data.knownDict) service.knownNetworks = data.knownDict;
-                    if (data.knownPasswords) service.knownPasswords = data.knownPasswords;
-
-                    if (Array.isArray(data.networks) && data.networks.length > 0) {
-                        if (!service.isUserTyping) {
-                            service.networks = data.networks;
-                        } else {
-                            service.updateNetworksConnectedState(service.currentSsid, service.currentState === "connected");
-                        }
-                    } else {
-                        service.updateNetworksConnectedState(service.currentSsid, service.currentState === "connected");
-                    }
-                } catch (e) {
-                    console.log("WifiService JSON parse error:", e);
-                }
-            }
+            onStreamFinished: service._applyWifiJson(text)
         }
         onExited: {
             if (service._pendingRefresh) {
