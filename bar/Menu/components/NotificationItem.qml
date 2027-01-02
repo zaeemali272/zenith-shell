@@ -115,8 +115,8 @@ Rectangle {
 
     // --- ANIMATIONS ---
     opacity: 0
-    scale: 0.92
-    transform: Translate { id: trans; x: 50 }
+    scale: 0.96
+    transform: Translate { id: trans; x: 24 }
 
     Component.onCompleted: {
         appearAnim.start();
@@ -125,9 +125,9 @@ Rectangle {
 
     ParallelAnimation {
         id: appearAnim
-        NumberAnimation { target: root; property: "opacity"; to: 1; duration: Theme.animNormal; easing.type: Theme.animEasing }
-        NumberAnimation { target: root; property: "scale"; to: 1.0; duration: Theme.animNormal; easing.type: Theme.elasticEasing }
-        NumberAnimation { target: trans; property: "x"; to: 0; duration: Theme.animSlow; easing.type: Theme.elasticEasing }
+        NumberAnimation { target: root; property: "opacity"; to: 1; duration: Theme.animInstant; easing.type: Easing.OutCubic }
+        NumberAnimation { target: root; property: "scale"; to: 1.0; duration: Theme.animFast; easing.type: Easing.OutCubic }
+        NumberAnimation { target: trans; property: "x"; to: 0; duration: Theme.animFast; easing.type: Easing.OutCubic }
     }
 
     property bool _leaving: false

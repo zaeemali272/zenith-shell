@@ -121,15 +121,11 @@ Item {
 
     Timer {
         id: levelSyncTimer
-        interval: 250
+        interval: 80
         onTriggered: service._refreshLevelsOnly()
     }
 
-    // Levels and the device list are refreshed on every PipeWire change. The
-    // device list used to be read only while a menu was open, so a headset
-    // that connected while the panel was closed did not appear until some
-    // later event (a volume key) happened to fire with the panel open.
-    // Per-application streams are only needed by the panel itself.
+    property bool _pendingVolUpdate: false
     property bool _pendingDevUpdate: false
     property string _sinksJson: ""
     property string _sourcesJson: ""
@@ -167,7 +163,11 @@ Item {
     }
 
     function _performUpdate() {
-        if (!volExec.running) volExec.running = true;
+        if (volExec.running) {
+            _pendingVolUpdate = true;
+        } else {
+            volExec.running = true;
+        }
         if (!ZenithDaemon.request("audio-devices", function(ok, payload) {
             if (ok && payload) {
                 service._applyDevicesJson(payload);
@@ -196,9 +196,7 @@ Item {
 
     Timer {
         id: updateTimer
-        // pw-mon is already throttled to 1 line/s by awk; 300ms here only
-        // added perceived lag to volume keys/OSD. 60ms still coalesces bursts.
-        interval: 60
+        interval: 35
         onTriggered: _performUpdate()
     }
 
@@ -306,11 +304,11 @@ Item {
                 "pw-mon 2>/dev/null | awk '" +
                     "BEGIN { t0 = systime() } " +
                     "/^(added|changed|removed):$/ { op = substr($1, 1, length($1)-1); id = \"\"; next } " +
-                    "/^\\tid: [0-9]+$/ { id = $2; if (op == \"removed\" && (id in audio)) { delete audio[id]; if (systime() > t0 && systime() != last) { last = systime(); print \"change\"; fflush() } } next } " +
-                    "/^\\ttype: PipeWire:Interface:/ { if (id != \"\") { if ($2 ~ /^PipeWire:Interface:(Node|Device|Metadata)$/) { audio[id] = 1; if (systime() > t0 && systime() != last) { last = systime(); print \"change\"; fflush() } } else { delete audio[id] } } }" +
+                    "/^\\tid: [0-9]+$/ { id = $2; if (op == \"removed\" && (id in audio)) { delete audio[id]; if (systime() > t0) { print \"change\"; fflush() } } next } " +
+                    "/^\\ttype: PipeWire:Interface:/ { if (id != \"\") { if ($2 ~ /^PipeWire:Interface:(Node|Device|Metadata)$/) { audio[id] = 1; if (systime() > t0) { print \"change\"; fflush() } } else { delete audio[id] } } }" +
                 "'; " +
             "else " +
-                "pactl subscribe | awk 'systime() != t { t = systime(); print \"change\"; fflush() }'; " +
+                "pactl subscribe | awk '{ print \"change\"; fflush() }'; " +
             "fi"]
         running: true
         stdout: SplitParser {
@@ -350,6 +348,12 @@ Item {
                     if (data.micActive !== undefined) service.micActive = data.micActive;
                     if (data.btActive !== undefined) service.btActive = data.btActive;
                 } catch (e) {}
+            }
+        }
+        onExited: {
+            if (service._pendingVolUpdate) {
+                service._pendingVolUpdate = false;
+                volExec.running = true;
             }
         }
     }

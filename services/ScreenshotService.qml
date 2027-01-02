@@ -75,9 +75,9 @@ Item {
         if (act === "ocr") {
             execProc.command = [
                 "sh", "-c",
-                "TXT=$(magick \"$1\" -crop \"$2\" +repage png:- | tesseract stdin stdout 2>/dev/null | sed 's/[[:space:]]*$//'); " +
+                "TXT=$(magick \"$1\" -crop \"$2\" +repage -define png:compression-level=1 png:- | tesseract stdin stdout 2>/dev/null | sed 's/[[:space:]]*$//'); " +
                 "if [ -n \"$TXT\" ]; then " +
-                "  printf '%s' \"$TXT\" | wl-copy; " +
+                "  printf '%s' \"$TXT\" | wl-copy & " +
                 "  notify-send -a 'Screenshot OCR' -i edit-copy 'Text Copied' \"$(printf '%s' \"$TXT\" | head -c 140)\"; " +
                 "else " +
                 "  notify-send -a 'Screenshot OCR' -i edit-find 'OCR' 'No text detected in selection'; " +
@@ -87,7 +87,9 @@ Item {
         } else if (act === "copy") {
             execProc.command = [
                 "sh", "-c",
-                "magick \"$1\" -crop \"$2\" +repage png:- | wl-copy -t image/png && " +
+                "TMP='/tmp/zenith-screenshot-copy.png'; " +
+                "magick \"$1\" -crop \"$2\" +repage -define png:compression-level=1 \"$TMP\" && " +
+                "(wl-copy -t image/png < \"$TMP\" &) && " +
                 "notify-send -a 'Screenshot' -i camera-photo 'Screenshot Copied' 'Region copied to clipboard'",
                 "_", freezePath, crop
             ];
@@ -96,8 +98,8 @@ Item {
                 "sh", "-c",
                 "mkdir -p \"$3\" && " +
                 "OUT=\"$3/screenshot_$(date '+%Y-%m-%d_%H-%M-%S').png\" && " +
-                "magick \"$1\" -crop \"$2\" +repage \"$OUT\" && " +
-                "wl-copy -t image/png < \"$OUT\" && " +
+                "magick \"$1\" -crop \"$2\" +repage -define png:compression-level=1 \"$OUT\" && " +
+                "(wl-copy -t image/png < \"$OUT\" &) && " +
                 "notify-send -a 'Screenshot' -i \"$OUT\" 'Screenshot Saved & Copied' \"$OUT\"",
                 "_", freezePath, crop, outDir
             ];
