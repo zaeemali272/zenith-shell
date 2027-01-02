@@ -903,7 +903,7 @@ RowLayout {
                         width: Math.max(0, Math.min(parent.width, islandOsdTrack.visualPos * parent.width))
                         radius: parent.radius
                         color: dynamicIslandOsdContent.osdAccent
-                        Behavior on width { enabled: !islandOsdMouse.pressed; NumberAnimation { duration: 65; easing.type: Easing.OutCubic } }
+                        Behavior on width { enabled: !islandOsdMouse.pressed; NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
                         Behavior on color { ColorAnimation { duration: Theme.animFast } }
                     }
                 }

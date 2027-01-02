@@ -16,16 +16,6 @@ default_iface() {
     ip route show default 2>/dev/null | awk 'NR==1{for(i=1;i<=NF;i++) if($i=="dev") print $(i+1)}'
 }
 
-run_priv() {
-    if [ "${EUID:-$(id -u)}" -eq 0 ]; then
-        "$@"
-    elif command -v pkexec >/dev/null 2>&1; then
-        pkexec "$@"
-    else
-        "$@"
-    fi
-}
-
 warp_status() {
     local out active="false" detail="Disconnected"
     out="$(warp-cli status 2>/dev/null || true)"
@@ -96,22 +86,26 @@ if command -v resolvectl >/dev/null 2>&1; then
         toggle)
             if [ -n "$iface" ]; then
                 if resolvectl dns "$iface" 2>/dev/null | grep -qE "9\.9\.9\.9|1\.1\.1\.2"; then
-                    run_priv resolvectl revert "$iface" >/dev/null 2>&1 || true
+                    resolvectl revert "$iface" >/dev/null 2>&1 || true
                 else
-                    run_priv sh -c 'resolvectl dns "$1" 9.9.9.9#dns.quad9.net 149.112.112.112#dns.quad9.net 1.1.1.2#security.cloudflare-dns.com 1.0.0.2#security.cloudflare-dns.com && resolvectl domain "$1" "~." && resolvectl dnsovertls "$1" opportunistic' _ "$iface" >/dev/null 2>&1 || true
+                    resolvectl dns "$iface" 9.9.9.9#dns.quad9.net 149.112.112.112#dns.quad9.net 1.1.1.2#security.cloudflare-dns.com 1.0.0.2#security.cloudflare-dns.com >/dev/null 2>&1 || true
+                    resolvectl domain "$iface" "~." >/dev/null 2>&1 || true
+                    resolvectl dnsovertls "$iface" opportunistic >/dev/null 2>&1 || true
                 fi
             fi
             resolved_status "$iface"
             ;;
         dns-secure)
             if [ -n "$iface" ]; then
-                run_priv sh -c 'resolvectl dns "$1" 9.9.9.9#dns.quad9.net 149.112.112.112#dns.quad9.net 1.1.1.2#security.cloudflare-dns.com 1.0.0.2#security.cloudflare-dns.com && resolvectl domain "$1" "~." && resolvectl dnsovertls "$1" opportunistic' _ "$iface" >/dev/null 2>&1 || true
+                resolvectl dns "$iface" 9.9.9.9#dns.quad9.net 149.112.112.112#dns.quad9.net 1.1.1.2#security.cloudflare-dns.com 1.0.0.2#security.cloudflare-dns.com >/dev/null 2>&1 || true
+                resolvectl domain "$iface" "~." >/dev/null 2>&1 || true
+                resolvectl dnsovertls "$iface" opportunistic >/dev/null 2>&1 || true
             fi
             resolved_status "$iface"
             ;;
         dns-auto)
             if [ -n "$iface" ]; then
-                run_priv resolvectl revert "$iface" >/dev/null 2>&1 || true
+                resolvectl revert "$iface" >/dev/null 2>&1 || true
             fi
             resolved_status "$iface"
             ;;

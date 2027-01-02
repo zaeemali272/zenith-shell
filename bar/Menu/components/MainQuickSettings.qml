@@ -394,7 +394,16 @@ ColumnLayout {
                 {
                     id: "scheme",
                     icon: "󰏘",
-                    label: "Theme",
+                    label: ({
+                        "scheme-tonal-spot": "Tonal",
+                        "scheme-expressive": "Expr",
+                        "scheme-vibrant": "Vibr",
+                        "scheme-rainbow": "Rain",
+                        "scheme-fruit-salad": "Fruit",
+                        "scheme-content": "Cont",
+                        "scheme-neutral": "Neut",
+                        "scheme-monochrome": "Mono"
+                    })[ThemeService.schemeType] || "Theme",
                     active: false,
                     col: Theme.accentColor
                 }

@@ -81,4 +81,17 @@ Item {
     }
 
     Component.onCompleted: service.update()
+
+    IpcHandler {
+        target: "zenith:brightness"
+
+        function sync(percent: int): void {
+            let p = Math.max(1, Math.min(100, Math.round(percent)));
+            service.percentage = p;
+        }
+
+        function refresh(): void {
+            service.update();
+        }
+    }
 }
