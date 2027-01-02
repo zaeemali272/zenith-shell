@@ -122,16 +122,14 @@ Item {
             "sh", "-c",
             "MON_JSON=$(hyprctl monitors -j); " +
             "CLI_JSON=$(hyprctl clients -j); " +
-            "python3 -c 'import json,sys,subprocess; " +
-            "mons=json.loads(sys.argv[1]); clis=json.loads(sys.argv[2]); " +
-            "m=next((x for x in mons if x.get(\"focused\")), mons[0]); " +
-            "mx,my,mw,mh,ms=m[\"x\"],m[\"y\"],m[\"width\"],m[\"height\"],m.get(\"scale\",1.0); " +
-            "ws=m.get(\"activeWorkspace\",{}).get(\"id\",-1); " +
-            "wins=[{\"x\":c[\"at\"][0]-mx,\"y\":c[\"at\"][1]-my,\"w\":c[\"size\"][0],\"h\":c[\"size\"][1],\"title\":c.get(\"title\",\"\"),\"appClass\":c.get(\"class\",\"\")} " +
-            "for c in clis if c.get(\"mapped\") and not c.get(\"hidden\") and c.get(\"workspace\",{}).get(\"id\")==ws]; " +
-            "subprocess.run([\"grim\",\"-l\",\"0\",\"-o\",m[\"name\"],sys.argv[3]],check=True); " +
-            "print(json.dumps({\"name\":m[\"name\"],\"x\":mx,\"y\":my,\"w\":mw/ms,\"h\":mh/ms,\"scale\":ms,\"windows\":wins}))' " +
-            "\"$MON_JSON\" \"$CLI_JSON\" \"$1\"",
+            "MON=$(printf '%s' \"$MON_JSON\" | jq -c '([.[] | select(.focused)][0] // .[0])'); " +
+            "NAME=$(printf '%s' \"$MON\" | jq -r '.name'); " +
+            "grim -l 0 -o \"$NAME\" \"$1\" && " +
+            "jq -cn --argjson m \"$MON\" --argjson cs \"$CLI_JSON\" '" +
+            "($m.scale // 1) as $s | ($m.x // 0) as $mx | ($m.y // 0) as $my | ($m.activeWorkspace.id // -1) as $ws | " +
+            "{name: $m.name, x: $mx, y: $my, w: ($m.width / $s), h: ($m.height / $s), scale: $s, " +
+            "windows: [$cs[] | select(.mapped and (.hidden | not) and (.workspace.id == $ws)) | " +
+            "{x: (.at[0] - $mx), y: (.at[1] - $my), w: .size[0], h: .size[1], title: (.title // \"\"), appClass: (.class // \"\")}]}'",
             "_", root.freezePath
         ]
         stdout: StdioCollector {

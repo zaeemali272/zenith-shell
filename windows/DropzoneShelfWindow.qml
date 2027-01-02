@@ -56,8 +56,9 @@ PanelWindow {
 
     function saveItems() {
         saveProc.command = [
-            "python3", "-c",
-            "import sys, json; open(sys.argv[1], 'w').write(sys.argv[2])",
+            "sh", "-c",
+            "mkdir -p \"$(dirname \"$1\")\" && printf '%s' \"$2\" > \"$1\"",
+            "_",
             storePath,
             JSON.stringify(shelfItems)
         ];
@@ -231,7 +232,7 @@ PanelWindow {
 
     Process {
         id: loadProc
-        command: ["python3", "-c", "import sys, os; p=sys.argv[1]; print(open(p).read() if os.path.exists(p) else '[]')", shelfRoot.storePath]
+        command: ["sh", "-c", "[ -f \"$1\" ] && cat \"$1\" || echo '[]'", "_", shelfRoot.storePath]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {

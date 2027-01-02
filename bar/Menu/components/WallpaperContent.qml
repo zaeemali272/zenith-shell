@@ -802,7 +802,7 @@ ColumnLayout {
     Process { id: awwwDaemon; command: ["sh", "-c", "awww query >/dev/null 2>&1 || awww-daemon >> " + logPath + " 2>&1"] }
     Process { id: setWall }
     Process { id: killawww; command: ["killall", "awww-daemon"] }
-    Process { id: killMpv; command: ["killall", "mpvpaper"] }
+    Process { id: killMpv; command: ["sh", "-c", "command -v mpvpaper >/dev/null 2>&1 && pkill -x mpvpaper || true"] }
     Process { id: serviceCmd }
     Process { id: mpvProcess }
     Process { id: saveCurrentWall; property string path: ""; command: ["sh", "-c", "mkdir -p \"$1\" && printf '%s\\n' \"$2\" > \"$1/current_wallpaper.txt\"", "_", Quickshell.env("HOME") + "/.config", path] }

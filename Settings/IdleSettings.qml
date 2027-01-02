@@ -7,7 +7,7 @@ QtObject {
     property int lockTimeout: 300
     property int screenOffTimeout: 420
     property int lockedScreenOffTimeout: 30
-    property int suspendTimeout: 0
+    property int suspendTimeout: 1800
 
     // Do not go idle while something is playing / while on mains power.
     property bool inhibitWhenAudio: true

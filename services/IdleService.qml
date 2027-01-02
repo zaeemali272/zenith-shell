@@ -92,7 +92,8 @@ Item {
     IdleMonitor {
         id: suspendMonitor
         property bool rearm: false
-        enabled: !rearm && !service.inhibited && IdleSettings.suspendTimeout > 0
+        // Only auto-suspend on battery so desktops and plugged-in laptops stay awake
+        enabled: !rearm && !service.inhibited && HardwareService.hasBattery && !BatteryService.acOnline && IdleSettings.suspendTimeout > 0
         timeout: Math.max(1, IdleSettings.suspendTimeout)
         respectInhibitors: true
         onIsIdleChanged: if (isIdle) suspendProc.running = true
